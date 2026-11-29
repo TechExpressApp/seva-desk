@@ -43,7 +43,7 @@
       </ul>
     </section>
 
-    <form class="card form shop-form" method="post" action="/gift-shop/checkout" id="checkout" novalidate>
+    <form class="card form shop-form" method="post" action="/gift-shop/checkout#checkout" id="checkout" novalidate>
       <p class="err" th:if="${error}" th:text="${error}" role="alert">Error</p>
       <p class="test-note" th:if="${testMode}">Test mode: use card 4242 4242 4242 4242, any future date and any CVC. No real money moves.</p>
 
@@ -90,12 +90,11 @@
         <div><dt>Shipping</dt><dd th:text="${quote.delivery.name() == 'SHIP'} ? ${money.of(quote.shipping)} : 'Free (pickup)'">Free</dd></div>
         <div class="shop-total"><dt>Total</dt><dd th:text="${money.of(quote.total)}">$18.00</dd></div>
       </dl>
-      <p class="muted small" id="totals-note" hidden>Delivery changed. Press “Update total” to see the new total.</p>
 
       <!-- Spam trap: hidden from people, filled in by bots -->
       <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
       <div class="shop-actions">
-        <button class="btn ghost" type="submit" name="action" value="update">Update total</button>
+        <button class="btn ghost" type="submit" name="action" value="update" id="update-total">Update total</button>
         <button class="btn big" type="submit" name="action" value="pay"
                 th:disabled="${!paymentsEnabled or !quote.canCheckout()}">Pay securely with card</button>
       </div>
@@ -106,14 +105,18 @@
 </main>
 <footer th:replace="~{site/layout :: footer}"></footer>
 <script>
-  // Show the address only for "Ship to home", and remind people to update the total after changing delivery.
+  // Choosing pickup or ship-to-home shows/hides the address and recalculates the total straight away
+  // (what was typed is kept). Without JavaScript, the "Update total" button does the same.
   (function () {
+    var form = document.getElementById('checkout');
     var fields = document.getElementById('ship-fields');
-    var note = document.getElementById('totals-note');
+    var update = document.getElementById('update-total');
     document.querySelectorAll('[data-delivery]').forEach(function (r) {
       r.addEventListener('change', function () {
         if (fields) fields.classList.toggle('is-hidden', r.value !== 'SHIP' || !r.checked);
-        if (note) note.hidden = false;
+        if (form && update) {
+          if (form.requestSubmit) form.requestSubmit(update); else update.click();
+        }
       });
     });
   })();
