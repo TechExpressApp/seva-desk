@@ -60,7 +60,8 @@ class CourseSignupTests extends PostgresTestBase {
                 .andExpect(content().string(containsString("action=\"/course-signup#signup\"")))
                 .andExpect(content().string(containsString("name=\"addressLine1\"")))
                 .andExpect(content().string(containsString("name=\"zip\"")))
-                .andExpect(content().string(containsString("<option value=\"Kannada\">Kannada</option>")))
+                .andExpect(content().string(containsString("<option value=\"Oriya\">Oriya</option>")))
+                .andExpect(content().string(not(containsString("Kannada"))))
                 // the WhatsApp links are only given out after registering
                 .andExpect(content().string(not(containsString("chat.whatsapp.com"))));
         mvc.perform(get("/").with(host(SITE)))
@@ -118,9 +119,11 @@ class CourseSignupTests extends PostgresTestBase {
 
     @Test
     void unknownLanguagesAndPagesGiveNoLinks() throws Exception {
-        mvc.perform(get("/course-signup/joined").param("page", "bhagavad-gita-course").param("language", "Klingon")
-                        .with(host(SITE)))
-                .andExpect(status().isNotFound());
+        for (String language : new String[] {"Klingon", "Kannada"}) {
+            mvc.perform(get("/course-signup/joined").param("page", "bhagavad-gita-course").param("language", language)
+                            .with(host(SITE)))
+                    .andExpect(status().isNotFound());
+        }
         mvc.perform(get("/course-signup/joined").param("page", "bhakti-vriksha").param("language", "Telugu")
                         .with(host(SITE)))
                 .andExpect(status().isNotFound());
