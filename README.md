@@ -116,6 +116,20 @@ Locally, run the API with `SEVADESK_STRIPE_ACCOUNTS_ISKCONSOMERSET_SECRETKEY` an
 stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,invoice.paid --forward-to localhost:8080/api/public/stripe/webhook
 ```
 
+## Gift shop
+
+`/gift-shop` sells the temple's products online, paid through the same Stripe account and webhook as donations.
+
+- **Admin screens** (roles Administrator or *Gift shop*): **Shop products** (price, shipping cost per item, stock,
+  photo, shown/hidden), **Shop coupons** (percent off the items, optional last day and maximum uses) and **Shop orders**.
+- **Delivery**: pickup at the temple (free) or ship to home (each item's shipping cost × quantity).
+- **Paying**: the order is saved as *waiting for payment* and the customer pays on Stripe's page. The webhook marks it
+  paid, takes the items out of stock, counts the coupon and emails the customer and the temple's notification address.
+- **Order status**: staff move orders along (being prepared, ready for pickup, shipped with a tracking number,
+  completed); the customer is emailed. Cancelling a paid order puts the items back in stock; refund it in Stripe.
+- **Customers** follow their orders at `/gift-shop/account`, signing in with a one-time emailed link (no password).
+- Photos are stored in the database, so they are included in the backups.
+
 ## Users, access and passwords
 
 Admins manage logins in **Admin → Users**: add a person, tick what they can use, reset their password, or

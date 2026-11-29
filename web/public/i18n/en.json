@@ -22,7 +22,10 @@
     "users": "Users",
     "changePassword": "Change password",
     "expenses": "Expenses",
-    "payees": "Expenses by Person"
+    "payees": "Expenses by Person",
+    "shopOrders": "Shop orders",
+    "shopProducts": "Shop products",
+    "shopCoupons": "Shop coupons"
   },
   "login": {
     "welcome": "{{greeting}}, welcome back",

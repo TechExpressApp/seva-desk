@@ -60,6 +60,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/payees/payees').then((m) => m.Payees),
       },
       {
+        path: 'shop-orders',
+        data: { module: 'shop' },
+        loadComponent: () => import('./features/shop/shop-orders').then((m) => m.ShopOrders),
+      },
+      {
+        path: 'shop-products',
+        data: { module: 'shop' },
+        loadComponent: () => import('./features/shop/shop-products').then((m) => m.ShopProducts),
+      },
+      {
+        path: 'shop-coupons',
+        data: { module: 'shop' },
+        loadComponent: () => import('./features/shop/shop-coupons').then((m) => m.ShopCoupons),
+      },
+      {
         path: 'users',
         data: { module: 'users' },
         loadComponent: () => import('./features/users/users').then((m) => m.Users),

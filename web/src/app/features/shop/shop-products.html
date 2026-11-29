@@ -1,0 +1,124 @@
+<div class="sd-page-head">
+  <div>
+    <h1>Gift shop products</h1>
+    <p>Active products with stock appear in the website's Gift Shop. Shipping cost is per item, for “Ship to home” orders only.</p>
+  </div>
+  <div style="display: flex; gap: 10px; flex-wrap: wrap">
+    <a href="/gift-shop" target="_blank" rel="noopener" class="p-button p-button-text" style="text-decoration: none">
+      <i class="pi pi-external-link"></i>&nbsp; View shop
+    </a>
+    <p-button label="New product" icon="pi pi-plus" (onClick)="open('new')" />
+  </div>
+</div>
+
+<div class="sd-card" style="padding: 0; overflow: hidden">
+  <p-table [value]="rows()" [loading]="loading()" dataKey="id" [tableStyle]="{ 'min-width': '760px' }">
+    <ng-template #header>
+      <tr>
+        <th style="width: 64px"></th>
+        <th>Product</th>
+        <th class="num">Price</th>
+        <th class="num">Shipping / item</th>
+        <th class="num">In stock</th>
+        <th>Shown</th>
+        <th></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-p>
+      <tr>
+        <td>
+          @if (p.photoUrl) {
+            <img [src]="p.photoUrl" alt="" width="48" height="48" style="object-fit: cover; border-radius: 8px; display: block" />
+          } @else {
+            <div style="width: 48px; height: 48px; border-radius: 8px; background: var(--sd-soft); display: grid; place-items: center">
+              <i class="pi pi-image sd-muted"></i>
+            </div>
+          }
+        </td>
+        <td><b>{{ p.name }}</b></td>
+        <td class="num">{{ p.price | currency }}</td>
+        <td class="num">{{ p.shippingCost | currency }}</td>
+        <td class="num">
+          @if (p.stockQty === 0) {
+            <p-tag severity="danger" value="out of stock" />
+          } @else if (p.stockQty <= 5) {
+            <p-tag severity="warn" [value]="p.stockQty + ' left'" />
+          } @else {
+            {{ p.stockQty }}
+          }
+        </td>
+        <td><p-tag [severity]="p.active ? 'success' : 'secondary'" [value]="p.active ? 'in shop' : 'hidden'" /></td>
+        <td style="text-align: right; white-space: nowrap">
+          <p-button icon="pi pi-pencil" [text]="true" severity="secondary" ariaLabel="Edit product" (onClick)="open(p)" />
+          <p-button icon="pi pi-trash" [text]="true" severity="danger" ariaLabel="Delete product" (onClick)="deleting.set(p)" />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr><td colspan="7" class="sd-muted">No products yet. Add the first one with “New product”.</td></tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog [header]="editing() === 'new' ? 'New product' : 'Edit product'" [visible]="!!editing()"
+          (visibleChange)="!$event && editing.set(null)" [modal]="true" [style]="{ width: 'min(720px, 96vw)' }">
+  <form [formGroup]="form" (ngSubmit)="save()" class="sd-form">
+    <label class="full">Name <input pInputText formControlName="name" placeholder="e.g. Bhagavad-gita As It Is (hardcover)" fluid /></label>
+    <label>
+      Price
+      <p-inputnumber formControlName="price" mode="currency" currency="USD" [min]="0" [max]="100000" fluid />
+    </label>
+    <label>
+      Shipping cost per item (ship to home)
+      <p-inputnumber formControlName="shippingCost" mode="currency" currency="USD" [min]="0" [max]="10000" fluid />
+    </label>
+    <label>
+      Quantity in stock
+      <p-inputnumber formControlName="stockQty" [min]="0" [max]="1000000" [showButtons]="true" fluid />
+    </label>
+    <label>
+      Display order (lower comes first)
+      <p-inputnumber formControlName="sortOrder" [min]="0" [max]="100000" fluid />
+    </label>
+    <label class="full">
+      Description (optional)
+      <textarea pTextarea formControlName="description" rows="3" maxlength="5000" fluid></textarea>
+    </label>
+    <label class="full" style="flex-direction: row; align-items: center; gap: 8px">
+      <p-checkbox formControlName="active" [binary]="true" /> Show in the gift shop
+    </label>
+
+    <div class="full" style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap">
+      @if (current()?.photoUrl) {
+        <img [src]="current()!.photoUrl" alt="" width="96" height="96" style="object-fit: cover; border-radius: 10px" />
+      }
+      <label class="p-button p-button-outlined" style="flex-direction: row; gap: 8px; cursor: pointer; color: inherit; font-size: 0.9rem">
+        <i class="pi" [class.pi-upload]="!uploading()" [class.pi-spin]="uploading()" [class.pi-spinner]="uploading()"></i>
+        {{ current()?.photoUrl ? 'Replace photo' : 'Upload photo' }}
+        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="upload($event)" hidden />
+      </label>
+      @if (current()?.photoUrl) {
+        <p-button label="Remove photo" [text]="true" severity="danger" (onClick)="removePhoto(current()!)" />
+      }
+      <span class="sd-muted" style="font-size: 0.8rem">JPEG, PNG or WebP, up to 3 MB. A square photo looks best.</span>
+    </div>
+
+    @if (error()) {
+      <p class="sd-error full" role="alert">{{ error() }}</p>
+    }
+  </form>
+  <ng-template #footer>
+    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="editing.set(null)" />
+    <p-button label="Save" (onClick)="save()" [loading]="saving()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog header="Delete product" [visible]="!!deleting()" (visibleChange)="!$event && deleting.set(null)" [modal]="true"
+          [style]="{ width: 'min(460px, 96vw)' }">
+  <p><b>{{ deleting()?.name }}</b> will be removed from the shop and SevaDesk. Past orders keep its name and price.</p>
+  <p class="sd-muted">To stop selling it for now but keep it, edit it and untick “Show in the gift shop” instead.</p>
+  <ng-template #footer>
+    <p-button label="Keep it" [text]="true" severity="secondary" (onClick)="deleting.set(null)" />
+    <p-button label="Delete product" severity="danger" (onClick)="confirmDelete()" />
+  </ng-template>
+</p-dialog>

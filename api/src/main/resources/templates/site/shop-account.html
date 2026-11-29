@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{site/layout :: head('My orders – Gift Shop', 'See the status of your gift shop orders at ' + ${temple.name} + '.')}"></head>
+<body>
+<header th:replace="~{site/layout :: header}"></header>
+<main class="wrap section shop narrow">
+  <div class="shop-head">
+    <h1>My orders</h1>
+    <nav th:replace="~{site/shop-nav :: nav}"></nav>
+  </div>
+
+  <!-- Not signed in: ask for the email used when ordering, and send a one-time link. -->
+  <section th:unless="${customerEmail}" class="card form shop-signin">
+    <p class="ok" th:if="${sent}" role="status">If there are orders for that email address, we've sent a sign-in link.
+      Please check your inbox (and spam folder). The link works once, within 30 minutes.</p>
+    <p class="err" th:if="${expired}" role="alert">That sign-in link has expired or was already used. Please ask for a new one.</p>
+    <p>Enter the email address you used when ordering. We'll email you a link to sign in, with no password needed.</p>
+    <form method="post" action="/gift-shop/account/sign-in" class="form">
+      <label>Email address <input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+      <button class="btn" type="submit">Email me a sign-in link</button>
+    </form>
+  </section>
+
+  <!-- Signed in: the customer's orders, newest first. -->
+  <section th:if="${customerEmail}">
+    <p class="muted">Signed in as <b th:text="${customerEmail}">you@example.com</b>.</p>
+    <p th:if="${orders.isEmpty()}">You have no orders yet. <a href="/gift-shop">Visit the gift shop</a>.</p>
+    <div class="card shop-orders" th:unless="${orders.isEmpty()}">
+      <a class="shop-order-row" th:each="o : ${orders}" th:href="'/gift-shop/orders/' + ${o.orderNumber}">
+        <span>
+          <b th:text="${o.orderNumber}">GS-1001</b>
+          <span class="muted small" th:text="${#temporals.format(o.createdAt.atZone(fmt.zone()), 'd MMM yyyy')}">1 Dec 2026</span>
+          <span class="muted small shop-summary" th:text="${o.itemSummary()}">Items</span>
+        </span>
+        <span class="shop-order-side">
+          <span class="shop-status" th:classappend="'s-' + ${#strings.toLowerCase(o.status.name())}" th:text="${o.status.label()}">Paid</span>
+          <span th:text="${money.of(o.total)}">$10.00</span>
+        </span>
+      </a>
+    </div>
+    <form method="post" action="/gift-shop/account/sign-out">
+      <button class="link-btn" type="submit">Sign out</button>
+    </form>
+  </section>
+</main>
+<footer th:replace="~{site/layout :: footer}"></footer>
+</body>
+</html>

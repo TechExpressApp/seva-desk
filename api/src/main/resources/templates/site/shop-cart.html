@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{site/layout :: head('Your cart – Gift Shop', 'Your gift shop cart at ' + ${temple.name} + '.')}"></head>
+<body>
+<header th:replace="~{site/layout :: header}"></header>
+<main class="wrap section shop">
+  <div class="shop-head">
+    <h1>Your cart</h1>
+    <nav th:replace="~{site/shop-nav :: nav}"></nav>
+  </div>
+
+  <p class="err" th:if="${cancelled}" role="alert">Payment was cancelled. Your cart is still here whenever you're ready.</p>
+
+  <div th:if="${quote.isEmpty()}" class="card">
+    <p>Your cart is empty.</p>
+    <a class="btn" href="/gift-shop">Browse the gift shop</a>
+  </div>
+
+  <div th:unless="${quote.isEmpty()}" class="shop-checkout">
+    <section class="card shop-lines" aria-label="Items">
+      <div class="shop-line" th:each="l : ${quote.lines}">
+        <img th:if="${l.product.hasPhoto()}" th:src="${l.product.photoUrl}" alt="" class="shop-thumb">
+        <img th:unless="${l.product.hasPhoto()}" src="/site/lotus.svg" alt="" class="shop-thumb placeholder">
+        <div class="shop-line-main">
+          <b th:text="${l.product.name}">Product</b>
+          <div class="muted small" th:text="${money.of(l.product.price)} + ' each'">$10.00 each</div>
+        </div>
+        <form method="post" action="/gift-shop/cart/update" class="shop-qty">
+          <input type="hidden" name="productId" th:value="${l.product.id}">
+          <label class="sr-only" th:for="'qty-' + ${l.product.id}">Quantity</label>
+          <input type="number" name="quantity" th:id="'qty-' + ${l.product.id}" th:value="${l.quantity}" min="0" max="20" inputmode="numeric">
+          <button class="btn ghost small-btn" type="submit">Update</button>
+        </form>
+        <div class="shop-line-total" th:text="${money.of(l.lineTotal)}">$20.00</div>
+        <form method="post" action="/gift-shop/cart/update">
+          <input type="hidden" name="productId" th:value="${l.product.id}">
+          <input type="hidden" name="quantity" value="0">
+          <button class="link-btn" type="submit" th:attr="aria-label='Remove ' + ${l.product.name}">Remove</button>
+        </form>
+      </div>
+      <ul class="err-list" th:unless="${quote.problems.isEmpty()}">
+        <li class="err" th:each="msg : ${quote.problems}" th:text="${msg}">Out of stock</li>
+      </ul>
+    </section>
+
+    <form class="card form shop-form" method="post" action="/gift-shop/checkout" id="checkout" novalidate>
+      <p class="err" th:if="${error}" th:text="${error}" role="alert">Error</p>
+      <p class="test-note" th:if="${testMode}">Test mode: use card 4242 4242 4242 4242, any future date and any CVC. No real money moves.</p>
+
+      <fieldset class="shop-delivery">
+        <legend>Delivery</legend>
+        <label class="choice">
+          <input type="radio" name="delivery" value="PICKUP" th:checked="${v.delivery == 'PICKUP'}" data-delivery>
+          <span><b>Pickup at the temple</b> <span class="muted">Free</span></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="delivery" value="SHIP" th:checked="${v.delivery == 'SHIP'}" data-delivery>
+          <span><b>Ship to home</b> <span class="muted">Shipping is added per item</span></span>
+        </label>
+      </fieldset>
+
+      <div class="row">
+        <label>Full name <input name="name" th:value="${v.name}" required maxlength="200" autocomplete="name"></label>
+      </div>
+      <div class="row">
+        <label>Email <input name="email" type="email" th:value="${v.email}" required maxlength="254" autocomplete="email"></label>
+        <label>Phone <input name="phone" type="tel" th:value="${v.phone}" required maxlength="40" autocomplete="tel"></label>
+      </div>
+
+      <div class="shop-address" id="ship-fields" th:classappend="${v.delivery != 'SHIP'} ? 'is-hidden'">
+        <label>Street address <input name="line1" th:value="${v.line1}" maxlength="200" autocomplete="address-line1"></label>
+        <label>Apartment, suite (optional) <input name="line2" th:value="${v.line2}" maxlength="200" autocomplete="address-line2"></label>
+        <div class="row">
+          <label>City <input name="city" th:value="${v.city}" maxlength="100" autocomplete="address-level2"></label>
+          <label>State <input name="state" th:value="${v.state}" maxlength="100" autocomplete="address-level1"></label>
+          <label class="zip">ZIP <input name="zip" th:value="${v.zip}" maxlength="10" autocomplete="postal-code"></label>
+        </div>
+      </div>
+
+      <div class="shop-coupon">
+        <label>Coupon code <input name="coupon" th:value="${v.coupon}" maxlength="40" autocapitalize="characters"></label>
+        <button class="btn ghost" type="submit" name="action" value="update">Apply</button>
+      </div>
+      <p class="err small" th:if="${quote.couponProblem}" th:text="${quote.couponProblem}">Bad code</p>
+      <p class="ok small" th:if="${quote.couponPercent}" th:text="'Coupon ' + ${quote.couponCode} + ': ' + ${quote.couponPercent} + '% off the items'">Coupon applied</p>
+
+      <dl class="shop-totals">
+        <div><dt>Items (<span th:text="${quote.itemCount()}">2</span>)</dt><dd th:text="${money.of(quote.subtotal)}">$20.00</dd></div>
+        <div th:if="${quote.discount.signum() > 0}"><dt>Coupon</dt><dd th:text="'−' + ${money.of(quote.discount)}">−$2.00</dd></div>
+        <div><dt>Shipping</dt><dd th:text="${quote.delivery.name() == 'SHIP'} ? ${money.of(quote.shipping)} : 'Free (pickup)'">Free</dd></div>
+        <div class="shop-total"><dt>Total</dt><dd th:text="${money.of(quote.total)}">$18.00</dd></div>
+      </dl>
+      <p class="muted small" id="totals-note" hidden>Delivery changed. Press “Update total” to see the new total.</p>
+
+      <!-- Spam trap: hidden from people, filled in by bots -->
+      <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+      <div class="shop-actions">
+        <button class="btn ghost" type="submit" name="action" value="update">Update total</button>
+        <button class="btn big" type="submit" name="action" value="pay"
+                th:disabled="${!paymentsEnabled or !quote.canCheckout()}">Pay securely with card</button>
+      </div>
+      <p class="muted small" th:unless="${paymentsEnabled}">Online payment is not available yet. Please try again later.</p>
+      <p class="muted small secure">Payments are processed securely by Stripe. Card details never reach our website.</p>
+    </form>
+  </div>
+</main>
+<footer th:replace="~{site/layout :: footer}"></footer>
+<script>
+  // Show the address only for "Ship to home", and remind people to update the total after changing delivery.
+  (function () {
+    var fields = document.getElementById('ship-fields');
+    var note = document.getElementById('totals-note');
+    document.querySelectorAll('[data-delivery]').forEach(function (r) {
+      r.addEventListener('change', function () {
+        if (fields) fields.classList.toggle('is-hidden', r.value !== 'SHIP' || !r.checked);
+        if (note) note.hidden = false;
+      });
+    });
+  })();
+</script>
+</body>
+</html>

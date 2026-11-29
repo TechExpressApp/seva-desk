@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{site/layout :: head('Gift Shop', 'Books, japa beads, devotional items and gifts from the ' + ${temple.name} + ' gift shop. Pick up at the temple or have it shipped to your home.')}"></head>
+<body>
+<header th:replace="~{site/layout :: header}"></header>
+<main class="wrap section shop">
+  <div class="shop-head">
+    <div>
+      <h1>Gift Shop</h1>
+      <p class="lead-in">Books, japa beads, devotional items and gifts. Pick up at the temple for free, or have your
+        order shipped to your home.</p>
+    </div>
+    <nav th:replace="~{site/shop-nav :: nav}"></nav>
+  </div>
+
+  <p class="muted" th:if="${products.isEmpty()}">The gift shop will open soon. Please check back later.</p>
+
+  <div class="shop-grid">
+    <article class="card shop-item" th:each="p : ${products}" th:id="'p-' + ${p.id}">
+      <div class="shop-photo">
+        <img th:if="${p.hasPhoto()}" th:src="${p.photoUrl}" th:alt="${p.name}" loading="lazy">
+        <img th:unless="${p.hasPhoto()}" src="/site/lotus.svg" alt="" class="shop-photo-placeholder">
+      </div>
+      <h2 class="h3" th:text="${p.name}">Product</h2>
+      <p class="shop-price" th:text="${money.of(p.price)}">$10.00</p>
+      <p class="muted small shop-desc" th:if="${p.description}" th:text="${p.description}">Description</p>
+      <p class="small shop-stock" th:if="${p.inStock and p.stockQty <= 5}" th:text="'Only ' + ${p.stockQty} + ' left'">Only 2 left</p>
+      <p class="small shop-stock out" th:unless="${p.inStock}">Out of stock</p>
+      <form th:if="${p.inStock}" method="post" action="/gift-shop/cart/add" class="shop-add">
+        <input type="hidden" name="productId" th:value="${p.id}">
+        <label class="small">Qty
+          <input type="number" name="quantity" value="1" min="1" th:max="${p.stockQty < 20 ? p.stockQty : 20}" inputmode="numeric">
+        </label>
+        <button class="btn" type="submit">Add to cart</button>
+      </form>
+    </article>
+  </div>
+</main>
+<footer th:replace="~{site/layout :: footer}"></footer>
+</body>
+</html>

@@ -39,12 +39,15 @@ class StripeWebhookController {
     private final OnlineGifts gifts;
     private final GiftCheckout checkout;
     private final ObjectMapper json;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
-    StripeWebhookController(StripeAccounts accounts, OnlineGifts gifts, GiftCheckout checkout, ObjectMapper json) {
+    StripeWebhookController(StripeAccounts accounts, OnlineGifts gifts, GiftCheckout checkout, ObjectMapper json,
+                            org.springframework.context.ApplicationEventPublisher events) {
         this.accounts = accounts;
         this.gifts = gifts;
         this.checkout = checkout;
         this.json = json;
+        this.events = events;
     }
 
     @PostMapping("/api/public/stripe/webhook")
@@ -99,6 +102,12 @@ class StripeWebhookController {
         }
         String reference = text(session.path("payment_intent"));
         if (reference == null) reference = session.path("id").asText();
+        String kind = meta.path("kind").asText("");
+        if (!kind.isBlank()) {   // an order paid through OrderCheckout (e.g. the gift shop), not a donation
+            events.publishEvent(new CheckoutPaid(kind, meta.path("reference").asText(""), session.path("id").asText(),
+                    reference, cents(session.path("amount_total")), created));
+            return;
+        }
         JsonNode customer = session.path("customer_details");
         gifts.record(new OnlineGifts.PaidGift(reference, cents(session.path("amount_total")),
                 meta.path("fund").asText(null), text(customer.path("email")), text(customer.path("name")),

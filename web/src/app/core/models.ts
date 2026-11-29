@@ -238,3 +238,71 @@ export interface RegistrationResult {
   contact: 'CREATED' | 'EMAIL' | 'PHONE' | 'NAME';
   emailSent: boolean;
 }
+
+// ---- Gift shop -------------------------------------------------------------------------------------------------
+
+export interface ShopProduct {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  shippingCost: number;
+  stockQty: number;
+  active: boolean;
+  sortOrder: number;
+  photoUrl: string | null;
+  updatedAt: string;
+}
+
+export interface ShopCoupon {
+  id: string;
+  code: string;
+  percentOff: number;
+  active: boolean;
+  expiresOn: string | null;
+  maxUses: number | null;
+  timesUsed: number;
+}
+
+export type ShopOrderStatus =
+  | 'PENDING_PAYMENT'
+  | 'PAID'
+  | 'PROCESSING'
+  | 'READY_FOR_PICKUP'
+  | 'SHIPPED'
+  | 'COMPLETED'
+  | 'CANCELLED';
+
+export interface ShopOrderItem {
+  productName: string;
+  unitPrice: number;
+  unitShipping: number;
+  quantity: number;
+  lineTotal: number;
+}
+
+export interface ShopOrder {
+  id: string;
+  orderNumber: string;
+  status: ShopOrderStatus;
+  statusLabel: string;
+  createdAt: string;
+  paidAt: string | null;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  contactId: string | null;
+  delivery: 'PICKUP' | 'SHIP';
+  shippingAddress: string | null;
+  couponCode: string | null;
+  couponPercent: number | null;
+  subtotal: number;
+  discount: number;
+  shipping: number;
+  total: number;
+  paymentReference: string | null;
+  trackingNumber: string | null;
+  staffNote: string | null;
+  itemSummary: string;
+  items: ShopOrderItem[];
+}

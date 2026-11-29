@@ -22,7 +22,10 @@
     "users": "उपयोगकर्ता",
     "changePassword": "पासवर्ड बदलें",
     "expenses": "खर्च",
-    "payees": "व्यक्तिवार खर्च"
+    "payees": "व्यक्तिवार खर्च",
+    "shopOrders": "दुकान के ऑर्डर",
+    "shopProducts": "दुकान के उत्पाद",
+    "shopCoupons": "दुकान के कूपन"
   },
   "login": {
     "welcome": "{{greeting}}, स्वागत है",

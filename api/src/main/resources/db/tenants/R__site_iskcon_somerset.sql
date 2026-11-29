@@ -70,6 +70,10 @@ update tenant set site = $json$
       "href": "/donate"
     },
     {
+      "label": "Gift Shop",
+      "href": "/gift-shop"
+    },
+    {
       "label": "Festivals",
       "href": "/events"
     },

@@ -1,0 +1,110 @@
+<div class="sd-page-head">
+  <div>
+    <h1>Gift shop orders</h1>
+    <p>Paid orders, newest first. Update the status as you prepare each one; the customer is emailed and sees it under “My orders”.</p>
+  </div>
+</div>
+
+<div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 14px">
+  <p-select [options]="filterOptions" optionLabel="label" optionValue="value" [(ngModel)]="filterStatus"
+            (onChange)="applyFilter()" [showClear]="true" placeholder="All paid orders" ariaLabel="Filter by status"
+            [style]="{ minWidth: '230px' }" />
+  <input pInputText type="search" [(ngModel)]="search" (ngModelChange)="searchChanged()"
+         placeholder="Search order number, name or email" aria-label="Search orders" style="min-width: 280px" />
+  <span class="sd-muted"><b>{{ total() }}</b> {{ total() === 1 ? 'order' : 'orders' }}</span>
+</div>
+
+<div class="sd-card" style="padding: 0; overflow: hidden">
+  <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="load($event)" [paginator]="true" [rows]="25"
+           [totalRecords]="total()" [loading]="loading()" dataKey="id" [tableStyle]="{ 'min-width': '900px' }">
+    <ng-template #header>
+      <tr>
+        <th>Order</th>
+        <th>Customer</th>
+        <th>Items</th>
+        <th>Delivery</th>
+        <th class="num">Total</th>
+        <th>Status</th>
+        <th></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-o>
+      <tr>
+        <td style="white-space: nowrap">
+          <b>{{ o.orderNumber }}</b>
+          <div class="sd-muted" style="font-size: 0.8rem">{{ o.createdAt | date: 'd MMM y, h:mm a' }}</div>
+        </td>
+        <td>
+          {{ o.customerName }}
+          <div class="sd-muted" style="font-size: 0.8rem">{{ o.customerEmail }}</div>
+        </td>
+        <td style="max-width: 280px">{{ o.itemSummary }}</td>
+        <td>{{ o.delivery === 'SHIP' ? 'Ship to home' : 'Pickup' }}</td>
+        <td class="num">{{ o.total | currency }}</td>
+        <td><p-tag [severity]="severity(o.status)" [value]="o.statusLabel" /></td>
+        <td style="text-align: right">
+          <p-button label="Open" [text]="true" (onClick)="show(o)" />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr><td colspan="7" class="sd-muted">No orders here yet.</td></tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog [header]="'Order ' + (open()?.orderNumber ?? '')" [visible]="!!open()" (visibleChange)="!$event && open.set(null)"
+          [modal]="true" [style]="{ width: 'min(760px, 96vw)' }">
+  @if (open(); as o) {
+    <div class="giving" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
+      <div><span>Customer</span><b>{{ o.customerName }}</b><small>{{ o.customerEmail }} · {{ o.customerPhone }}</small></div>
+      <div><span>Delivery</span><b>{{ o.delivery === 'SHIP' ? 'Ship to home' : 'Pickup at the temple' }}</b>
+        @if (o.shippingAddress) { <small>{{ o.shippingAddress }}</small> }</div>
+      <div><span>Paid</span><b>{{ o.paidAt ? (o.paidAt | date: 'd MMM y, h:mm a') : 'Not paid' }}</b>
+        @if (o.paymentReference) { <small>Stripe {{ o.paymentReference }}</small> }</div>
+    </div>
+
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px">
+      @for (i of o.items; track $index) {
+        <tr style="border-bottom: 1px solid var(--sd-line)">
+          <td style="padding: 6px 0">{{ i.productName }}</td>
+          <td class="num" style="padding: 6px">× {{ i.quantity }}</td>
+          <td class="num" style="padding: 6px 0">{{ i.lineTotal | currency }}</td>
+        </tr>
+      }
+      <tr><td colspan="2" class="sd-muted" style="padding-top: 8px">Items</td><td class="num" style="padding-top: 8px">{{ o.subtotal | currency }}</td></tr>
+      @if (o.discount > 0) {
+        <tr><td colspan="2" class="sd-muted">Coupon {{ o.couponCode }} ({{ o.couponPercent }}%)</td><td class="num">−{{ o.discount | currency }}</td></tr>
+      }
+      @if (o.delivery === 'SHIP') {
+        <tr><td colspan="2" class="sd-muted">Shipping</td><td class="num">{{ o.shipping | currency }}</td></tr>
+      }
+      <tr><td colspan="2"><b>Total</b></td><td class="num"><b>{{ o.total | currency }}</b></td></tr>
+    </table>
+
+    <div class="sd-form">
+      <label>
+        Status
+        <p-select [options]="statusOptions" optionLabel="label" optionValue="value" [(ngModel)]="edit.status"
+                  appendTo="body" [disabled]="o.status === 'CANCELLED'" fluid />
+      </label>
+      <label>Tracking number (for shipped orders) <input pInputText [(ngModel)]="edit.trackingNumber" maxlength="100" fluid /></label>
+      <label class="full">Staff note (not shown to the customer) <textarea pTextarea [(ngModel)]="edit.staffNote" rows="2" maxlength="1000" fluid></textarea></label>
+      @if (o.paidAt) {
+        <label class="full" style="flex-direction: row; align-items: center; gap: 8px">
+          <p-checkbox [(ngModel)]="edit.notifyCustomer" [binary]="true" /> Email the customer when the status changes
+        </label>
+      }
+      @if (edit.status === 'CANCELLED' && o.status !== 'CANCELLED' && o.paidAt) {
+        <p class="sd-error full">Cancelling puts the items back in stock. Refund the payment in the Stripe dashboard.</p>
+      }
+      @if (error()) {
+        <p class="sd-error full" role="alert">{{ error() }}</p>
+      }
+    </div>
+  }
+  <ng-template #footer>
+    <p-button label="Close" [text]="true" severity="secondary" (onClick)="open.set(null)" />
+    <p-button label="Save" (onClick)="save()" [loading]="saving()" [disabled]="open()?.status === 'CANCELLED'" />
+  </ng-template>
+</p-dialog>

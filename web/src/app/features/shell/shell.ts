@@ -27,6 +27,9 @@ const NAV: NavItem[] = [
   { label: 'nav.volunteers', icon: 'pi pi-sparkles', link: '/soon/volunteers', module: 'volunteers', access: 'volunteers' },
   { label: 'nav.expenses', icon: 'pi pi-wallet', link: '/expenses', module: 'finance', access: 'finance' },
   { label: 'nav.payees', icon: 'pi pi-briefcase', link: '/payees', module: 'finance', access: 'finance' },
+  { label: 'nav.shopOrders', icon: 'pi pi-shopping-bag', link: '/shop-orders', module: 'shop', access: 'shop' },
+  { label: 'nav.shopProducts', icon: 'pi pi-box', link: '/shop-products', module: 'shop', access: 'shop' },
+  { label: 'nav.shopCoupons', icon: 'pi pi-percentage', link: '/shop-coupons', module: 'shop', access: 'shop' },
   { label: 'nav.users', icon: 'pi pi-shield', link: '/users', access: 'users' },
 ];
 

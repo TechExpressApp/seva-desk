@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{site/layout :: head('Order ' + ${order.orderNumber}, 'Your gift shop order at ' + ${temple.name} + '.')}"></head>
+<body>
+<header th:replace="~{site/layout :: header}"></header>
+<main class="wrap section shop narrow">
+  <div class="shop-head">
+    <div>
+      <p class="eyebrow register-eyebrow" th:if="${justPaid}">Hare Krishna!</p>
+      <h1 th:text="${justPaid} ? 'Thank you for your order!' : 'Order ' + ${order.orderNumber}">Order</h1>
+    </div>
+    <nav th:replace="~{site/shop-nav :: nav}"></nav>
+  </div>
+
+  <!-- Right after paying, Stripe's confirmation can take a few seconds to reach us. -->
+  <p class="lead-in" th:if="${justPaid and order.status.name() == 'PENDING_PAYMENT'}">
+    We're confirming your payment with the card processor. This usually takes a few seconds; a confirmation email
+    is on its way to <b th:text="${order.customerEmail}">you</b>.
+  </p>
+  <p class="lead-in" th:if="${justPaid and order.status.name() != 'PENDING_PAYMENT'}">
+    Your payment was received and a confirmation was emailed to <b th:text="${order.customerEmail}">you</b>.
+  </p>
+
+  <section class="card shop-order">
+    <div class="shop-order-head">
+      <div>
+        <div class="muted small">Order</div>
+        <b th:text="${order.orderNumber}">GS-1001</b>
+      </div>
+      <div>
+        <div class="muted small">Status</div>
+        <span class="shop-status" th:classappend="'s-' + ${#strings.toLowerCase(order.status.name())}"
+              th:text="${order.status.label()}">Paid</span>
+      </div>
+      <div>
+        <div class="muted small">Delivery</div>
+        <span th:text="${order.delivery.label()}">Pickup</span>
+      </div>
+    </div>
+    <p class="small" th:if="${order.trackingNumber}">Tracking number: <b th:text="${order.trackingNumber}">1Z…</b></p>
+    <p class="small muted" th:if="${order.shippingAddress()}" th:text="'Ship to: ' + ${order.shippingAddress()}">Address</p>
+
+    <table class="shop-table">
+      <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th></tr></thead>
+      <tbody>
+        <tr th:each="i : ${order.items}">
+          <td th:text="${i.productName}">Book</td>
+          <td class="num" th:text="${i.quantity}">1</td>
+          <td class="num" th:text="${money.of(i.lineTotal)}">$10.00</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr><td colspan="2">Items</td><td class="num" th:text="${money.of(order.subtotal)}">$10.00</td></tr>
+        <tr th:if="${order.discount.signum() > 0}">
+          <td colspan="2" th:text="'Coupon ' + ${order.couponCode}">Coupon</td>
+          <td class="num" th:text="'−' + ${money.of(order.discount)}">−$1.00</td>
+        </tr>
+        <tr th:if="${order.delivery.name() == 'SHIP'}"><td colspan="2">Shipping</td><td class="num" th:text="${money.of(order.shipping)}">$5.00</td></tr>
+        <tr class="shop-total"><td colspan="2">Total</td><td class="num" th:text="${money.of(order.total)}">$14.00</td></tr>
+      </tfoot>
+    </table>
+  </section>
+
+  <p class="muted small" th:if="${justPaid}">To check on this order later, open <a href="/gift-shop/account">My orders</a>
+    and sign in with your email address.</p>
+  <div class="actions">
+    <a class="btn" href="/gift-shop">Continue shopping</a>
+    <a class="btn ghost" href="/gift-shop/account">My orders</a>
+  </div>
+</main>
+<footer th:replace="~{site/layout :: footer}"></footer>
+</body>
+</html>
