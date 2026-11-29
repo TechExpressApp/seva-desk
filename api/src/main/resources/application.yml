@@ -16,6 +16,9 @@ spring:
     user: ${DB_OWNER_USER:sevadesk}
     password: ${DB_OWNER_PASSWORD:owner_dev_password}
     locations: classpath:db/migration,classpath:db/tenants
+    # Core changes are numbered V1, V2… and each temple's own data V2000+. A new core migration (e.g. V10) must still
+    # run on a database that already has V2000, so migrations may be applied out of order.
+    out-of-order: true
     placeholders:
       appRole: ${DB_APP_USER:sevadesk_app}
   jpa:
