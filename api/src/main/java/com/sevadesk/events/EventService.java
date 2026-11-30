@@ -15,10 +15,19 @@ import java.util.Optional;
 @Service
 public class EventService {
 
-    private final EventRepository events;
+    public record Flyer(String contentType, byte[] data) {}
 
-    EventService(EventRepository events) {
+    private final EventRepository events;
+    private final EventFlyerRepository flyers;
+
+    EventService(EventRepository events, EventFlyerRepository flyers) {
         this.events = events;
+        this.flyers = flyers;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Flyer> flyer(java.util.UUID eventId) {
+        return flyers.findById(eventId).map(f -> new Flyer(f.getContentType(), f.getData()));
     }
 
     @Transactional(readOnly = true)

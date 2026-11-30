@@ -27,6 +27,7 @@ public class Event extends TenantScopedEntity {
     @Column(name = "registration_url") private String registrationUrl;
     @Enumerated(EnumType.STRING)
     private Status status = Status.DRAFT;
+    @Column(name = "flyer_version") private int flyerVersion;
 
     protected Event() {}
 
@@ -54,4 +55,18 @@ public class Event extends TenantScopedEntity {
     public void setRegistrationUrl(String v) { registrationUrl = v; }
     public Status getStatus() { return status; }
     public void setStatus(Status v) { status = v; }
+
+    public boolean hasFlyer() { return flyerVersion > 0; }
+    void flyerChanged() { flyerVersion++; }
+    void flyerRemoved() { flyerVersion = 0; }
+
+    /** Public address of the uploaded flyer; the version makes browsers fetch a new one after each upload. */
+    public String getFlyerUrl() {
+        return hasFlyer() ? "/events/flyer/" + getId() + "?v=" + flyerVersion : null;
+    }
+
+    /** The picture to show for the event: the uploaded flyer, else the image link. */
+    public String getPictureUrl() {
+        return hasFlyer() ? getFlyerUrl() : imageUrl;
+    }
 }

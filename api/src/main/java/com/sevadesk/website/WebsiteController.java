@@ -101,13 +101,28 @@ class WebsiteController {
         ld.put("eventAttendanceMode", "https://schema.org/OfflineEventAttendanceMode");
         ld.put("eventStatus", "https://schema.org/EventScheduled");
         if (e.getSummary() != null) ld.put("description", e.getSummary());
-        if (e.getImageUrl() != null) ld.put("image", e.getImageUrl());
+        if (e.getPictureUrl() != null) {
+            ld.put("image", e.getPictureUrl().startsWith("http") ? e.getPictureUrl() : model.getAttribute("baseUrl") + e.getPictureUrl());
+        }
         var temple = (Tenant) model.getAttribute("temple");
         ld.put("location", Map.of("@type", "Place", "name", e.getLocation() != null ? e.getLocation() : temple.getName(),
                 "address", site(model).contact().address() != null ? site(model).contact().address() : temple.getName()));
         ld.put("organizer", Map.of("@type", "Organization", "name", temple.getName(), "url", model.getAttribute("baseUrl")));
         model.addAttribute("jsonLd", jsonLd(ld));
         return "site/event";
+    }
+
+    /** An event's uploaded flyer. The URL carries a version that changes with every upload, so it can be cached. */
+    @GetMapping("/events/flyer/{eventId}")
+    org.springframework.http.ResponseEntity<byte[]> flyer(@PathVariable java.util.UUID eventId) {
+        return events.flyer(eventId)
+                .map(f -> org.springframework.http.ResponseEntity.ok()
+                        .contentType(org.springframework.http.MediaType.parseMediaType(f.contentType()))
+                        .cacheControl(org.springframework.http.CacheControl.maxAge(365, java.util.concurrent.TimeUnit.DAYS)
+                                .cachePublic().immutable())
+                        .header("X-Content-Type-Options", "nosniff")
+                        .body(f.data()))
+                .orElseGet(() -> org.springframework.http.ResponseEntity.notFound().build());
     }
 
     @GetMapping("/contact-us")

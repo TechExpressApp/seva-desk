@@ -3,10 +3,17 @@
 <head th:replace="~{site/layout :: head(${event.title}, ${event.summary} ?: ${event.title} + ' at ' + ${temple.name})}"></head>
 <body>
 <header th:replace="~{site/layout :: header}"></header>
-<main class="wrap section narrow">
+<main class="wrap section" th:classappend="${event.hasFlyer()} ? '' : 'narrow'">
   <p class="crumbs"><a href="/events">← All events</a></p>
-  <article class="event-detail">
-    <img th:if="${event.imageUrl}" th:src="${event.imageUrl}" th:alt="${event.title}" class="event-image">
+  <article class="event-detail" th:classappend="${event.hasFlyer()} ? 'with-flyer'">
+    <!-- The uploaded flyer, shown whole (never cropped); tap to open it full size -->
+    <a th:if="${event.hasFlyer()}" class="event-flyer" th:href="${event.flyerUrl}" target="_blank" rel="noopener"
+       th:title="'Open the flyer for ' + ${event.title}">
+      <img th:src="${event.flyerUrl}" th:alt="'Flyer: ' + ${event.title}">
+      <span class="event-flyer-hint">Tap to view full size</span>
+    </a>
+    <div class="event-info">
+    <img th:if="${!event.hasFlyer() and event.imageUrl != null}" th:src="${event.imageUrl}" th:alt="${event.title}" class="event-image">
     <h1 th:text="${event.title}">Event</h1>
     <p class="when big" th:text="${fmt.when(event)}">When</p>
     <p class="when" th:if="${event.location}" th:text="${event.location}">Where</p>
@@ -18,6 +25,7 @@
       <a class="btn" th:unless="${event.registrationUrl}" th:href="@{/register(event=${event.title})}">Register</a>
       <a class="btn ghost" href="/donate" th:if="${site.pages.containsKey('donate')}">Sponsor or donate</a>
     </p>
+    </div>
   </article>
 </main>
 <footer th:replace="~{site/layout :: footer}"></footer>

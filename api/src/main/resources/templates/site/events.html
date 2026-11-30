@@ -9,12 +9,14 @@
   <div class="event-list" th:unless="${events.isEmpty()}">
     <a class="event-card wide" th:each="e : ${events}" th:href="@{/events/{s}(s=${e.slug})}">
       <div class="date"><b th:text="${fmt.day(e.startsAt)}">8</b><span th:text="${fmt.month(e.startsAt)}">Nov</span></div>
-      <div>
+      <div class="event-card-body">
         <h3 th:text="${e.title}">Event</h3>
         <p class="when" th:text="${fmt.when(e)}">When</p>
         <p class="when" th:if="${e.location}" th:text="${e.location}">Where</p>
         <p th:if="${e.summary}" th:text="${e.summary}">Summary</p>
+        <span class="event-more">See details<span th:if="${e.hasFlyer()}"> and flyer</span> →</span>
       </div>
+      <img th:if="${e.pictureUrl}" th:src="${e.pictureUrl}" alt="" class="event-thumb" loading="lazy">
     </a>
   </div>
   <p class="muted" th:if="${events.isEmpty()}">No events are scheduled right now. Subscribe on the <a href="/contact-us">contact page</a> to be told about the next one.</p>

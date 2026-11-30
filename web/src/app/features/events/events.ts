@@ -30,6 +30,7 @@ export class Events {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly deleting = signal<TempleEvent | null>(null);
+  protected readonly uploading = signal(false);
 
   protected readonly statuses: { label: string; value: EventStatus }[] = [
     { label: 'Published (on the website)', value: 'PUBLISHED' },
@@ -83,10 +84,12 @@ export class Events {
     this.editing.set(e);
   }
 
-  async save(): Promise<void> {
+  /** Saves; with close=false the dialog stays open on the saved event (used before uploading a flyer). */
+  async save(close = true): Promise<TempleEvent | null> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      return;
+      this.error.set('Please fill in the title and start time first.');
+      return null;
     }
     const v = this.form.getRawValue();
     const body = {
@@ -107,18 +110,61 @@ export class Events {
         target === 'new'
           ? await firstValueFrom(this.http.post<TempleEvent>('/api/events', body))
           : await firstValueFrom(this.http.put<TempleEvent>(`/api/events/${(target as TempleEvent).id}`, body));
-      this.editing.set(null);
+      this.editing.set(close ? null : saved);
       this.toast.add({
         severity: 'success',
         summary: saved.status === 'PUBLISHED' ? 'Event published on the website' : 'Event saved',
         detail: saved.title,
       });
       this.load();
+      return saved;
     } catch (e) {
       this.error.set((e as HttpErrorResponse).error?.detail ?? 'Could not save the event. Please check the fields.');
+      return null;
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /** The event open in the dialog, once it has been saved. */
+  protected current(): TempleEvent | null {
+    const e = this.editing();
+    return e && e !== 'new' ? e : null;
+  }
+
+  async uploadFlyer(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      this.error.set('That flyer is too large. Please use an image under 4 MB.');
+      return;
+    }
+    const open = this.editing();
+    // a flyer needs a saved event, so a new one is saved first (with the details filled in so far)
+    const target: TempleEvent | null = open === 'new' ? await this.save(false) : open;
+    if (!target) return;
+    const data = new FormData();
+    data.append('file', file);
+    this.uploading.set(true);
+    this.error.set(null);
+    try {
+      const saved = await firstValueFrom(this.http.post<TempleEvent>(`/api/events/${target.id}/flyer`, data));
+      this.editing.set(saved);
+      this.toast.add({ severity: 'success', summary: 'Flyer uploaded', detail: saved.title });
+      this.load();
+    } catch (e) {
+      this.error.set((e as HttpErrorResponse).error?.detail ?? 'Could not upload the flyer.');
+    } finally {
+      this.uploading.set(false);
+    }
+  }
+
+  async removeFlyer(e: TempleEvent): Promise<void> {
+    const saved = await firstValueFrom(this.http.delete<TempleEvent>(`/api/events/${e.id}/flyer`));
+    this.editing.set(saved);
+    this.load();
   }
 
   async confirmDelete(): Promise<void> {

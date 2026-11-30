@@ -28,6 +28,7 @@
         <td style="white-space: nowrap">{{ e.startsAt | date: 'EEE d MMM y, h:mm a' }}</td>
         <td>
           <b>{{ e.title }}</b>
+          @if (e.flyerUrl) { <i class="pi pi-image sd-muted" title="Has a flyer" style="margin-left: 6px; font-size: 0.85rem"></i> }
           @if (e.summary) {
             <div class="sd-muted" style="font-size: 0.85rem">{{ e.summary }}</div>
           }
@@ -67,7 +68,28 @@
       Full description (simple HTML allowed, e.g. &lt;p&gt;, &lt;b&gt;, &lt;ul&gt;)
       <textarea pTextarea formControlName="description" rows="5" fluid></textarea>
     </label>
-    <label>Image URL (optional) <input pInputText formControlName="imageUrl" placeholder="https://…" fluid /></label>
+    <div class="full" style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 12px; border: 1px dashed var(--sd-line); border-radius: 10px">
+      @if (current()?.flyerUrl) {
+        <a [href]="current()!.flyerUrl" target="_blank" rel="noopener" title="Open the flyer full size">
+          <img [src]="current()!.flyerUrl" alt="Event flyer" style="width: 96px; max-height: 128px; object-fit: contain; border-radius: 8px; background: var(--sd-soft); display: block" />
+        </a>
+      }
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <b style="font-size: 0.9rem">Event flyer</b>
+        <span class="sd-muted" style="font-size: 0.8rem">Shown in full on the event's page on the website. JPEG, PNG or WebP, up to 4 MB.</span>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+          <label class="p-button p-button-outlined p-button-sm" style="flex-direction: row; gap: 6px; cursor: pointer; color: inherit">
+            <i class="pi" [class.pi-upload]="!uploading()" [class.pi-spin]="uploading()" [class.pi-spinner]="uploading()"></i>
+            {{ current()?.flyerUrl ? 'Replace flyer' : 'Upload flyer' }}
+            <input type="file" accept="image/jpeg,image/png,image/webp" (change)="uploadFlyer($event)" hidden />
+          </label>
+          @if (current()?.flyerUrl) {
+            <p-button label="Remove flyer" [text]="true" size="small" severity="danger" (onClick)="removeFlyer(current()!)" />
+          }
+        </div>
+      </div>
+    </div>
+    <label>Image link (optional, used when there is no flyer) <input pInputText formControlName="imageUrl" placeholder="https://…" fluid /></label>
     <label>Registration link (optional) <input pInputText formControlName="registrationUrl" placeholder="https://…" fluid /></label>
     @if (error()) {
       <p class="sd-error full" role="alert">{{ error() }}</p>

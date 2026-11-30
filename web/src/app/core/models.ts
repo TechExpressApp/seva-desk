@@ -125,6 +125,8 @@ export interface TempleEvent {
   registrationUrl: string | null;
   status: EventStatus;
   publicUrl: string;
+  /** Uploaded flyer (shown on the event page), or null */
+  flyerUrl: string | null;
 }
 
 export interface DonorTotal {
