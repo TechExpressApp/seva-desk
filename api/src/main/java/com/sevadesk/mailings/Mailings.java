@@ -38,9 +38,12 @@ class Mailings {
     private final MailingRecipientRepository recipients;
     private final Mailer mailer;
     private final Unsubscribes unsubscribes;
+    private final com.sevadesk.contacts.ContactRepository contacts;
 
     Mailings(EventService events, TenantRepository tenants, Audience.Query audiences, MailingRepository mailings,
-             MailingRecipientRepository recipients, Mailer mailer, Unsubscribes unsubscribes) {
+             MailingRecipientRepository recipients, Mailer mailer, Unsubscribes unsubscribes,
+             com.sevadesk.contacts.ContactRepository contacts) {
+        this.contacts = contacts;
         this.events = events;
         this.tenants = tenants;
         this.audiences = audiences;
@@ -65,7 +68,8 @@ class Mailings {
     @Transactional(readOnly = true)
     EventEmail.Content render(UUID eventId, String message, String baseUrl) {
         var e = event(eventId);
-        return EventEmail.render(e, temple(), TenantContext.require().zone(), baseUrl, clean(message), "Devotee", null);
+        return EventEmail.render(e, temple(), TenantContext.require().zone(), baseUrl, clean(message), "Devotee",
+                baseUrl + "/unsubscribe?preview");
     }
 
     /** Sends one copy straight away (not queued) so staff can check it in their own inbox. */
@@ -73,9 +77,15 @@ class Mailings {
     void sendTest(UUID eventId, String message, String to, String baseUrl) {
         if (!mailer.enabled()) throw bad("Email is not set up on the server yet, so nothing can be sent.");
         var e = event(eventId);
-        var c = EventEmail.render(e, temple(), TenantContext.require().zone(), baseUrl, clean(message), null, null);
+        // If the test goes to a contact, it carries their real unsubscribe link, so the whole flow can be tried;
+        // otherwise the link opens a page explaining what it does in the real email.
+        var contact = contacts.findFirstByEmailIgnoreCaseOrderByCreatedAtAsc(to.strip());
+        String unsubscribe = contact.map(x -> unsubscribes.link(baseUrl, x.getId())).orElse(baseUrl + "/unsubscribe?preview");
+        var c = EventEmail.render(e, temple(), TenantContext.require().zone(), baseUrl, clean(message),
+                contact.map(x -> x.getFirstName()).orElse(null), unsubscribe);
         try {
-            mailer.sendHtml(to, "[Test] " + c.subject(), c.text(), c.html(), Map.of());
+            mailer.sendHtml(to, "[Test] " + c.subject(), c.text(), c.html(), Map.of(
+                    "List-Unsubscribe", "<" + unsubscribe + ">", "List-Unsubscribe-Post", "List-Unsubscribe=One-Click"));
         } catch (Mailer.MailSendFailed ex) {
             throw bad("The test email could not be sent: " + ex.getMessage());
         }

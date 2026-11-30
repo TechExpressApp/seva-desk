@@ -22,7 +22,9 @@ class UnsubscribeController {
     }
 
     @GetMapping("/unsubscribe")
-    String confirm(@RequestParam(required = false) String c, @RequestParam(required = false) String t, Model model) {
+    String confirm(@RequestParam(required = false) String c, @RequestParam(required = false) String t,
+                   @RequestParam(required = false) String preview, Model model) {
+        model.addAttribute("preview", preview != null);
         var email = unsubscribes.emailFor(c, t);
         model.addAttribute("valid", email.isPresent());
         model.addAttribute("email", email.orElse(null));
@@ -35,6 +37,7 @@ class UnsubscribeController {
     @PostMapping("/unsubscribe")
     String unsubscribe(@RequestParam(required = false) String c, @RequestParam(required = false) String t, Model model) {
         boolean ok = unsubscribes.unsubscribe(c, t);
+        model.addAttribute("preview", false);
         model.addAttribute("valid", ok);
         model.addAttribute("done", ok);
         return "site/unsubscribe";

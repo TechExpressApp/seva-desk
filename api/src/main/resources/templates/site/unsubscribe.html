@@ -21,7 +21,13 @@
       <a class="btn ghost" href="/">Keep receiving emails</a>
     </form>
   </th:block>
-  <th:block th:if="${!done and !valid}">
+  <th:block th:if="${preview}">
+    <h1>This is the unsubscribe link</h1>
+    <p class="lead-in">You opened it from a test email or preview. In the real email, each person gets their own link:
+      it asks them to confirm, then marks them as <b>not OK to email</b>, so they are left out of the next email.</p>
+    <div class="actions"><a class="btn" href="/admin/">Back to SevaDesk</a></div>
+  </th:block>
+  <th:block th:if="${!done and !valid and !preview}">
     <h1>Link not recognised</h1>
     <p class="lead-in">This unsubscribe link is incomplete or has been changed. Please use the link from the email again,
       or <a href="/contact-us">contact us</a> and we'll take care of it.</p>
