@@ -9,7 +9,6 @@ import com.sevadesk.platform.TenantContext;
 import com.sevadesk.platform.TenantRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -27,13 +26,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-/** Event registrations: saved, matched to a contact (or a new one), and emailed to the temple. */
+/** Event registrations: saved, matched to a contact (or a new one); the temple is not emailed for each one. */
 class EventRegistrationTests extends PostgresTestBase {
 
     static final String SITE = "www.iskconsomerset.org";
@@ -93,12 +93,8 @@ class EventRegistrationTests extends PostgresTestBase {
         assertThat(contact.at("/customFields/age").asInt()).isEqualTo(34);
         assertThat(contact.at("/customFields/source").asText()).isEqualTo("Event registration: Govardhan Puja " + tag);
 
-        // the temple is emailed with the details
-        var subject = ArgumentCaptor.forClass(String.class);
-        var body = ArgumentCaptor.forClass(String.class);
-        verify(mailer).send(eq(TEMPLE_INBOX), subject.capture(), body.capture());
-        assertThat(subject.getValue()).isEqualTo("New registration: Govardhan Puja " + tag + " – Radha Sharma " + tag);
-        assertThat(body.getValue()).contains("Radha Sharma " + tag, email, "Edison", "NJ", "34", "New contact added");
+        // the temple is not emailed for each registration (they are listed in admin)
+        verify(mailer, never()).send(eq(TEMPLE_INBOX), anyString(), anyString());
     }
 
     @Test

@@ -47,6 +47,9 @@ sevadesk:
     base-domains: ${BASE_DOMAINS:sevadesk.app,localhost}
     # Tenant used for a bare base domain such as "localhost" (dev only). Empty = none.
     default-slug: ${DEFAULT_TENANT_SLUG:}
+  registrations:
+    # Email the temple's notification address for every event registration (off: they are listed in admin).
+    notify-temple: ${REGISTRATION_EMAILS:false}
   mail:
     # Sender for password links. Email is off until SMTP is configured with the standard Spring settings
     # (SPRING_MAIL_HOST, SPRING_MAIL_PORT, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD) and this address is set.

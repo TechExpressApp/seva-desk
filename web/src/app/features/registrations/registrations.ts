@@ -156,14 +156,6 @@ export class Registrations implements OnInit {
         summary: 'Registered',
         detail: `${r.firstName} ${r.lastName} · ${r.eventName}. ${contact}.`,
       });
-      if (!res.emailSent) {
-        this.toast.add({
-          severity: 'warn',
-          summary: 'Email not sent',
-          detail: 'The registration is saved, but the temple was not emailed because email isn’t set up yet.',
-          life: 8000,
-        });
-      }
       this.lastEvent = r.eventName;
       this.adding.set(false);
       this.load();

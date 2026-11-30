@@ -37,9 +37,13 @@ public class EventRegistrationService {
     private final ContactMatcher contacts;
     private final TenantRepository tenants;
     private final Mailer mailer;
+    private final boolean notifyTemple;
 
     EventRegistrationService(EventRegistrationRepository registrations, EventRepository events,
-                             ContactMatcher contacts, TenantRepository tenants, Mailer mailer) {
+                             ContactMatcher contacts, TenantRepository tenants, Mailer mailer,
+                             @org.springframework.beans.factory.annotation.Value("${sevadesk.registrations.notify-temple:false}")
+                             boolean notifyTemple) {
+        this.notifyTemple = notifyTemple;
         this.registrations = registrations;
         this.events = events;
         this.contacts = contacts;
@@ -74,9 +78,11 @@ public class EventRegistrationService {
 
     /**
      * Emails the registration to the temple's notification address. Called after the registration is saved, so a
-     * mail problem never loses a registration. @return true if the email was handed to the mail server
+     * mail problem never loses a registration. Off unless sevadesk.registrations.notify-temple is true (the temple
+     * sees registrations in admin instead). @return true if the email was handed to the mail server
      */
     public boolean notifyTemple(Registered result) {
+        if (!notifyTemple) return false;
         var tenant = tenants.findById(TenantContext.require().id()).orElseThrow();
         String to = tenant.getNotificationEmail();
         if (to == null || to.isBlank()) return false;
