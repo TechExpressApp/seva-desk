@@ -1,0 +1,129 @@
+<p-dialog [header]="'Email: ' + (event()?.title ?? '')" [visible]="!!event()" (visibleChange)="!$event && close()"
+          [modal]="true" [style]="{ width: 'min(820px, 96vw)' }">
+  @if (event(); as e) {
+    @if (e.status !== 'PUBLISHED') {
+      <p class="sd-error">Publish this event first, so the links in the email open its page on the website.</p>
+    }
+
+    <h3 style="margin: 0 0 6px; font-size: 1rem">1. Who should receive it?</h3>
+    <p class="sd-muted" style="margin: 0 0 10px; font-size: 0.85rem">
+      Only contacts who agreed to receive email (“OK to email”) are included, and each person gets it once.
+    </p>
+    @if (options(); as o) {
+      <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--sd-line); border-radius: 10px">
+        <label style="display: flex; gap: 8px; align-items: center; font-weight: 600">
+          <p-checkbox [(ngModel)]="everyone" [binary]="true" (onChange)="audienceChanged()" />
+          All contacts who agreed to email <span class="sd-muted" style="font-weight: 400">({{ o.everyone }})</span>
+        </label>
+        @if (!everyone) {
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; margin-top: 4px">
+            @for (s of o.statuses; track s.value) {
+              <label style="display: flex; gap: 8px; align-items: center">
+                <p-checkbox [binary]="true" [ngModel]="statuses.includes(s.value)" (onChange)="toggleStatus(s.value, $event.checked)" />
+                {{ s.label }} <span class="sd-muted">({{ s.people }})</span>
+              </label>
+            }
+            <label style="display: flex; gap: 8px; align-items: center">
+              <p-checkbox [(ngModel)]="donors" [binary]="true" (onChange)="audienceChanged()" />
+              Donors <span class="sd-muted">({{ o.donors }})</span>
+            </label>
+            <label style="display: flex; gap: 8px; align-items: center">
+              <p-checkbox [(ngModel)]="shopCustomers" [binary]="true" (onChange)="audienceChanged()" />
+              Gift shop customers <span class="sd-muted">({{ o.shopCustomers }})</span>
+            </label>
+          </div>
+          <label style="display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 0.85rem" class="sd-muted">
+            Registered for an event or course
+            <p-multiselect [options]="o.events" optionLabel="label" optionValue="value" [(ngModel)]="eventNames"
+                           (onChange)="audienceChanged()" placeholder="Choose events (optional)" [filter]="true"
+                           display="chip" appendTo="body" fluid>
+              <ng-template let-opt #item>
+                <span>{{ opt.label }} <span class="sd-muted">({{ opt.people }})</span></span>
+              </ng-template>
+            </p-multiselect>
+          </label>
+        }
+      </div>
+    } @else {
+      <p class="sd-muted">Loading…</p>
+    }
+    <p style="margin: 10px 0 18px">
+      @if (count() !== null) {
+        <b>{{ count() }}</b> {{ count() === 1 ? 'person' : 'people' }} will receive this email.
+        @if (count()! > 400) {
+          <span class="sd-muted">Sending them all will take {{ eta(count()!) }}.</span>
+        }
+      } @else {
+        <span class="sd-muted">Choose at least one group.</span>
+      }
+    </p>
+
+    <h3 style="margin: 0 0 6px; font-size: 1rem">2. A personal note (optional)</h3>
+    <textarea pTextarea [(ngModel)]="message" rows="3" maxlength="3000" fluid
+              placeholder="e.g. Please join us and bring your family. Prasadam will be served after the program."></textarea>
+    <p class="sd-muted" style="margin: 6px 0 18px; font-size: 0.85rem">
+      The email's subject is the event name, date and time. It shows the flyer, the event details, and “Register” and
+      “Sponsor / Donate” buttons, with an unsubscribe link at the bottom.
+    </p>
+
+    <h3 style="margin: 0 0 8px; font-size: 1rem">3. Check it, then send</h3>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
+      <p-button label="Preview email" icon="pi pi-eye" [outlined]="true" (onClick)="showPreview()" />
+      <input pInputText type="email" [(ngModel)]="testTo" placeholder="your@email.com" aria-label="Send a test to"
+             style="min-width: 220px" />
+      <p-button label="Send me a test" icon="pi pi-send" [outlined]="true" (onClick)="sendTest()" [loading]="busy()"
+                [disabled]="!testTo" />
+    </div>
+
+    @if (preview(); as p) {
+      <div style="margin-top: 14px; border: 1px solid var(--sd-line); border-radius: 10px; overflow: hidden">
+        <div style="padding: 8px 12px; background: var(--sd-soft); font-size: 0.85rem"><b>Subject:</b> {{ p.subject }}</div>
+        <div style="max-height: 520px; overflow: auto" [innerHTML]="p.html"></div>
+      </div>
+    }
+
+    @if (error()) {
+      <p class="sd-error" role="alert" style="margin-top: 12px">{{ error() }}</p>
+    }
+
+    @if (history().length) {
+      <h3 style="margin: 22px 0 8px; font-size: 1rem">Already sent for this event</h3>
+      @for (m of history(); track m.id) {
+        <div style="padding: 10px 12px; border: 1px solid var(--sd-line); border-radius: 10px; margin-bottom: 8px">
+          <div style="display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center">
+            <div>
+              <b>{{ m.audience }}</b>
+              <div class="sd-muted" style="font-size: 0.8rem">{{ m.createdAt | date: 'd MMM y, h:mm a' }} · by {{ m.createdBy }}</div>
+            </div>
+            <p-tag [severity]="m.status === 'SENDING' ? 'info' : m.status === 'DONE' ? 'success' : 'secondary'"
+                   [value]="m.status === 'SENDING' ? 'sending' : m.status === 'DONE' ? 'finished' : 'stopped'" />
+          </div>
+          <p-progressbar [value]="percent(m)" [showValue]="false" [style]="{ height: '6px', margin: '8px 0' }" />
+          <div style="font-size: 0.85rem; display: flex; gap: 14px; flex-wrap: wrap">
+            <span><b>{{ m.sent }}</b> sent</span>
+            @if (m.waiting) { <span><b>{{ m.waiting }}</b> waiting ({{ eta(m.waiting) }})</span> }
+            @if (m.failed) { <span style="color: #b42318"><b>{{ m.failed }}</b> failed</span> }
+            @if (m.skipped) { <span class="sd-muted"><b>{{ m.skipped }}</b> skipped</span> }
+            <span class="sd-muted">of {{ m.total }}</span>
+            @if (m.status === 'SENDING') {
+              <p-button label="Stop sending" [text]="true" size="small" severity="danger" (onClick)="stop(m)" />
+            }
+          </div>
+          @if (m.failures.length) {
+            <div class="sd-muted" style="font-size: 0.8rem; margin-top: 4px">Not delivered: {{ m.failures.join(', ') }}</div>
+          }
+        </div>
+      }
+    }
+  }
+
+  <ng-template #footer>
+    @if (confirming()) {
+      <span style="margin-right: auto; font-size: 0.9rem"><b>Send to {{ count() }} people now?</b> This can't be undone.</span>
+    }
+    <p-button label="Close" [text]="true" severity="secondary" (onClick)="confirming() ? confirming.set(false) : close()" />
+    <p-button [label]="confirming() ? 'Yes, send it' : 'Send to ' + (count() ?? 0) + ' people'" icon="pi pi-envelope"
+              (onClick)="send()" [loading]="busy()"
+              [disabled]="!count() || event()?.status !== 'PUBLISHED'" />
+  </ng-template>
+</p-dialog>

@@ -10,6 +10,9 @@ sevadesk:
     secret: test-only-secret-0123456789abcdef-0123456789
   cookie:
     secure: false
+  mail:
+    # tests drive the event email sender themselves
+    send-every: PT1H
   stripe:
     accounts:
       iskconsomerset:

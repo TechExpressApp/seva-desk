@@ -55,4 +55,31 @@ public class Mailer {
             return false;
         }
     }
+
+    /**
+     * Sends an HTML email with a plain-text alternative (for mail apps that don't show HTML).
+     * @param headers extra headers, e.g. List-Unsubscribe
+     * @throws MailSendFailed with the mail server's reason, so bulk senders can record it per recipient
+     */
+    public void sendHtml(String to, String subject, String text, String html, java.util.Map<String, String> headers) {
+        if (logLinks) log.info("[dev] HTML email to {}: {}\n{}", to, subject, text);
+        if (!enabled()) throw new MailSendFailed("Email is not set up on the server");
+        try {
+            var message = sender.getObject().createMimeMessage();
+            var helper = new org.springframework.mail.javamail.MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(from);
+            helper.setTo(to);
+            helper.setSubject(subject);
+            helper.setText(text, html);
+            for (var h : headers.entrySet()) message.setHeader(h.getKey(), h.getValue());
+            sender.getObject().send(message);
+        } catch (MailException | jakarta.mail.MessagingException e) {
+            throw new MailSendFailed(e.getMessage());
+        }
+    }
+
+    /** An email the mail server did not accept. */
+    public static class MailSendFailed extends RuntimeException {
+        public MailSendFailed(String message) { super(message); }
+    }
 }

@@ -116,6 +116,21 @@ Locally, run the API with `SEVADESK_STRIPE_ACCOUNTS_ISKCONSOMERSET_SECRETKEY` an
 stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,invoice.paid --forward-to localhost:8080/api/public/stripe/webhook
 ```
 
+## Emailing an event to contacts
+
+On **Events**, the envelope button of a published event opens **Email**: choose the audience (everyone, devotee
+status, donors, registrants of chosen events, gift shop customers), add an optional note, preview, send yourself a
+test, then send. The subject is the event name, date and time; the email shows the flyer, the details and
+**Register** / **Sponsor / Donate** buttons.
+
+- Only contacts with **OK to email** are included, once each. Every email has an unsubscribe link (and Gmail's
+  one-click unsubscribe headers); unsubscribing turns *OK to email* off.
+- Emails are queued and sent in the background, about 10 a minute and at most `sevadesk.mail.daily-limit` (default
+  400) per 24 hours, because the Gmail account allows about 500 a day. Larger lists continue automatically.
+- Links point to the address staff used when sending, so send from the temple's real domain.
+- US law (CAN-SPAM) asks for the temple's postal address in the footer: set the full address in the website
+  settings (`contact.address`).
+
 ## Importing contacts from another system
 
 Administrators can bulk-import contacts on **Contacts → Import CSV**: download the CSV template, fill in one contact

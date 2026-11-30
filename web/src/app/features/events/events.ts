@@ -12,11 +12,12 @@ import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Textarea } from 'primeng/textarea';
 import { EventStatus, Page, TempleEvent } from '../../core/models';
+import { EventMailing } from './event-mailing';
 
 /** Events shown on the temple's public website. Saving as "Published" puts it on the site immediately. */
 @Component({
   selector: 'sd-events',
-  imports: [ReactiveFormsModule, DatePipe, TableModule, Button, Dialog, InputText, Select, Tag, Textarea],
+  imports: [ReactiveFormsModule, DatePipe, TableModule, Button, Dialog, InputText, Select, Tag, Textarea, EventMailing],
   templateUrl: './events.html',
 })
 export class Events {
@@ -31,6 +32,8 @@ export class Events {
   protected readonly error = signal<string | null>(null);
   protected readonly deleting = signal<TempleEvent | null>(null);
   protected readonly uploading = signal(false);
+  /** The event being emailed to contacts (opens the email dialog). */
+  protected readonly emailing = signal<TempleEvent | null>(null);
 
   protected readonly statuses: { label: string; value: EventStatus }[] = [
     { label: 'Published (on the website)', value: 'PUBLISHED' },

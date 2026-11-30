@@ -41,6 +41,10 @@
               <i class="pi pi-external-link"></i>
             </a>
           }
+          @if (e.status === 'PUBLISHED') {
+            <p-button icon="pi pi-envelope" [text]="true" severity="secondary" ariaLabel="Email this event to contacts"
+                      (onClick)="emailing.set(e)" />
+          }
           <p-button icon="pi pi-pencil" [text]="true" severity="secondary" ariaLabel="Edit event" (onClick)="open(e)" />
           <p-button icon="pi pi-trash" [text]="true" severity="danger" ariaLabel="Delete event" (onClick)="deleting.set(e)" />
         </td>
@@ -109,3 +113,5 @@
     <p-button label="Delete event" severity="danger" (onClick)="confirmDelete()" />
   </ng-template>
 </p-dialog>
+
+<sd-event-mailing [(event)]="emailing" />

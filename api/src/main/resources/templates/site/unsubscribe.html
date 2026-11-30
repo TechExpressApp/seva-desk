@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{site/layout :: head('Email preferences', 'Stop event emails from ' + ${temple.name} + '.')}"></head>
+<body>
+<header th:replace="~{site/layout :: header}"></header>
+<main class="wrap section narrow thanks">
+  <img src="/site/lotus.svg" alt="" width="64" height="64">
+  <th:block th:if="${done}">
+    <h1>You're unsubscribed</h1>
+    <p class="lead-in">You won't receive event emails from <span th:text="${temple.name}">the temple</span> any more.
+      If this was a mistake, or you'd like to hear from us again, please <a href="/contact-us">contact us</a>.</p>
+    <div class="actions"><a class="btn" href="/">Back to home</a></div>
+  </th:block>
+  <th:block th:if="${!done and valid}">
+    <h1>Stop event emails?</h1>
+    <p class="lead-in">We'll stop sending event emails to <b th:text="${email}">you@example.com</b>.</p>
+    <form method="post" action="/unsubscribe" class="actions">
+      <input type="hidden" name="c" th:value="${c}">
+      <input type="hidden" name="t" th:value="${t}">
+      <button class="btn" type="submit">Unsubscribe</button>
+      <a class="btn ghost" href="/">Keep receiving emails</a>
+    </form>
+  </th:block>
+  <th:block th:if="${!done and !valid}">
+    <h1>Link not recognised</h1>
+    <p class="lead-in">This unsubscribe link is incomplete or has been changed. Please use the link from the email again,
+      or <a href="/contact-us">contact us</a> and we'll take care of it.</p>
+  </th:block>
+</main>
+<footer th:replace="~{site/layout :: footer}"></footer>
+</body>
+</html>

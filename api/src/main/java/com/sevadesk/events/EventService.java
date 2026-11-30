@@ -25,6 +25,12 @@ public class EventService {
         this.flyers = flyers;
     }
 
+    /** Any event of this temple, whatever its status (for staff features such as announcement emails). */
+    @Transactional(readOnly = true)
+    public Optional<Event> find(java.util.UUID id) {
+        return events.findById(id);
+    }
+
     @Transactional(readOnly = true)
     public Optional<Flyer> flyer(java.util.UUID eventId) {
         return flyers.findById(eventId).map(f -> new Flyer(f.getContentType(), f.getData()));
