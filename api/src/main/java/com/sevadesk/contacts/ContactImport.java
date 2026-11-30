@@ -195,8 +195,8 @@ class ContactImport {
             c.setInitiatedName(p.initiatedName());
             c.setSpiritualMaster(p.spiritualMaster());
             c.setDevoteeStatus(p.status());
-            c.setConsentEmail(Boolean.TRUE.equals(p.okEmail()));
-            c.setConsentWhatsapp(Boolean.TRUE.equals(p.okWhatsapp()));
+            c.setConsentEmail(!Boolean.FALSE.equals(p.okEmail()));      // blank means Yes
+            c.setConsentWhatsapp(!Boolean.FALSE.equals(p.okWhatsapp()));
             Map<String, Object> fields = new HashMap<>(p.extra());
             fields.put("source", source);
             c.setCustomFields(fields);

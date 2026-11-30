@@ -83,11 +83,12 @@ class ContactImportTests extends PostgresTestBase {
         JsonNode saved = upload(csv, true, admin, 200);
         assertThat(saved.get("saved").asBoolean()).isTrue();
         assertThat(count("gov-" + tag + "@example.com")).isEqualTo(1);
-        var gov = jdbc.queryForMap("select birth_date, devotee_status, consent_email, custom_fields::text cf from contact where email = ?",
+        var gov = jdbc.queryForMap("select birth_date, devotee_status, consent_email, consent_whatsapp, custom_fields::text cf from contact where email = ?",
                 "gov-" + tag + "@example.com");
         assertThat(gov.get("birth_date").toString()).isEqualTo("1985-04-23");
         assertThat(gov.get("devotee_status")).isEqualTo("PRACTICING");
         assertThat(gov.get("consent_email")).isEqualTo(true);
+        assertThat(gov.get("consent_whatsapp")).isEqualTo(true);           // no column in the file: Yes by default
         assertThat((String) gov.get("cf")).contains("Likes kirtan, chanting").contains("Radha");
         var lak = jdbc.queryForMap("select email, city from contact where last_name = ? and first_name = 'Lakshmi'", "Imp" + tag);
         assertThat(lak.get("email")).isEqualTo("lak-" + tag + "@example.com");

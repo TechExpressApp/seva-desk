@@ -26,8 +26,8 @@ public class Contact extends TenantScopedEntity {
     @Column(name = "birth_date") private LocalDate birthDate;
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "custom_fields") private Map<String, Object> customFields = new HashMap<>();
-    @Column(name = "consent_email") private boolean consentEmail;
-    @Column(name = "consent_whatsapp") private boolean consentWhatsapp;
+    @Column(name = "consent_email") private boolean consentEmail = true;
+    @Column(name = "consent_whatsapp") private boolean consentWhatsapp = true;
     @Column(name = "initiated_name") private String initiatedName;
     @Column(name = "spiritual_master") private String spiritualMaster;
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
