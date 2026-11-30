@@ -17,10 +17,12 @@ import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
 import { BrandingService } from '../../core/branding.service';
 import { DatePipe } from '@angular/common';
+import { AuthService } from '../../core/auth.service';
+import { ContactImport } from './contact-import';
 
 @Component({
   selector: 'sd-contacts',
-  imports: [ReactiveFormsModule, DatePipe, Select, Tag, TableModule, Button, Checkbox, Dialog, IconField, InputIcon, InputText],
+  imports: [ReactiveFormsModule, DatePipe, Select, Tag, TableModule, Button, Checkbox, Dialog, IconField, InputIcon, InputText, ContactImport],
   templateUrl: './contacts.html',
 })
 export class Contacts implements OnInit {
@@ -42,6 +44,9 @@ export class Contacts implements OnInit {
   /** Lifetime giving of the contact being edited (all donations linked to them, voided excluded). */
   protected readonly giving = signal<DonorTotal | null>(null);
   protected readonly branding = inject(BrandingService);
+  protected readonly auth = inject(AuthService);
+  /** Bulk CSV import (administrators only) */
+  protected readonly importing = signal(false);
 
   private query = '';
   private page = 0;

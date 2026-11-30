@@ -116,6 +116,13 @@ Locally, run the API with `SEVADESK_STRIPE_ACCOUNTS_ISKCONSOMERSET_SECRETKEY` an
 stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,invoice.paid --forward-to localhost:8080/api/public/stripe/webhook
 ```
 
+## Importing contacts from another system
+
+Administrators can bulk-import contacts on **Contacts → Import CSV**: download the CSV template, fill in one contact
+per row (only *First name* is required), save as CSV and choose the file. A preview shows how many contacts are new,
+how many already exist and which rows have problems; nothing is saved until **Import**. Existing contacts are matched
+by email, then phone, then full name, and only their empty details are filled in. Up to 5,000 rows per file.
+
 ## Gift shop
 
 `/gift-shop` sells the temple's products online, paid through the same Stripe account and webhook as donations.

@@ -1,0 +1,85 @@
+<p-dialog header="Import contacts from a CSV file" [visible]="visible()" (visibleChange)="!$event && close()"
+          [modal]="true" [style]="{ width: 'min(760px, 96vw)' }">
+  <ol style="margin: 0 0 16px; padding-left: 1.2em; display: flex; flex-direction: column; gap: 10px">
+    <li>
+      <b>Download the template</b> and fill in one contact per row. Only <b>First name</b> is required.
+      <div style="margin-top: 6px">
+        <p-button label="Download CSV template" icon="pi pi-download" [outlined]="true" size="small" (onClick)="downloadTemplate()" />
+      </div>
+    </li>
+    <li>
+      <b>Save it as CSV.</b> In Excel: File → Save As → “CSV UTF-8 (Comma delimited)”. In Google Sheets: File → Download →
+      Comma-separated values.
+    </li>
+    <li>
+      <b>Choose the file.</b> You'll see a preview first. Nothing is saved until you press Import.
+      <div style="margin-top: 6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+        <label class="p-button p-button-sm" style="cursor: pointer">
+          <i class="pi" [class.pi-upload]="!busy()" [class.pi-spin]="busy()" [class.pi-spinner]="busy()"></i>&nbsp;
+          {{ file() ? 'Choose another file' : 'Choose CSV file' }}
+          <input type="file" accept=".csv,text/csv" (change)="choose($event)" hidden />
+        </label>
+        @if (file()) { <span class="sd-muted">{{ file()!.name }}</span> }
+      </div>
+    </li>
+  </ol>
+
+  <details style="margin-bottom: 14px">
+    <summary class="sd-muted" style="cursor: pointer">How each column should be filled in</summary>
+    <ul class="sd-muted" style="font-size: 0.85rem; margin: 8px 0 0; padding-left: 1.2em">
+      <li><b>Dates</b> (birth dates): 1985-04-23 or 04/23/1985.</li>
+      <li><b>Devotee status</b>: Visitor, Practicing, First initiated or Second initiated (or leave empty).</li>
+      <li><b>OK to email / OK to WhatsApp</b>: Yes or No. Only mark Yes if the person agreed.</li>
+      <li><b>Phone</b>: any format, ideally with the country code (+1 732 555 0100).</li>
+      <li><b>Existing contacts</b> are recognised by email, then phone, then full name. Their empty details are filled in;
+        nothing they already have is changed.</li>
+      <li>Up to 5,000 rows per file.</li>
+    </ul>
+  </details>
+
+  @if (error()) {
+    <p class="sd-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (preview(); as p) {
+    <div class="sd-card" style="background: var(--sd-soft); border: 0">
+      <b>Preview of {{ p.rows }} {{ p.rows === 1 ? 'row' : 'rows' }}. Nothing has been saved yet.</b>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px">
+        <div><div class="sd-muted" style="font-size: 0.75rem">NEW CONTACTS</div><b style="font-size: 1.3rem">{{ p.created }}</b></div>
+        <div><div class="sd-muted" style="font-size: 0.75rem">EXISTING, DETAILS ADDED</div><b style="font-size: 1.3rem">{{ p.updated }}</b></div>
+        <div><div class="sd-muted" style="font-size: 0.75rem">ALREADY UP TO DATE</div><b style="font-size: 1.3rem">{{ p.unchanged }}</b></div>
+        <div><div class="sd-muted" style="font-size: 0.75rem">ROWS WITH PROBLEMS</div>
+          <b style="font-size: 1.3rem" [style.color]="p.skipped ? '#b42318' : null">{{ p.skipped }}</b></div>
+      </div>
+      @if (p.ignoredColumns.length) {
+        <p class="sd-muted" style="font-size: 0.85rem; margin: 10px 0 0">
+          These columns aren't in the template and will be ignored: {{ p.ignoredColumns.join(', ') }}.
+        </p>
+      }
+    </div>
+
+    @if (p.problems.length) {
+      <p style="margin: 14px 0 6px"><b>Rows that will be skipped</b>&nbsp;<span class="sd-muted">(fix them in the file and choose it again, or import the rest now)</span></p>
+      <div style="max-height: 220px; overflow: auto; border: 1px solid var(--sd-line); border-radius: 8px">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem">
+          @for (pr of p.problems; track $index) {
+            <tr style="border-bottom: 1px solid var(--sd-line)">
+              <td style="padding: 6px 10px; white-space: nowrap; vertical-align: top" class="sd-muted">Row {{ pr.row }}</td>
+              <td style="padding: 6px 10px">{{ pr.message }}</td>
+            </tr>
+          }
+        </table>
+      </div>
+      @if (p.skipped > p.problems.length) {
+        <p class="sd-muted" style="font-size: 0.85rem">…and {{ p.skipped - p.problems.length }} more.</p>
+      }
+    }
+  }
+
+  <ng-template #footer>
+    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="close()" />
+    <p-button [label]="preview() ? 'Import ' + (preview()!.created + preview()!.updated) + ' contacts' : 'Import'"
+              icon="pi pi-check" (onClick)="importNow()" [loading]="busy()"
+              [disabled]="!preview() || preview()!.created + preview()!.updated === 0" />
+  </ng-template>
+</p-dialog>
