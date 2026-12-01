@@ -1,13 +1,21 @@
 package com.sevadesk;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DelegatingDataSource;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
+
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.UUID;
 
 /**
  * One real PostgreSQL (with pgvector) for all integration tests, started once per test run.
@@ -22,17 +30,56 @@ public abstract class PostgresTestBase {
             DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres"))
             .withInitScript("db/test-init.sql");
 
+    /**
+     * Without Docker: TEST_DB_URL=jdbc:postgresql://localhost:55432/sevadesk_ci mvn verify runs against an empty
+     * local database instead (owner "sevadesk", app role "sevadesk_ci_app" with password app_test_password).
+     */
+    static final String LOCAL = System.getenv("TEST_DB_URL");
     static {
-        DB.start();
+        if (LOCAL == null) DB.start();
     }
 
     @DynamicPropertySource
     static void dbProps(DynamicPropertyRegistry r) {
+        if (LOCAL != null) {
+            r.add("spring.datasource.url", () -> LOCAL);
+            r.add("spring.datasource.username", () -> "sevadesk_ci_app");
+            r.add("spring.datasource.password", () -> "app_test_password");
+            r.add("spring.flyway.user", () -> "sevadesk");
+            r.add("spring.flyway.password", () -> "");
+            r.add("spring.flyway.placeholders.appRole", () -> "sevadesk_ci_app");
+            return;
+        }
         r.add("spring.datasource.url", DB::getJdbcUrl);
         r.add("spring.datasource.username", () -> "sevadesk_app");
         r.add("spring.datasource.password", () -> "app_test_password");
         r.add("spring.flyway.user", DB::getUsername);
         r.add("spring.flyway.password", DB::getPassword);
+    }
+
+    @Autowired private DataSource dataSource;
+
+    /**
+     * Plain SQL as one temple sees it. The app's own connections only show the current temple's rows
+     * (row-level security), so checks made outside a request must say which temple they are for.
+     */
+    protected JdbcTemplate templeSql(String slug) {
+        UUID id = new JdbcTemplate(dataSource).queryForObject("select id from tenant where slug = ?", UUID.class, slug);
+        return new JdbcTemplate(new DelegatingDataSource(dataSource) {
+            @Override
+            public Connection getConnection() throws SQLException {
+                Connection c = super.getConnection();
+                try (var ps = c.prepareStatement("select set_config('app.tenant_id', ?, false)")) {
+                    ps.setString(1, id.toString());
+                    ps.execute();
+                }
+                return c;
+            }
+        });
+    }
+
+    protected JdbcTemplate somersetSql() {
+        return templeSql("iskconsomerset");
     }
 
     protected static RequestPostProcessor host(String name) {

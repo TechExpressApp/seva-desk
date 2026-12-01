@@ -69,14 +69,14 @@ class EventRegistrationTests extends PostgresTestBase {
     }
 
     @Test
-    void registeringSavesAContactAndEmailsTheTemple() throws Exception {
+    void registeringSavesAContactWithoutEmailingTheTemple() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 8);
         String email = "radha." + tag + "@example.com";
 
         JsonNode res = call(post("/api/event-registrations"), frontDesk, form("Govardhan Puja " + tag, "Radha", "Sharma " + tag,
                 email, "+1 (732) 555-" + tag.substring(0, 4).replaceAll("[^0-9]", "1"), "Edison", "NJ", 34), 201);
         assertThat(res.get("contact").asText()).isEqualTo("CREATED");
-        assertThat(res.get("emailSent").asBoolean()).isTrue();
+        assertThat(res.get("emailSent").asBoolean()).isFalse();
         JsonNode reg = res.get("registration");
         assertThat(reg.get("eventName").asText()).isEqualTo("Govardhan Puja " + tag);
         assertThat(reg.get("age").asInt()).isEqualTo(34);

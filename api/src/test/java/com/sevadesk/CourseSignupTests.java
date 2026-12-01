@@ -107,7 +107,7 @@ class CourseSignupTests extends PostgresTestBase {
                 .andExpect(content().string(containsString("Please choose your preferred language.")))
                 .andExpect(content().string(containsString("value=\"Radha\"")))
                 .andExpect(content().string(containsString("value=\"12 Lotus Lane\"")));
-        mvc.perform(form("Radha", "Devi", "30", email, "+1 732 555 0123", "Hindi").param("zip", "x"))
+        mvc.perform(form("Radha", "Devi", "30", email, "+1 732 555 0123", "Hindi").with(r -> { r.setParameter("zip", "x"); return r; }))
                 .andExpect(content().string(containsString("Please enter a valid ZIP code.")));
         mvc.perform(form("Radha", "Devi", "thirty", email, "+1 732 555 0123", "Hindi"))
                 .andExpect(content().string(containsString("Please enter your age.")));

@@ -14,7 +14,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -52,7 +51,6 @@ class EventMailingTests extends PostgresTestBase {
     @Autowired TenantRepository tenants;
     @Autowired AppUserRepository users;
     @Autowired PasswordEncoder encoder;
-    @Autowired JdbcTemplate jdbc;
     @Autowired ApplicationContext context;
     @MockitoBean Mailer mailer;
 
@@ -174,7 +172,7 @@ class EventMailingTests extends PostgresTestBase {
     }
 
     private boolean consent(String email) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("select consent_email from contact where email = ?", Boolean.class, email));
+        return Boolean.TRUE.equals(somersetSql().queryForObject("select consent_email from contact where email = ?", Boolean.class, email));
     }
 
     private JsonNode call(MockHttpServletRequestBuilder req, int expected) throws Exception {

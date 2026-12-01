@@ -15,7 +15,6 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -59,7 +58,6 @@ class ShopTests extends PostgresTestBase {
     @Autowired TenantRepository tenants;
     @Autowired AppUserRepository users;
     @Autowired PasswordEncoder encoder;
-    @Autowired JdbcTemplate jdbc;
     @MockitoBean Mailer mailer;
     @MockitoBean OrderCheckout checkout;
 
@@ -110,7 +108,7 @@ class ShopTests extends PostgresTestBase {
                 .containsExactly(org.assertj.core.groups.Tuple.tuple(name, 2), org.assertj.core.groups.Tuple.tuple("Shipping", 1));
         assertThat(payment.getValue().discount()).isEqualByComparingTo("4.00");      // 20% of $20
         String orderId = payment.getValue().reference();
-        var order = jdbc.queryForMap("select order_number, status, total, access_key from shop_order where id = ?::uuid", orderId);
+        var order = somersetSql().queryForMap("select order_number, status, total, access_key from shop_order where id = ?::uuid", orderId);
         assertThat(order.get("status")).isEqualTo("PENDING_PAYMENT");
         assertThat((BigDecimal) order.get("total")).isEqualByComparingTo("20.00");     // 20 - 4 + 2×2 shipping
         String number = (String) order.get("order_number");
@@ -118,9 +116,9 @@ class ShopTests extends PostgresTestBase {
         // Stripe confirms the payment (twice, as it sometimes does): paid once, stock taken once, emails sent
         webhook(orderId, 2000);
         webhook(orderId, 2000);
-        assertThat(jdbc.queryForObject("select status from shop_order where id = ?::uuid", String.class, orderId)).isEqualTo("PAID");
+        assertThat(somersetSql().queryForObject("select status from shop_order where id = ?::uuid", String.class, orderId)).isEqualTo("PAID");
         assertThat(stock(productId)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("select times_used from shop_coupon where code = ?", Integer.class, "T" + tag)).isEqualTo(1);
+        assertThat(somersetSql().queryForObject("select times_used from shop_coupon where code = ?", Integer.class, "T" + tag)).isEqualTo(1);
         verify(mailer).send(eq(email), contains(number), contains("Thank you for your order"));
 
         mvc.perform(get("/gift-shop/thank-you").with(host(SITE)).param("order", number).param("key", (String) order.get("access_key")))
@@ -154,7 +152,7 @@ class ShopTests extends PostgresTestBase {
         call(put("/api/shop/orders/" + orderId + "/status"), shopStaff, "{\"status\":\"CANCELLED\",\"notifyCustomer\":false}", 200);
         assertThat(stock(productId)).isEqualTo(3);
         call(put("/api/shop/orders/" + orderId + "/status"), shopStaff, "{\"status\":\"PAID\",\"notifyCustomer\":false}", 400);
-        assertThat(jdbc.queryForObject("select count(*) from donation where reference = ?", Integer.class,
+        assertThat(somersetSql().queryForObject("select count(*) from donation where reference = ?", Integer.class,
                 "pi_" + orderId.substring(0, 8))).isZero();                        // a purchase is not a donation
     }
 
@@ -212,7 +210,7 @@ class ShopTests extends PostgresTestBase {
     }
 
     private int stock(String productId) {
-        return jdbc.queryForObject("select stock_qty from shop_product where id = ?::uuid", Integer.class, productId);
+        return somersetSql().queryForObject("select stock_qty from shop_product where id = ?::uuid", Integer.class, productId);
     }
 
     private String login(String email) throws Exception {

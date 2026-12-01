@@ -79,7 +79,7 @@ class RegisterPageTests extends PostgresTestBase {
     }
 
     @Test
-    void aVisitorRegistersAndTheTempleIsEmailed() throws Exception {
+    void aVisitorRegistersWithoutEmailingTheTemple() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 8);
         String event = "Website Test Festival " + tag;
         String email = "visitor." + tag + "@example.com";
@@ -93,7 +93,7 @@ class RegisterPageTests extends PostgresTestBase {
         assertThat(saved.get(0).getEmail()).isEqualTo(email);
         assertThat(saved.get(0).getAge()).isEqualTo(45);
         assertThat(saved.get(0).getContactId()).isNotNull();
-        verify(mailer).send(eq("iskcon.somerset@gmail.com"), contains(event), contains("Nanda Kishore " + tag));
+        verify(mailer, never()).send(eq("iskcon.somerset@gmail.com"), contains(event), anyString());   // listed in admin instead
 
         mvc.perform(get("/register/thank-you").param("event", event).param("name", "Nanda").with(host(SITE)))
                 .andExpect(content().string(containsString("Thank you, Nanda!")))

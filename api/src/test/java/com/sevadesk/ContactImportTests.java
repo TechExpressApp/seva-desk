@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,7 +34,6 @@ class ContactImportTests extends PostgresTestBase {
     @Autowired TenantRepository tenants;
     @Autowired AppUserRepository users;
     @Autowired PasswordEncoder encoder;
-    @Autowired JdbcTemplate jdbc;
 
     String admin;
     String frontDesk;
@@ -61,7 +59,7 @@ class ContactImportTests extends PostgresTestBase {
         call(post("/api/contacts").contentType(MediaType.APPLICATION_JSON).content(
                 "{\"firstName\":\"Lakshmi\",\"lastName\":\"Imp" + tag + "\",\"phone\":\"+1 908 555 " + tag.substring(0, 4).replaceAll("[^0-9]", "7") + "\",\"city\":\"Bengaluru\"}"),
                 admin, 201);
-        String existingPhone = jdbc.queryForObject("select phone from contact where last_name = ?", String.class, "Imp" + tag);
+        String existingPhone = somersetSql().queryForObject("select phone from contact where last_name = ?", String.class, "Imp" + tag);
 
         String csv = String.join("\r\n",
                 "First name *,Last name,Email,Phone,City,Birth date,Devotee status,Spouse name,OK to email,Notes,Membership ID",
@@ -83,14 +81,14 @@ class ContactImportTests extends PostgresTestBase {
         JsonNode saved = upload(csv, true, admin, 200);
         assertThat(saved.get("saved").asBoolean()).isTrue();
         assertThat(count("gov-" + tag + "@example.com")).isEqualTo(1);
-        var gov = jdbc.queryForMap("select birth_date, devotee_status, consent_email, consent_whatsapp, custom_fields::text cf from contact where email = ?",
+        var gov = somersetSql().queryForMap("select birth_date, devotee_status, consent_email, consent_whatsapp, custom_fields::text cf from contact where email = ?",
                 "gov-" + tag + "@example.com");
         assertThat(gov.get("birth_date").toString()).isEqualTo("1985-04-23");
         assertThat(gov.get("devotee_status")).isEqualTo("PRACTICING");
         assertThat(gov.get("consent_email")).isEqualTo(true);
         assertThat(gov.get("consent_whatsapp")).isEqualTo(true);           // no column in the file: Yes by default
         assertThat((String) gov.get("cf")).contains("Likes kirtan, chanting").contains("Radha");
-        var lak = jdbc.queryForMap("select email, city from contact where last_name = ? and first_name = 'Lakshmi'", "Imp" + tag);
+        var lak = somersetSql().queryForMap("select email, city from contact where last_name = ? and first_name = 'Lakshmi'", "Imp" + tag);
         assertThat(lak.get("email")).isEqualTo("lak-" + tag + "@example.com");
         assertThat(lak.get("city")).isEqualTo("Bengaluru");                // never overwritten
 
@@ -127,7 +125,7 @@ class ContactImportTests extends PostgresTestBase {
     }
 
     private int count(String email) {
-        return jdbc.queryForObject("select count(*) from contact where lower(email) = lower(?)", Integer.class, email);
+        return somersetSql().queryForObject("select count(*) from contact where lower(email) = lower(?)", Integer.class, email);
     }
 
     private String login(String email) throws Exception {
