@@ -20,10 +20,12 @@
     <p class="lead" th:if="${event.summary}" th:text="${event.summary}">Summary</p>
     <!-- Description is HTML written by temple staff in SevaDesk -->
     <div class="prose" th:if="${event.description}" th:utext="${event.description}"></div>
-    <p class="actions">
+    <p class="actions" th:if="${event.showRegister or (event.showDonate and site.pages.containsKey('donate'))}">
+      <th:block th:if="${event.showRegister}">
       <a class="btn" th:if="${event.registrationUrl}" th:href="${event.registrationUrl}" target="_blank" rel="noopener">Register</a>
       <a class="btn" th:unless="${event.registrationUrl}" th:href="@{/register(event=${event.title})}">Register</a>
-      <a class="btn ghost" href="/donate" th:if="${site.pages.containsKey('donate')}">Sponsor or donate</a>
+      </th:block>
+      <a class="btn ghost" href="/donate" th:if="${event.showDonate and site.pages.containsKey('donate')}">Sponsor or donate</a>
     </p>
     </div>
   </article>

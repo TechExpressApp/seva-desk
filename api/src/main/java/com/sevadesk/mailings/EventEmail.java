@@ -93,12 +93,14 @@ final class EventEmail {
             // HTML written by temple staff in SevaDesk, as on the event's web page
             h.append("<div style=\"font-size:14px;line-height:1.6;color:#333\">").append(e.getDescription()).append("</div>");
         }
-        h.append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:22px 0 6px\"><tr>")
-         .append(button(registerUrl, "Register", brand, "#ffffff"))
-         .append("<td style=\"width:12px\"></td>")
-         .append(button(donateUrl, "Sponsor / Donate", accent, "#ffffff"))
-         .append("</tr></table>")
-         .append("<p style=\"margin:14px 0 0;font-size:13px\"><a href=\"").append(esc(eventUrl)).append("\" style=\"color:").append(brand)
+        if (e.isShowRegister() || e.isShowDonate()) {
+            h.append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:22px 0 6px\"><tr>");
+            if (e.isShowRegister()) h.append(button(registerUrl, "Register", brand, "#ffffff"));
+            if (e.isShowRegister() && e.isShowDonate()) h.append("<td style=\"width:12px\"></td>");
+            if (e.isShowDonate()) h.append(button(donateUrl, "Sponsor / Donate", accent, "#ffffff"));
+            h.append("</tr></table>");
+        }
+        h.append("<p style=\"margin:14px 0 0;font-size:13px\"><a href=\"").append(esc(eventUrl)).append("\" style=\"color:").append(brand)
          .append("\">See the event on our website</a></p>")
          .append("</td></tr>")
          // footer: who we are, why they get this, and how to stop
@@ -117,9 +119,9 @@ final class EventEmail {
         t.append(e.getTitle()).append('\n').append(when).append('\n');
         if (e.getLocation() != null && !e.getLocation().isBlank()) t.append(e.getLocation()).append('\n');
         if (e.getSummary() != null && !e.getSummary().isBlank()) t.append('\n').append(e.getSummary()).append('\n');
-        t.append("\nRegister: ").append(registerUrl)
-         .append("\nSponsor / Donate: ").append(donateUrl)
-         .append("\nEvent details").append(picture != null ? " and flyer" : "").append(": ").append(eventUrl)
+        if (e.isShowRegister()) t.append("\nRegister: ").append(registerUrl);
+        if (e.isShowDonate()) t.append("\nSponsor / Donate: ").append(donateUrl);
+        t.append("\nEvent details").append(picture != null ? " and flyer" : "").append(": ").append(eventUrl)
          .append("\n\n-- ").append(temple.getName());
         if (address != null) t.append(", ").append(address);
         if (unsubscribeUrl != null) t.append("\nTo stop these emails: ").append(unsubscribeUrl);

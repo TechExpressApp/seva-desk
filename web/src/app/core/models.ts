@@ -127,6 +127,10 @@ export interface TempleEvent {
   publicUrl: string;
   /** Uploaded flyer (shown on the event page), or null */
   flyerUrl: string | null;
+  /** Show the "Register" button on the event's page and in its emails */
+  showRegister: boolean;
+  /** Show the "Sponsor or donate" button on the event's page and in its emails */
+  showDonate: boolean;
 }
 
 export interface DonorTotal {

@@ -36,11 +36,11 @@ class RegistrationFormModel {
 
     /** The form with what the visitor typed and, if something was wrong, why. */
     void prepare(Model model, Map<String, String> values, String error) {
-        // event choices: the home page's weekly gatherings, then upcoming events, plus the one asked for
+        // event choices: the home page's weekly gatherings, then upcoming events that take registrations, plus the one asked for
         var site = (SiteSettings) model.getAttribute("site");
         var names = new LinkedHashSet<String>();
         if (site != null && site.gatherings() != null) site.gatherings().items().forEach(g -> names.add(g.title()));
-        events.upcomingPublished(50).forEach(e -> names.add(e.getTitle()));
+        events.upcomingPublished(50).stream().filter(e -> e.isShowRegister()).forEach(e -> names.add(e.getTitle()));
         String wanted = values.get("eventName");
         if (wanted != null) {
             var known = names.stream().filter(n -> n.equalsIgnoreCase(wanted)).findFirst();

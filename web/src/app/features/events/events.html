@@ -95,6 +95,15 @@
     </div>
     <label>Image link (optional, used when there is no flyer) <input pInputText formControlName="imageUrl" placeholder="https://…" fluid /></label>
     <label>Registration link (optional) <input pInputText formControlName="registrationUrl" placeholder="https://…" fluid /></label>
+    <div class="full" style="display: flex; gap: 24px; flex-wrap: wrap">
+      <label style="flex-direction: row; align-items: center; gap: 8px">
+        <p-checkbox formControlName="showRegister" [binary]="true" /> Show "Register" button
+      </label>
+      <label style="flex-direction: row; align-items: center; gap: 8px">
+        <p-checkbox formControlName="showDonate" [binary]="true" /> Show "Sponsor or donate" button
+      </label>
+      <span class="sd-muted" style="font-size: 0.8rem; flex-basis: 100%">On the event's web page and in event emails. Untick for events that need no sign-up or donations.</span>
+    </div>
     @if (error()) {
       <p class="sd-error full" role="alert">{{ error() }}</p>
     }

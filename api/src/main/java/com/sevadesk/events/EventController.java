@@ -33,15 +33,15 @@ class EventController {
     record EventForm(@NotBlank @Size(max = 200) String title, @Size(max = 400) String summary, String description,
                      @NotNull Instant startsAt, Instant endsAt, @Size(max = 200) String location,
                      @Size(max = 500) String imageUrl, @Size(max = 500) String registrationUrl,
-                     @NotNull Event.Status status) {}
+                     @NotNull Event.Status status, Boolean showRegister, Boolean showDonate) {}
 
     record EventView(UUID id, String slug, String title, String summary, String description, Instant startsAt,
                      Instant endsAt, String location, String imageUrl, String registrationUrl, Event.Status status,
-                     String publicUrl, String flyerUrl) {
+                     String publicUrl, String flyerUrl, boolean showRegister, boolean showDonate) {
         static EventView of(Event e) {
             return new EventView(e.getId(), e.getSlug(), e.getTitle(), e.getSummary(), e.getDescription(),
                     e.getStartsAt(), e.getEndsAt(), e.getLocation(), e.getImageUrl(), e.getRegistrationUrl(),
-                    e.getStatus(), "/events/" + e.getSlug(), e.getFlyerUrl());
+                    e.getStatus(), "/events/" + e.getSlug(), e.getFlyerUrl(), e.isShowRegister(), e.isShowDonate());
         }
     }
 
@@ -155,5 +155,7 @@ class EventController {
         e.setImageUrl(f.imageUrl());
         e.setRegistrationUrl(f.registrationUrl());
         e.setStatus(f.status());
+        e.setShowRegister(!Boolean.FALSE.equals(f.showRegister()));   // left out: shown, as before
+        e.setShowDonate(!Boolean.FALSE.equals(f.showDonate()));
     }
 }

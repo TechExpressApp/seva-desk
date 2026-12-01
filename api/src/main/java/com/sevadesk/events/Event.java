@@ -25,6 +25,8 @@ public class Event extends TenantScopedEntity {
     private String location;
     @Column(name = "image_url") private String imageUrl;
     @Column(name = "registration_url") private String registrationUrl;
+    @Column(name = "show_register") private boolean showRegister = true;
+    @Column(name = "show_donate") private boolean showDonate = true;
     @Enumerated(EnumType.STRING)
     private Status status = Status.DRAFT;
     @Column(name = "flyer_version") private int flyerVersion;
@@ -53,6 +55,12 @@ public class Event extends TenantScopedEntity {
     public void setImageUrl(String v) { imageUrl = v; }
     public String getRegistrationUrl() { return registrationUrl; }
     public void setRegistrationUrl(String v) { registrationUrl = v; }
+    /** Whether the event's page and emails show a "Register" button (off for events that need no sign-up). */
+    public boolean isShowRegister() { return showRegister; }
+    public void setShowRegister(boolean v) { showRegister = v; }
+    /** Whether the event's page and emails show a "Sponsor or donate" button. */
+    public boolean isShowDonate() { return showDonate; }
+    public void setShowDonate(boolean v) { showDonate = v; }
     public Status getStatus() { return status; }
     public void setStatus(Status v) { status = v; }
 

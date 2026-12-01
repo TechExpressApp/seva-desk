@@ -5,6 +5,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
+import { Checkbox } from 'primeng/checkbox';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
@@ -17,7 +18,7 @@ import { EventMailing } from './event-mailing';
 /** Events shown on the temple's public website. Saving as "Published" puts it on the site immediately. */
 @Component({
   selector: 'sd-events',
-  imports: [ReactiveFormsModule, DatePipe, TableModule, Button, Dialog, InputText, Select, Tag, Textarea, EventMailing],
+  imports: [ReactiveFormsModule, DatePipe, TableModule, Button, Checkbox, Dialog, InputText, Select, Tag, Textarea, EventMailing],
   templateUrl: './events.html',
 })
 export class Events {
@@ -50,6 +51,8 @@ export class Events {
     description: [''],
     imageUrl: [''],
     registrationUrl: [''],
+    showRegister: [true],
+    showDonate: [true],
     status: ['PUBLISHED' as EventStatus, Validators.required],
   });
 
@@ -71,7 +74,7 @@ export class Events {
   open(e: TempleEvent | 'new'): void {
     this.error.set(null);
     if (e === 'new') {
-      this.form.reset({ status: 'PUBLISHED', startsAt: '', endsAt: '' });
+      this.form.reset({ status: 'PUBLISHED', startsAt: '', endsAt: '', showRegister: true, showDonate: true });
     } else {
       this.form.reset({
         ...e,
@@ -82,6 +85,8 @@ export class Events {
         location: e.location ?? '',
         imageUrl: e.imageUrl ?? '',
         registrationUrl: e.registrationUrl ?? '',
+        showRegister: e.showRegister ?? true,
+        showDonate: e.showDonate ?? true,
       });
     }
     this.editing.set(e);

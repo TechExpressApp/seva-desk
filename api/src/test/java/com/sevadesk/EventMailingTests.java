@@ -39,6 +39,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 /** Staff email a published event to a chosen group; only people who agreed to email get it, and they can unsubscribe. */
@@ -135,6 +136,31 @@ class EventMailingTests extends PostgresTestBase {
                 .content("{\"audience\":{\"everyone\":true}}"), 400).get("detail").asText()).contains("Publish the event");
         assertThat(call(post("/api/events/" + draft + "/mailings").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"audience\":{}}"), 400).get("detail").asText()).contains("Publish");
+    }
+
+    @Test
+    void theRegisterAndDonateButtonsCanBeHiddenPerEvent() throws Exception {
+        String starts = Instant.now().plus(20, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS).toString();
+        String title = "Quiet kirtan " + UUID.randomUUID().toString().substring(0, 8);
+        JsonNode e = call(post("/api/events").contentType(MediaType.APPLICATION_JSON).content(
+                "{\"title\":\"" + title + "\",\"startsAt\":\"" + starts + "\",\"status\":\"PUBLISHED\",\"showRegister\":false}"), 201);
+        assertThat(e.get("showRegister").asBoolean()).isFalse();
+        assertThat(e.get("showDonate").asBoolean()).isTrue();                 // left out: shown
+
+        String page = mvc.perform(get(e.get("publicUrl").asText()).with(host(SITE))).andReturn().getResponse().getContentAsString();
+        assertThat(page).doesNotContain(">Register<").contains("Sponsor or donate");
+        JsonNode email = call(post("/api/events/" + e.get("id").asText() + "/mailings/render")
+                .contentType(MediaType.APPLICATION_JSON).content("{}"), 200);
+        assertThat(email.get("html").asText()).doesNotContain(">Register<").contains(">Sponsor / Donate<");
+
+        // neither button: no button row at all
+        call(put("/api/events/" + e.get("id").asText()).contentType(MediaType.APPLICATION_JSON).content(
+                "{\"title\":\"" + title + "\",\"startsAt\":\"" + starts + "\",\"status\":\"PUBLISHED\",\"showRegister\":false,\"showDonate\":false}"), 200);
+        page = mvc.perform(get(e.get("publicUrl").asText()).with(host(SITE))).andReturn().getResponse().getContentAsString();
+        assertThat(page).doesNotContain(">Register<").doesNotContain("Sponsor or donate");
+        email = call(post("/api/events/" + e.get("id").asText() + "/mailings/render")
+                .contentType(MediaType.APPLICATION_JSON).content("{}"), 200);
+        assertThat(email.get("html").asText()).doesNotContain(">Register<").doesNotContain("Sponsor / Donate");
     }
 
     private void contact(String first, String tag, String email, boolean consent, String status) throws Exception {
