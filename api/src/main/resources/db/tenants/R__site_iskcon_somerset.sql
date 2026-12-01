@@ -119,7 +119,7 @@ update tenant set site = $json$
   "contact": {
     "phone": "+1-201-208-8976",
     "email": "info@iskconsomerset.org",
-    "address": "Somerset, New Jersey, USA"
+    "address": "490 Demott Ln, Somerset, NJ 08873"
   },
   "social": [],
   "calendarUrl": "https://1drv.ms/b/c/c1f56f15d95d5ae8/IQByoJPlg2PNT5RUURoBCqJ-AdzphP6dtkficmzRsx5_1EU?e=ObaeCx",
