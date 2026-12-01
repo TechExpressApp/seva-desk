@@ -12,6 +12,8 @@ services:
       - "443:443/udp"
     environment:
       ACME_EMAIL: ${ACME_EMAIL}
+      # Host names search engines must not list, separated by spaces (see infra/caddy/Caddyfile)
+      NOINDEX_HOSTS: ${NOINDEX_HOSTS:-noindex.invalid}
     volumes:
       - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -50,6 +52,10 @@ services:
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
       MAIL_FROM: ${MAIL_FROM:-}
+      # Event email pace: at most this many in any 24 hours, one every SEND_EVERY. The defaults suit Gmail (~500/day);
+      # Amazon SES allows far more (e.g. MAIL_DAILY_LIMIT=10000, MAIL_SEND_EVERY=PT1S).
+      SEVADESK_MAIL_DAILYLIMIT: ${MAIL_DAILY_LIMIT:-400}
+      SEVADESK_MAIL_SENDEVERY: ${MAIL_SEND_EVERY:-PT6S}
       # The temple's own Stripe account (Developers -> API keys / Webhooks in the Stripe dashboard)
       SEVADESK_STRIPE_ACCOUNTS_ISKCONSOMERSET_SECRETKEY: ${STRIPE_SECRET_KEY:-}
       SEVADESK_STRIPE_ACCOUNTS_ISKCONSOMERSET_WEBHOOKSECRET: ${STRIPE_WEBHOOK_SECRET:-}

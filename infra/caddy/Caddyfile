@@ -22,6 +22,11 @@ https:// {
 		-Server
 	}
 
+	# Addresses kept out of Google and other search engines (NOINDEX_HOSTS in .env, separated by spaces), such as
+	# test and preview addresses. Anyone with a link can still open them.
+	@noindex host {$NOINDEX_HOSTS}
+	header @noindex X-Robots-Tag "noindex, nofollow"
+
 	handle /actuator/* {
 		respond 404
 	}
