@@ -436,3 +436,11 @@ h3 { font-size: 1.2rem; }
 .prasad-pickup p:last-child { margin-bottom: 0; }
 .shop-form .prasad-pickup { margin-bottom: 18px; }
 .prasad-pickup-line { margin: 0 0 12px; }
+
+/* "Get the app" box in the footer (shown by /site/app.js on phones that can install the site) */
+.app-install { display: flex; align-items: center; gap: 14px; padding-top: 18px; padding-bottom: 18px;
+  border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+.app-install[hidden] { display: none; }
+.app-install img { border-radius: 10px; background: #fff; flex: none; }
+.app-install div { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.app-install [hidden] { display: none; }

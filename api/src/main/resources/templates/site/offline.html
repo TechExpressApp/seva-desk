@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{site/layout :: head('You are offline', 'No internet connection.')}"></head>
+<body>
+<header th:replace="~{site/layout :: header}"></header>
+<!-- Shown by the app (service worker) when the phone has no connection and the page isn't saved on it yet. -->
+<main class="wrap section narrow thanks">
+  <img src="/site/lotus.svg" alt="" width="64" height="64">
+  <h1>You're offline</h1>
+  <p class="lead-in">This page isn't saved on your phone yet. The home page, upcoming events, the pages in the menu
+    and pages you have opened before still work without a connection.</p>
+  <div class="actions">
+    <a class="btn" href="/">Home</a>
+  </div>
+</main>
+<footer th:replace="~{site/layout :: footer}"></footer>
+</body>
+</html>

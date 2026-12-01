@@ -15,7 +15,15 @@
   <meta name="theme-color" th:content="${temple.primaryColor}">
   <meta property="og:image" th:if="${site.logoFull ?: temple.logoUrl}" th:content="${baseUrl} + ${site.logoFull ?: temple.logoUrl}">
   <link rel="icon" th:href="${temple.logoUrl} ?: '/site/lotus.svg'">
-  <link rel="apple-touch-icon" th:if="${temple.logoUrl}" th:href="${temple.logoUrl}">
+  <link rel="apple-touch-icon" th:if="${appIcons}" th:href="${appIcons} + '/apple-touch-icon.png'">
+  <link rel="apple-touch-icon" th:if="${appIcons == null and temple.logoUrl != null}" th:href="${temple.logoUrl}">
+  <!-- Installable as an app on phones (see PwaController) -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" th:content="${appName}">
+  <script src="/site/app.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Montserrat:wght@400;500;600;700&display=swap">
@@ -80,6 +88,16 @@
       <p><a href="/contact-us">Get event updates</a></p>
       <p th:each="s : ${site.social}"><a th:href="${s.url}" th:text="${s.label}" target="_blank" rel="noopener">Social</a></p>
     </div>
+  </div>
+  <!-- "Install the app": shown by /site/app.js only on phones that can install it and haven't yet -->
+  <div class="wrap app-install" id="app-install" hidden>
+    <img th:src="${appIcons} ? ${appIcons} + '/icon-192.png' : (${temple.logoUrl} ?: '/site/lotus.svg')" alt="" width="44" height="44">
+    <div>
+      <b>Get the <span th:text="${appName}">temple</span> app</b>
+      <span class="muted" data-ios-hint hidden>In Safari, tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</span>
+      <span class="muted" data-android-hint hidden>Events, songs and more, one tap away. Works offline too.</span>
+    </div>
+    <button type="button" class="btn" data-install hidden>Install</button>
   </div>
   <div class="wrap legal">
     <span>© <span th:text="${year}">2026</span> <span th:text="${temple.name}">Temple</span></span>

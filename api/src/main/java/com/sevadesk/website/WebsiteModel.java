@@ -20,7 +20,7 @@ import java.util.Map;
 
 /** Data every public page needs (temple, website settings, colours, dates), shared by the website controllers. */
 @ControllerAdvice(assignableTypes = {WebsiteController.class, DonateController.class, RegisterController.class,
-        CourseSignupController.class, ShopController.class, UnsubscribeController.class})
+        CourseSignupController.class, ShopController.class, UnsubscribeController.class, PwaController.class})
 class WebsiteModel {
 
     private final TenantRepository tenants;
@@ -46,6 +46,18 @@ class WebsiteModel {
     Colors colors(@ModelAttribute("temple") Tenant temple) {
         return new Colors(hex(temple.getPrimaryColor(), "#B5462B"), hex(temple.getAccentColor(), "#E8890C"),
                 hex(temple.getSoftColor(), "#FFF4E3"));
+    }
+
+    /** The temple's app icon folder (installable website), or null to use its logo. */
+    @ModelAttribute("appIcons")
+    String appIcons(@ModelAttribute("temple") Tenant temple) {
+        return PwaController.iconFolder(temple.getSlug());
+    }
+
+    /** The name under the app icon on phones. */
+    @ModelAttribute("appName")
+    String appName(@ModelAttribute("temple") Tenant temple) {
+        return PwaController.appName(temple);
     }
 
     @ModelAttribute("fmt")
