@@ -70,8 +70,14 @@ update tenant set site = $json$
       "href": "/donate"
     },
     {
-      "label": "Gift Shop",
-      "href": "/gift-shop"
+      "label": "Shop",
+      "href": "/gift-shop",
+      "children": [
+        {
+          "label": "Books & Devotional Items",
+          "href": "/gift-shop"
+        }
+      ]
     },
     {
       "label": "Festivals",
@@ -197,9 +203,9 @@ update tenant set site = $json$
       "body": "<p>Join the Bhagavad Gita study group online from anywhere. Sessions are live with time for discussion.</p><p><a href=\"/contact-us\">Contact us</a> for the joining link.</p>"
     },
     "category/all-products": {
-      "title": "Gift Shop",
-      "description": "Books, deity items and gifts from the ISKCON Somerset gift shop.",
-      "heading": "Gift Shop",
+      "title": "Shop",
+      "description": "Books, deity items and gifts from the ISKCON Somerset shop.",
+      "heading": "Shop",
       "body": "<p>Books, japa beads, deity paraphernalia and gifts are available at the temple. Online ordering is coming soon.</p><p>To ask about an item, please <a href=\"/contact-us\">contact us</a>.</p>"
     },
     "vaishnav-songs": {

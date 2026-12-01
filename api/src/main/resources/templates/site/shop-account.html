@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{site/layout :: head('My orders – Gift Shop', 'See the status of your gift shop orders at ' + ${temple.name} + '.')}"></head>
+<head th:replace="~{site/layout :: head('My orders – Shop', 'See the status of your shop orders at ' + ${temple.name} + '.')}"></head>
 <body>
 <header th:replace="~{site/layout :: header}"></header>
 <main class="wrap section shop narrow">
@@ -24,7 +24,7 @@
   <!-- Signed in: the customer's orders, newest first. -->
   <section th:if="${customerEmail}">
     <p class="muted">Signed in as <b th:text="${customerEmail}">you@example.com</b>.</p>
-    <p th:if="${orders.isEmpty()}">You have no orders yet. <a href="/gift-shop">Visit the gift shop</a>.</p>
+    <p th:if="${orders.isEmpty()}">You have no orders yet. <a href="/gift-shop">Visit the shop</a>.</p>
     <div class="card shop-orders" th:unless="${orders.isEmpty()}">
       <a class="shop-order-row" th:each="o : ${orders}" th:href="'/gift-shop/orders/' + ${o.orderNumber}">
         <span>

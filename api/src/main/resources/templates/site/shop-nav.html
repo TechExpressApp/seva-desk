@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <!-- The gift shop's own links (shop, my orders, cart), shown at the top of every shop page. -->
 <body>
-<nav th:fragment="nav" class="shop-nav" aria-label="Gift shop">
+<nav th:fragment="nav" class="shop-nav" aria-label="Shop">
   <a href="/gift-shop">All products</a>
   <a href="/gift-shop/account" th:text="${customerEmail} ? 'My orders' : 'My orders (sign in)'">My orders</a>
   <a class="btn shop-cart-btn" href="/gift-shop/cart">

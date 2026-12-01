@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{site/layout :: head('Gift Shop', 'Books, japa beads, devotional items and gifts from the ' + ${temple.name} + ' gift shop. Pick up at the temple or have it shipped to your home.')}"></head>
+<head th:replace="~{site/layout :: head('Books & Devotional Items', 'Books, japa beads, devotional items and gifts from the ' + ${temple.name} + ' shop. Pick up at the temple or have it shipped to your home.')}"></head>
 <body>
 <header th:replace="~{site/layout :: header}"></header>
 <main class="wrap section shop">
   <div class="shop-head">
     <div>
-      <h1>Gift Shop</h1>
+      <h1>Books &amp; Devotional Items</h1>
       <p class="lead-in">Books, japa beads, devotional items and gifts. Pick up at the temple for free, or have your
         order shipped to your home.</p>
     </div>
     <nav th:replace="~{site/shop-nav :: nav}"></nav>
   </div>
 
-  <p class="muted" th:if="${products.isEmpty()}">The gift shop will open soon. Please check back later.</p>
+  <p class="muted" th:if="${products.isEmpty()}">The shop will open soon. Please check back later.</p>
 
   <div class="shop-grid">
     <article class="card shop-item" th:each="p : ${products}" th:id="'p-' + ${p.id}">

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{site/layout :: head('Your cart – Gift Shop', 'Your gift shop cart at ' + ${temple.name} + '.')}"></head>
+<head th:replace="~{site/layout :: head('Your cart – Shop', 'Your shop cart at ' + ${temple.name} + '.')}"></head>
 <body>
 <header th:replace="~{site/layout :: header}"></header>
 <main class="wrap section shop">
@@ -13,7 +13,7 @@
 
   <div th:if="${quote.isEmpty()}" class="card">
     <p>Your cart is empty.</p>
-    <a class="btn" href="/gift-shop">Browse the gift shop</a>
+    <a class="btn" href="/gift-shop">Browse the shop</a>
   </div>
 
   <div th:unless="${quote.isEmpty()}" class="shop-checkout">

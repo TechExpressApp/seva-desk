@@ -211,7 +211,7 @@ public class Shop {
         for (QuoteLine l : q.lines()) lines.add(new OrderCheckout.Line(l.product().getName(), l.product().getPrice(), l.quantity()));
         if (q.shipping().signum() > 0) lines.add(new OrderCheckout.Line("Shipping", q.shipping(), 1));
         var started = checkout.start(new OrderCheckout.Payment(KIND, order.getId().toString(),
-                "Gift shop order " + order.getOrderNumber(), lines, q.discount(),
+                "Shop order " + order.getOrderNumber(), lines, q.discount(),
                 q.couponCode() == null ? null : "Coupon " + q.couponCode() + " (" + q.couponPercent() + "% off)",
                 order.getCustomerEmail(),
                 baseUrl + "/gift-shop/thank-you?order=" + order.getOrderNumber() + "&key=" + order.getAccessKey(),
