@@ -429,3 +429,10 @@ h3 { font-size: 1.2rem; }
 .event-thumb { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; flex: none; align-self: center; border: 1px solid var(--line); }
 @media (max-width: 520px) { .event-thumb { width: 64px; height: 64px; } }
 .event-more { display: inline-block; margin-top: 6px; font-size: .85rem; font-weight: 600; color: var(--brand); }
+
+/* Maha Prasad pre-orders (/gift-shop/maha-prasad): when to pick up */
+.prasad-pickup { border-left: 4px solid var(--brand); margin-bottom: 24px; }
+.prasad-pickup p { margin: 0 0 .35em; }
+.prasad-pickup p:last-child { margin-bottom: 0; }
+.shop-form .prasad-pickup { margin-bottom: 18px; }
+.prasad-pickup-line { margin: 0 0 12px; }

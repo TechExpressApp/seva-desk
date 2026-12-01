@@ -34,9 +34,11 @@
       </div>
       <div>
         <div class="muted small">Delivery</div>
-        <span th:text="${order.delivery.label()}">Pickup</span>
+        <span th:text="${order.pickupDate} ? 'Pickup' : ${order.delivery.label()}">Pickup</span>
       </div>
     </div>
+    <p class="prasad-pickup-line" th:if="${order.pickupDate}">Please collect your order on
+      <b th:text="${order.pickupDescription()}">Sunday, December 6, from 6:30 PM at the Sunday feast</b>.</p>
     <p class="small" th:if="${order.trackingNumber}">Tracking number: <b th:text="${order.trackingNumber}">1Z…</b></p>
     <p class="small muted" th:if="${order.shippingAddress()}" th:text="'Ship to: ' + ${order.shippingAddress()}">Address</p>
 

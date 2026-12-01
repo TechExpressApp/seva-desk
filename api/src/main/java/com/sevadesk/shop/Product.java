@@ -3,14 +3,19 @@ package com.sevadesk.shop;
 import com.sevadesk.platform.TenantScopedEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
 
-/** Something sold in the gift shop. Only active products with stock can be bought. */
+/** Something sold in the shop. Only active products with stock can be bought. */
 @Entity
 @Table(name = "shop_product")
 public class Product extends TenantScopedEntity {
+
+    /** Where the product is shown: Books & Devotional Items, or Maha Prasad (pre-ordered, picked up on Sunday). */
+    public enum Category { GIFT, PRASAD }
 
     private String name;
     private String description;
@@ -20,6 +25,7 @@ public class Product extends TenantScopedEntity {
     private boolean active = true;
     @Column(name = "sort_order") private int sortOrder;
     @Column(name = "image_version") private int imageVersion;
+    @Enumerated(EnumType.STRING) private Category category = Category.GIFT;
 
     protected Product() {}
 
@@ -44,6 +50,10 @@ public class Product extends TenantScopedEntity {
     public int getImageVersion() { return imageVersion; }
     void photoChanged() { imageVersion++; }
     void photoRemoved() { imageVersion = 0; }
+
+    public Category getCategory() { return category; }
+    void setCategory(Category v) { category = v == null ? Category.GIFT : v; }
+    public boolean isPrasad() { return category == Category.PRASAD; }
 
     public boolean hasPhoto() { return imageVersion > 0; }
 

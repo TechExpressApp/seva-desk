@@ -10,14 +10,18 @@ import { Dialog } from 'primeng/dialog';
 import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
+import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
 import { Textarea } from 'primeng/textarea';
 import { ShopProduct } from '../../core/models';
 
-/** Gift shop products: price, shipping cost per item, stock and photo. Active products appear on /gift-shop. */
+/**
+ * Shop products: price, shipping cost per item, stock and photo. Active products appear on /gift-shop
+ * (Books & Devotional Items) or /gift-shop/maha-prasad (Maha Prasad, picked up on Sunday).
+ */
 @Component({
   selector: 'sd-shop-products',
-  imports: [ReactiveFormsModule, CurrencyPipe, TableModule, Button, Checkbox, Dialog, InputNumber, InputText, Tag, Textarea],
+  imports: [ReactiveFormsModule, CurrencyPipe, TableModule, Button, Checkbox, Dialog, InputNumber, InputText, Tag, Textarea, Select],
   templateUrl: './shop-products.html',
 })
 export class ShopProducts implements OnInit {
@@ -40,7 +44,13 @@ export class ShopProducts implements OnInit {
     stockQty: [0 as number | null, [Validators.required, Validators.min(0)]],
     active: [true],
     sortOrder: [0 as number | null],
+    category: ['GIFT' as 'GIFT' | 'PRASAD'],
   });
+
+  protected readonly categories = [
+    { label: 'Books & Devotional Items', value: 'GIFT' },
+    { label: 'Maha Prasad (Sunday pickup)', value: 'PRASAD' },
+  ];
 
   ngOnInit(): void {
     this.load();
@@ -63,7 +73,7 @@ export class ShopProducts implements OnInit {
   open(p: ShopProduct | 'new'): void {
     this.error.set(null);
     if (p === 'new') {
-      this.form.reset({ name: '', description: '', price: null, shippingCost: 0, stockQty: 0, active: true, sortOrder: 0 });
+      this.form.reset({ name: '', description: '', price: null, shippingCost: 0, stockQty: 0, active: true, sortOrder: 0, category: 'GIFT' });
     } else {
       this.form.reset({ ...p, description: p.description ?? '' });
     }

@@ -1,5 +1,7 @@
 package com.sevadesk.shop;
 
+import com.sevadesk.platform.TenantContext;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -56,13 +58,15 @@ class ShopAdminController {
     record ProductForm(@NotBlank @Size(max = 200) String name, @Size(max = 5000) String description,
                        @NotNull @DecimalMin("0.00") @DecimalMax("100000.00") BigDecimal price,
                        @NotNull @DecimalMin("0.00") @DecimalMax("10000.00") BigDecimal shippingCost,
-                       @Min(0) @Max(1000000) int stockQty, boolean active, @Min(0) @Max(100000) int sortOrder) {}
+                       @Min(0) @Max(1000000) int stockQty, boolean active, @Min(0) @Max(100000) int sortOrder,
+                       Product.Category category) {}
 
     record ProductView(UUID id, String name, String description, BigDecimal price, BigDecimal shippingCost,
-                       int stockQty, boolean active, int sortOrder, String photoUrl, Instant updatedAt) {
+                       int stockQty, boolean active, int sortOrder, String photoUrl, Instant updatedAt,
+                       Product.Category category) {
         static ProductView of(Product p) {
             return new ProductView(p.getId(), p.getName(), p.getDescription(), p.getPrice(), p.getShippingCost(),
-                    p.getStockQty(), p.isActive(), p.getSortOrder(), p.getPhotoUrl(), p.getUpdatedAt());
+                    p.getStockQty(), p.isActive(), p.getSortOrder(), p.getPhotoUrl(), p.getUpdatedAt(), p.getCategory());
         }
     }
 
@@ -90,7 +94,7 @@ class ShopAdminController {
                      ShopOrder.Delivery delivery, String shippingAddress, String couponCode, Integer couponPercent,
                      BigDecimal subtotal, BigDecimal discount, BigDecimal shipping, BigDecimal total,
                      String paymentReference, String trackingNumber, String staffNote, String itemSummary,
-                     List<ItemView> items) {
+                     List<ItemView> items, LocalDate pickupDate) {
         static OrderView of(ShopOrder o) {
             return new OrderView(o.getId(), o.getOrderNumber(), o.getStatus(), o.getStatus().label(), o.getCreatedAt(),
                     o.getPaidAt(), o.getCustomerName(), o.getCustomerEmail(), o.getCustomerPhone(), o.getContactId(),
@@ -98,9 +102,14 @@ class ShopAdminController {
                     o.getDiscount(), o.getShipping(), o.getTotal(), o.getPaymentReference(), o.getTrackingNumber(),
                     o.getStaffNote(), o.itemSummary(),
                     o.getItems().stream().map(i -> new ItemView(i.getProductName(), i.getUnitPrice(),
-                            i.getUnitShipping(), i.getQuantity(), i.getLineTotal())).toList());
+                            i.getUnitShipping(), i.getQuantity(), i.getLineTotal())).toList(), o.getPickupDate());
         }
     }
+
+    /** One Sunday's Maha Prasad: how much of each item to prepare, and who collects what. */
+    record PickupDay(LocalDate date, String label, int orders, List<PrepLine> prepare, List<OrderView> orderList) {}
+
+    record PrepLine(String productName, int quantity) {}
 
     record StatusUpdate(@NotNull ShopOrder.Status status, @Size(max = 100) String trackingNumber,
                         @Size(max = 1000) String staffNote, boolean notifyCustomer) {}
@@ -221,10 +230,31 @@ class ShopAdminController {
     @Transactional(readOnly = true)
     Page<OrderView> orders(@RequestParam(required = false) ShopOrder.Status status,
                            @RequestParam(required = false) String q,
+                           @RequestParam(required = false) LocalDate pickup,
                            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size) {
         String like = q == null || q.isBlank() ? null : "%" + q.strip().toLowerCase(Locale.ROOT) + "%";
-        return orders.search(status, like, PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "createdAt")))
+        var pageable = PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "createdAt"));
+        return (pickup == null ? orders.search(status, like, pageable) : orders.searchPickup(pickup, status, like, pageable))
                 .map(OrderView::of);
+    }
+
+    /** Sundays with Maha Prasad orders (from last week on), soonest first, for the orders page's filter. */
+    @GetMapping("/prasad/pickups")
+    @Transactional(readOnly = true)
+    List<LocalDate> prasadPickups() {
+        return orders.pickupDatesFrom(LocalDate.now(TenantContext.require().zone()).minusWeeks(1));
+    }
+
+    /** The kitchen's list for one Sunday: totals per item and the paid orders to hand out. */
+    @GetMapping("/prasad/pickups/{date}")
+    @Transactional(readOnly = true)
+    PickupDay prasadPickup(@PathVariable LocalDate date) {
+        var list = orders.toCollectOn(date);
+        var totals = new java.util.TreeMap<String, Integer>(String.CASE_INSENSITIVE_ORDER);
+        for (var o : list) for (var i : o.getItems()) totals.merge(i.getProductName(), i.getQuantity(), Integer::sum);
+        return new PickupDay(date, PrasadPickup.describe(date), list.size(),
+                totals.entrySet().stream().map(e -> new PrepLine(e.getKey(), e.getValue())).toList(),
+                list.stream().map(OrderView::of).toList());
     }
 
     @GetMapping("/orders/{id}")
@@ -282,6 +312,7 @@ class ShopAdminController {
         p.setStockQty(f.stockQty());
         p.setActive(f.active());
         p.setSortOrder(f.sortOrder());
+        p.setCategory(f.category());
     }
 
     private static void apply(Coupon c, CouponForm f) {

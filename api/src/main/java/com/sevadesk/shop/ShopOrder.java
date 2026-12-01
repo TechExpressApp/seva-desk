@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** A gift shop order. It exists from the moment the customer goes to pay; Stripe's webhook marks it PAID. */
+/** A shop order. It exists from the moment the customer goes to pay; Stripe's webhook marks it PAID. */
 @Entity
 @Table(name = "shop_order")
 public class ShopOrder extends TenantScopedEntity {
@@ -74,6 +74,8 @@ public class ShopOrder extends TenantScopedEntity {
     @Column(name = "tracking_number") private String trackingNumber;
     @Column(name = "staff_note") private String staffNote;
     @Column(name = "base_url") private String baseUrl;
+    /** Set for orders with Maha Prasad: the Sunday they are collected at the temple. */
+    @Column(name = "pickup_date") private java.time.LocalDate pickupDate;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("productName")
@@ -152,6 +154,19 @@ public class ShopOrder extends TenantScopedEntity {
     public String getStaffNote() { return staffNote; }
     void setStaffNote(String v) { staffNote = v; }
     String getBaseUrl() { return baseUrl; }
+    public java.time.LocalDate getPickupDate() { return pickupDate; }
+    void setPickupDate(java.time.LocalDate v) { pickupDate = v; }
+
+    /** "Sunday, December 6, from 6:30 PM at the Sunday feast" for Maha Prasad orders, else null. */
+    public String pickupDescription() {
+        return pickupDate == null ? null : PrasadPickup.describe(pickupDate);
+    }
+
+    /** How the order reaches the customer, e.g. "Pickup on Sunday, December 6, from 6:30 PM at the Sunday feast". */
+    public String deliveryLabel() {
+        if (pickupDate != null) return "Pickup on " + PrasadPickup.describe(pickupDate);
+        return delivery.label();
+    }
     public List<OrderItem> getItems() { return items; }
 
     /** One line for lists and emails, e.g. "Bhagavad-gita As It Is × 2, Japa beads × 1". */

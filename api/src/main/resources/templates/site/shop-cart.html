@@ -47,7 +47,12 @@
       <p class="err" th:if="${error}" th:text="${error}" role="alert">Error</p>
       <p class="test-note" th:if="${testMode}">Test mode: use card 4242 4242 4242 4242, any future date and any CVC. No real money moves.</p>
 
-      <fieldset class="shop-delivery">
+      <div class="card prasad-pickup" th:if="${quote.hasPrasad()}">
+        <p><b>Pick up on <span th:text="${quote.pickupDescription()}">Sunday, December 6, from 6:30 PM at the Sunday feast</span>.</b></p>
+        <p class="muted small">Your order has Maha Prasad, so the whole order is picked up at the temple.</p>
+        <input type="hidden" name="delivery" value="PICKUP">
+      </div>
+      <fieldset class="shop-delivery" th:unless="${quote.hasPrasad()}">
         <legend>Delivery</legend>
         <label class="choice">
           <input type="radio" name="delivery" value="PICKUP" th:checked="${v.delivery == 'PICKUP'}" data-delivery>
@@ -67,7 +72,7 @@
         <label>Phone <input name="phone" type="tel" th:value="${v.phone}" required maxlength="40" autocomplete="tel"></label>
       </div>
 
-      <div class="shop-address" id="ship-fields" th:classappend="${v.delivery != 'SHIP'} ? 'is-hidden'">
+      <div class="shop-address" id="ship-fields" th:unless="${quote.hasPrasad()}" th:classappend="${v.delivery != 'SHIP'} ? 'is-hidden'">
         <label>Street address <input name="line1" th:value="${v.line1}" maxlength="200" autocomplete="address-line1"></label>
         <label>Apartment, suite (optional) <input name="line2" th:value="${v.line2}" maxlength="200" autocomplete="address-line2"></label>
         <div class="row">

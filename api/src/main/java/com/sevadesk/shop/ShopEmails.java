@@ -10,7 +10,7 @@ import java.text.NumberFormat;
 import java.util.Currency;
 import java.util.Locale;
 
-/** Plain-text emails for the gift shop. A mail problem never undoes an order; it is logged by the Mailer. */
+/** Plain-text emails for the shop. A mail problem never undoes an order; it is logged by the Mailer. */
 @Component
 class ShopEmails {
 
@@ -24,13 +24,16 @@ class ShopEmails {
 
     void orderConfirmed(ShopOrder o) {
         String temple = templeName();
-        String next = o.getDelivery() == ShopOrder.Delivery.PICKUP
+        String next = o.getPickupDate() != null
+                ? "Please collect your order at the temple on " + PrasadPickup.describe(o.getPickupDate())
+                  + ", and mention order " + o.getOrderNumber() + "."
+                : o.getDelivery() == ShopOrder.Delivery.PICKUP
                 ? "We'll email you when your order is ready to collect at the temple."
                 : "We'll email you when your order ships.";
         mailer.send(o.getCustomerEmail(), "Your order " + o.getOrderNumber() + " – " + temple, """
                 Hare Krishna, %s!
 
-                Thank you for your order from the %s gift shop. Your payment was received.
+                Thank you for your order from the %s shop. Your payment was received.
 
                 Order %s
                 %s
@@ -49,8 +52,9 @@ class ShopEmails {
         var tenant = tenants.findById(TenantContext.require().id()).orElseThrow();
         String to = tenant.getNotificationEmail();
         if (to == null || to.isBlank()) return;
-        mailer.send(to, "New gift shop order " + o.getOrderNumber() + " – " + o.getCustomerName(), """
-                A new gift shop order was paid.
+        mailer.send(to, (o.getPickupDate() != null ? "New Maha Prasad order " : "New shop order ")
+                + o.getOrderNumber() + " – " + o.getCustomerName(), """
+                A new shop order was paid.
 
                 Order %s
                 Customer: %s, %s, %s
@@ -97,7 +101,7 @@ class ShopEmails {
         mailer.send(email, "Sign in to see your orders – " + temple, """
                 Hare Krishna!
 
-                Use this link to see your %s gift shop orders. It works once, within %d minutes:
+                Use this link to see your %s shop orders. It works once, within %d minutes:
 
                 %s
 
@@ -136,6 +140,7 @@ class ShopEmails {
     }
 
     private static String delivery(ShopOrder o) {
+        if (o.getPickupDate() != null) return "Pickup: " + PrasadPickup.describe(o.getPickupDate());
         return o.getDelivery() == ShopOrder.Delivery.PICKUP ? "Delivery: pickup at the temple"
                 : "Delivery: ship to " + o.shippingAddress();
     }

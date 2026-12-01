@@ -34,7 +34,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * The gift shop as the public website sees it: products, pricing a cart, placing an order and paying through the
+ * The shop as the public website sees it: products, pricing a cart, placing an order and paying through the
  * temple's Stripe account, and customers' own orders. Staff manage everything through {@link ShopAdminController}.
  */
 @Service
@@ -57,10 +57,13 @@ public class Shop {
      */
     public record Quote(List<QuoteLine> lines, ShopOrder.Delivery delivery, BigDecimal subtotal, BigDecimal discount,
                         BigDecimal shipping, BigDecimal total, String couponCode, Integer couponPercent,
-                        String couponProblem, List<String> problems) {
+                        String couponProblem, List<String> problems, LocalDate pickupDate) {
         public boolean isEmpty() { return lines.isEmpty(); }
         public int itemCount() { return lines.stream().mapToInt(QuoteLine::quantity).sum(); }
         public boolean canCheckout() { return !lines.isEmpty() && problems.isEmpty(); }
+        /** The cart has Maha Prasad: the whole order is picked up on pickupDate. */
+        public boolean hasPrasad() { return pickupDate != null; }
+        public String pickupDescription() { return pickupDate == null ? null : PrasadPickup.describe(pickupDate); }
     }
 
     public record Customer(String name, String email, String phone) {}
@@ -99,8 +102,13 @@ public class Shop {
     // ---- catalogue -------------------------------------------------------------------------------------------
 
     @Transactional(readOnly = true)
-    public List<Product> catalogue() {
-        return products.findByActiveTrueOrderBySortOrderAscNameAsc();
+    public List<Product> catalogue(Product.Category category) {
+        return products.findByActiveTrueAndCategoryOrderBySortOrderAscNameAsc(category);
+    }
+
+    /** The Sunday a Maha Prasad order placed now is collected on. */
+    public LocalDate nextPrasadPickup() {
+        return PrasadPickup.sundayFor(java.time.ZonedDateTime.now(TenantContext.require().zone()));
     }
 
     @Transactional(readOnly = true)
@@ -149,6 +157,12 @@ public class Shop {
             subtotal = subtotal.add(line);
             shipping = shipping.add(lineShipping);
         }
+        // Maha Prasad is only picked up at the temple, so an order with any of it is a Sunday pickup order
+        LocalDate pickupDate = null;
+        if (lines.stream().anyMatch(l -> l.product().isPrasad())) {
+            delivery = ShopOrder.Delivery.PICKUP;
+            pickupDate = nextPrasadPickup();
+        }
         if (delivery == ShopOrder.Delivery.PICKUP) shipping = BigDecimal.ZERO;
 
         String code = blankToNull(couponCode);
@@ -171,7 +185,7 @@ public class Shop {
         }
         BigDecimal total = subtotal.subtract(discount).add(shipping).setScale(2, RoundingMode.HALF_UP);
         return new Quote(lines, delivery, subtotal.setScale(2, RoundingMode.HALF_UP), discount,
-                shipping.setScale(2, RoundingMode.HALF_UP), total, code, percent, couponProblem, problems);
+                shipping.setScale(2, RoundingMode.HALF_UP), total, code, percent, couponProblem, problems, pickupDate);
     }
 
     // ---- ordering --------------------------------------------------------------------------------------------
@@ -193,6 +207,7 @@ public class Shop {
         var order = new ShopOrder("GS-" + orders.nextNumber(), randomToken(), baseUrl);
         order.setCustomer(customer.name(), customer.email().toLowerCase(Locale.ROOT), customer.phone());
         order.setDelivery(q.delivery());
+        order.setPickupDate(q.pickupDate());
         if (q.delivery() == ShopOrder.Delivery.SHIP) {
             order.setShipTo(shipTo.line1(), blankToNull(shipTo.line2()), shipTo.city(), shipTo.state(), shipTo.zip());
         }

@@ -1,7 +1,9 @@
 <div class="sd-page-head">
   <div>
-    <h1>Gift shop products</h1>
-    <p>Active products with stock appear in the website's Gift Shop. Shipping cost is per item, for “Ship to home” orders only.</p>
+    <h1>Shop products</h1>
+    <p>Active products with stock appear in the website's Shop, under Books &amp; Devotional Items or Maha Prasad.
+      Shipping cost is per item, for “Ship to home” orders only. Maha Prasad is always picked up at the Sunday feast,
+      so set its quantity to what the kitchen can make for the coming Sunday.</p>
   </div>
   <div style="display: flex; gap: 10px; flex-wrap: wrap">
     <a href="/gift-shop" target="_blank" rel="noopener" class="p-button p-button-text" style="text-decoration: none">
@@ -35,7 +37,12 @@
             </div>
           }
         </td>
-        <td><b>{{ p.name }}</b></td>
+        <td>
+          <b>{{ p.name }}</b>
+          @if (p.category === 'PRASAD') {
+            <div><p-tag severity="info" value="Maha Prasad" /></div>
+          }
+        </td>
         <td class="num">{{ p.price | currency }}</td>
         <td class="num">{{ p.shippingCost | currency }}</td>
         <td class="num">
@@ -64,6 +71,10 @@
           (visibleChange)="!$event && editing.set(null)" [modal]="true" [style]="{ width: 'min(720px, 96vw)' }">
   <form [formGroup]="form" (ngSubmit)="save()" class="sd-form">
     <label class="full">Name <input pInputText formControlName="name" placeholder="e.g. Bhagavad-gita As It Is (hardcover)" fluid /></label>
+    <label class="full">
+      Section
+      <p-select formControlName="category" [options]="categories" optionLabel="label" optionValue="value" appendTo="body" fluid />
+    </label>
     <label>
       Price
       <p-inputnumber formControlName="price" mode="currency" currency="USD" [min]="0" [max]="100000" fluid />
@@ -85,7 +96,7 @@
       <textarea pTextarea formControlName="description" rows="3" maxlength="5000" fluid></textarea>
     </label>
     <label class="full" style="flex-direction: row; align-items: center; gap: 8px">
-      <p-checkbox formControlName="active" [binary]="true" /> Show in the gift shop
+      <p-checkbox formControlName="active" [binary]="true" /> Show in the shop
     </label>
 
     <div class="full" style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap">
@@ -116,7 +127,7 @@
 <p-dialog header="Delete product" [visible]="!!deleting()" (visibleChange)="!$event && deleting.set(null)" [modal]="true"
           [style]="{ width: 'min(460px, 96vw)' }">
   <p><b>{{ deleting()?.name }}</b> will be removed from the shop and SevaDesk. Past orders keep its name and price.</p>
-  <p class="sd-muted">To stop selling it for now but keep it, edit it and untick “Show in the gift shop” instead.</p>
+  <p class="sd-muted">To stop selling it for now but keep it, edit it and untick “Show in the shop” instead.</p>
   <ng-template #footer>
     <p-button label="Keep it" [text]="true" severity="secondary" (onClick)="deleting.set(null)" />
     <p-button label="Delete product" severity="danger" (onClick)="confirmDelete()" />

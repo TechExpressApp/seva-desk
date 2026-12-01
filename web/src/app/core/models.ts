@@ -258,6 +258,8 @@ export interface ShopProduct {
   sortOrder: number;
   photoUrl: string | null;
   updatedAt: string;
+  /** GIFT: Books & Devotional Items; PRASAD: Maha Prasad, pre-ordered and picked up on Sunday */
+  category: 'GIFT' | 'PRASAD';
 }
 
 export interface ShopCoupon {
@@ -311,4 +313,15 @@ export interface ShopOrder {
   staffNote: string | null;
   itemSummary: string;
   items: ShopOrderItem[];
+  /** Maha Prasad orders: the Sunday (yyyy-mm-dd) the order is picked up */
+  pickupDate: string | null;
+}
+
+/** One Sunday's Maha Prasad: what to prepare and which orders to hand out. */
+export interface PrasadPickupDay {
+  date: string;
+  label: string;
+  orders: number;
+  prepare: { productName: string; quantity: number }[];
+  orderList: ShopOrder[];
 }

@@ -39,7 +39,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
- * The public gift shop: /gift-shop (products), /gift-shop/cart (cart and checkout), Stripe payment, the thank-you
+ * The public shop: /gift-shop (books and devotional items), /gift-shop/maha-prasad (Sunday pre-orders), /gift-shop/cart (cart and checkout), Stripe payment, the thank-you
  * page, and /gift-shop/account where customers sign in with an emailed link to follow their orders.
  * The cart lives in a cookie (product ids and quantities only); prices and stock are always checked on the server.
  */
@@ -85,9 +85,21 @@ class ShopController {
     // ---- browsing and the cart -------------------------------------------------------------------------------
 
     @GetMapping("/gift-shop")
-    String shopPage(Model model, @RequestParam(required = false) String added) {
-        model.addAttribute("products", shop.catalogue());
-        model.addAttribute("added", added != null);
+    String shopPage(Model model) {
+        model.addAttribute("products", shop.catalogue(com.sevadesk.shop.Product.Category.GIFT));
+        model.addAttribute("prasad", false);
+        return "site/shop";
+    }
+
+    /** Maha Prasad snacks, pre-ordered and paid online, collected at the temple at the Sunday feast. */
+    @GetMapping("/gift-shop/maha-prasad")
+    String prasadPage(Model model) {
+        var sunday = shop.nextPrasadPickup();
+        model.addAttribute("products", shop.catalogue(com.sevadesk.shop.Product.Category.PRASAD));
+        model.addAttribute("prasad", true);
+        model.addAttribute("pickupDay", com.sevadesk.shop.PrasadPickup.day(sunday));
+        model.addAttribute("pickupTime", com.sevadesk.shop.PrasadPickup.PICKUP_TIME);
+        model.addAttribute("cutoff", com.sevadesk.shop.PrasadPickup.CUTOFF);
         return "site/shop";
     }
 
@@ -131,6 +143,8 @@ class ShopController {
         if (!"SHIP".equals(v.get("delivery"))) v.put("delivery", "PICKUP");
         if (!"pay".equals(params.get("action"))) return showCart(model, request, v, null);
 
+        // an order with Maha Prasad is always picked up at the temple, so no shipping address is needed
+        if (shop.quote(readCart(request), ShopOrder.Delivery.PICKUP, null).hasPrasad()) v.put("delivery", "PICKUP");
         String error = validate(v);
         if (error != null) return showCart(model, request, v, error);
         try {

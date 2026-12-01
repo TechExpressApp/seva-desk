@@ -186,6 +186,55 @@ class ShopTests extends PostgresTestBase {
         verify(checkout, atLeastOnce()).enabled();
     }
 
+    @Test
+    void mahaPrasadIsPreOrderedPaidOnlineAndPickedUpAtTheSundayFeast() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+        String name = "Laddu box " + tag;
+        String productId = call(post("/api/shop/products"), shopStaff, """
+                {"name":"%s","price":6,"shippingCost":0,"stockQty":40,"active":true,"sortOrder":0,"category":"PRASAD"}
+                """.formatted(name), 201).get("id").asText();
+        var zone = tenants.findBySlugAndActiveTrue("iskconsomerset").orElseThrow().toRef().zone();
+        var sunday = com.sevadesk.shop.PrasadPickup.sundayFor(java.time.ZonedDateTime.now(zone));
+        String pickup = com.sevadesk.shop.PrasadPickup.describe(sunday);
+
+        // shown on the Maha Prasad page with the pickup day, not with the books
+        mvc.perform(get("/gift-shop/maha-prasad").with(host(SITE)))
+                .andExpect(content().string(containsString(name)))
+                .andExpect(content().string(containsString(com.sevadesk.shop.PrasadPickup.day(sunday))));
+        mvc.perform(get("/gift-shop").with(host(SITE))).andExpect(content().string(not(containsString(name))));
+        mvc.perform(get("/").with(host(SITE))).andExpect(content().string(containsString("href=\"/gift-shop/maha-prasad\"")));
+
+        // in the cart it is a Sunday pickup: no shipping, even if "ship" is asked for without an address
+        Cookie cart = mvc.perform(post("/gift-shop/cart/add").with(host(SITE)).param("productId", productId).param("quantity", "3"))
+                .andReturn().getResponse().getCookie("SD_CART");
+        mvc.perform(get("/gift-shop/cart").with(host(SITE)).cookie(cart))
+                .andExpect(content().string(containsString(pickup)))
+                .andExpect(content().string(not(containsString("Ship to home"))));
+        String email = "prasad-" + tag.toLowerCase() + "@example.com";
+        mvc.perform(checkout(cart, "pay", "SHIP", null, email)).andExpect(redirectedUrl("https://checkout.stripe.test/pay"));
+
+        var payment = ArgumentCaptor.forClass(OrderCheckout.Payment.class);
+        verify(checkout).start(payment.capture());
+        String orderId = payment.getValue().reference();
+        var order = somersetSql().queryForMap("select delivery, pickup_date, total from shop_order where id = ?::uuid", orderId);
+        assertThat(order.get("delivery")).isEqualTo("PICKUP");
+        assertThat(order.get("pickup_date").toString()).isEqualTo(sunday.toString());
+        assertThat((BigDecimal) order.get("total")).isEqualByComparingTo("18.00");
+
+        webhook(orderId, 1800);
+        verify(mailer).send(eq(email), anyString(), contains(pickup));
+
+        // the kitchen's list for that Sunday
+        assertThat(call(get("/api/shop/prasad/pickups"), shopStaff, null, 200).toString()).contains(sunday.toString());
+        JsonNode day = call(get("/api/shop/prasad/pickups/" + sunday), shopStaff, null, 200);
+        assertThat(day.get("prepare").toString()).contains(name);
+        int prepared = 0;
+        for (JsonNode l : day.get("prepare")) if (l.get("productName").asText().equals(name)) prepared = l.get("quantity").asInt();
+        assertThat(prepared).isEqualTo(3);
+        assertThat(call(get("/api/shop/orders?pickup=" + sunday), shopStaff, null, 200).get("content").toString()).contains(email);
+        assertThat(stock(productId)).isEqualTo(37);
+    }
+
     private MockHttpServletRequestBuilder checkout(Cookie cart, String action, String delivery, String coupon, String email) {
         var req = post("/gift-shop/checkout").with(host(SITE)).cookie(cart).param("action", action)
                 .param("delivery", delivery).param("name", "Radha Devi").param("email", email).param("phone", "732 555 0100");

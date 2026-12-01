@@ -1,19 +1,34 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{site/layout :: head('Books & Devotional Items', 'Books, japa beads, devotional items and gifts from the ' + ${temple.name} + ' shop. Pick up at the temple or have it shipped to your home.')}"></head>
+<head th:replace="~{site/layout :: head(${prasad} ? 'Maha Prasad' : 'Books & Devotional Items', ${prasad} ? 'Pre-order Maha Prasad snacks from ' + ${temple.name} + ' and pick them up at the Sunday feast.' : 'Books, japa beads, devotional items and gifts from the ' + ${temple.name} + ' shop. Pick up at the temple or have it shipped to your home.')}"></head>
 <body>
 <header th:replace="~{site/layout :: header}"></header>
 <main class="wrap section shop">
   <div class="shop-head">
-    <div>
+    <div th:unless="${prasad}">
       <h1>Books &amp; Devotional Items</h1>
       <p class="lead-in">Books, japa beads, devotional items and gifts. Pick up at the temple for free, or have your
         order shipped to your home.</p>
     </div>
+    <div th:if="${prasad}">
+      <h1>Maha Prasad</h1>
+      <p class="lead-in">Pre-order Maha Prasad snacks, lovingly offered to Their Lordships, and pick them up at the
+        Sunday feast.</p>
+    </div>
     <nav th:replace="~{site/shop-nav :: nav}"></nav>
   </div>
 
-  <p class="muted" th:if="${products.isEmpty()}">The shop will open soon. Please check back later.</p>
+  <div class="card prasad-pickup" th:if="${prasad}">
+    <p><b>Pick up:</b> <span th:text="${pickupDay}">Sunday, December 6</span>, from
+      <span th:text="${pickupTime}">6:30 PM</span> at the Sunday feast.</p>
+    <p class="muted small">Pre-orders for each Sunday close on <span th:text="${cutoff}">Friday 11:59 PM</span>.
+      Orders placed after that are for the following Sunday. Pay online now; just give your name or order number
+      at pickup.</p>
+  </div>
+
+  <p class="muted" th:if="${products.isEmpty() and !prasad}">The shop will open soon. Please check back later.</p>
+  <p class="muted" th:if="${products.isEmpty() and prasad}">No Maha Prasad is available to pre-order right now.
+    Please check back later in the week.</p>
 
   <div class="shop-grid">
     <article class="card shop-item" th:each="p : ${products}" th:id="'p-' + ${p.id}">

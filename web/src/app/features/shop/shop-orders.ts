@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -12,7 +12,7 @@ import { Select } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Textarea } from 'primeng/textarea';
-import { Page, ShopOrder, ShopOrderStatus } from '../../core/models';
+import { Page, PrasadPickupDay, ShopOrder, ShopOrderStatus } from '../../core/models';
 
 /** Gift shop orders. Staff move each order along (ready for pickup, shipped…); the customer is emailed. */
 @Component({
@@ -20,7 +20,7 @@ import { Page, ShopOrder, ShopOrderStatus } from '../../core/models';
   imports: [FormsModule, CurrencyPipe, DatePipe, TableModule, Button, Checkbox, Dialog, InputText, Select, Tag, Textarea],
   templateUrl: './shop-orders.html',
 })
-export class ShopOrders {
+export class ShopOrders implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(MessageService);
 
@@ -31,6 +31,11 @@ export class ShopOrders {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  /** Sundays with Maha Prasad orders, for the pickup filter */
+  protected readonly pickupOptions = signal<{ label: string; value: string }[]>([]);
+  /** The chosen Sunday's prep list */
+  protected readonly pickupDay = signal<PrasadPickupDay | null>(null);
+  protected filterPickup: string | null = null;
   protected filterStatus: ShopOrderStatus | null = null;
   protected search = '';
   protected edit = { status: 'PAID' as ShopOrderStatus, trackingNumber: '', staffNote: '', notifyCustomer: true };
@@ -57,11 +62,18 @@ export class ShopOrders {
   private page = 0;
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
+  ngOnInit(): void {
+    this.http.get<string[]>('/api/shop/prasad/pickups').subscribe((dates) =>
+      this.pickupOptions.set(dates.map((d) => ({ label: 'Maha Prasad pickup ' + sunday(d), value: d }))),
+    );
+  }
+
   load(event?: TableLazyLoadEvent): void {
     if (event) this.page = Math.floor((event.first ?? 0) / (event.rows ?? 25));
     const params = new URLSearchParams({ page: String(this.page), size: '25' });
     if (this.filterStatus) params.set('status', this.filterStatus);
     if (this.search.trim()) params.set('q', this.search.trim());
+    if (this.filterPickup) params.set('pickup', this.filterPickup);
     this.loading.set(true);
     this.http.get<Page<ShopOrder>>(`/api/shop/orders?${params}`).subscribe({
       next: (p) => {
@@ -76,6 +88,19 @@ export class ShopOrders {
   applyFilter(): void {
     this.page = 0;
     this.load();
+  }
+
+  pickupChanged(): void {
+    this.pickupDay.set(null);
+    if (this.filterPickup) {
+      this.http.get<PrasadPickupDay>(`/api/shop/prasad/pickups/${this.filterPickup}`).subscribe((d) => this.pickupDay.set(d));
+    }
+    this.applyFilter();
+  }
+
+  protected delivery(o: ShopOrder): string {
+    if (o.pickupDate) return 'Pickup ' + sunday(o.pickupDate);
+    return o.delivery === 'SHIP' ? 'Ship to home' : 'Pickup';
   }
 
   searchChanged(): void {
@@ -109,6 +134,7 @@ export class ShopOrders {
       });
       this.open.set(null);
       this.load();
+      if (this.filterPickup) this.pickupChanged();
     } catch (e) {
       this.error.set((e as HttpErrorResponse).error?.detail ?? 'Could not update the order.');
     } finally {
@@ -131,4 +157,10 @@ export class ShopOrders {
         return 'secondary';
     }
   }
+}
+
+/** "2026-12-06" → "Sun, Dec 6" (the date is a calendar day, so no time zone shift) */
+function sunday(d: string): string {
+  const [y, m, day] = d.split('-').map(Number);
+  return new Date(y, m - 1, day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }

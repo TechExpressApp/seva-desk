@@ -1,6 +1,6 @@
 <div class="sd-page-head">
   <div>
-    <h1>Gift shop orders</h1>
+    <h1>Shop orders</h1>
     <p>Paid orders, newest first. Update the status as you prepare each one; the customer is emailed and sees it under “My orders”.</p>
   </div>
 </div>
@@ -9,10 +9,34 @@
   <p-select [options]="filterOptions" optionLabel="label" optionValue="value" [(ngModel)]="filterStatus"
             (onChange)="applyFilter()" [showClear]="true" placeholder="All paid orders" ariaLabel="Filter by status"
             [style]="{ minWidth: '230px' }" />
+  @if (pickupOptions().length) {
+    <p-select [options]="pickupOptions()" optionLabel="label" optionValue="value" [(ngModel)]="filterPickup"
+              (onChange)="pickupChanged()" [showClear]="true" placeholder="All orders" ariaLabel="Maha Prasad pickup day"
+              [style]="{ minWidth: '260px' }" />
+  }
   <input pInputText type="search" [(ngModel)]="search" (ngModelChange)="searchChanged()"
          placeholder="Search order number, name or email" aria-label="Search orders" style="min-width: 280px" />
   <span class="sd-muted"><b>{{ total() }}</b> {{ total() === 1 ? 'order' : 'orders' }}</span>
 </div>
+
+@if (pickupDay(); as d) {
+  <div class="sd-card" style="margin-bottom: 14px">
+    <h2 style="margin: 0 0 4px; font-size: 1.05rem">Maha Prasad to prepare for {{ d.label }}</h2>
+    <p class="sd-muted" style="margin: 0 0 10px; font-size: 0.85rem">{{ d.orders }} paid {{ d.orders === 1 ? 'order' : 'orders' }} (cancelled orders are left out)</p>
+    @if (d.prepare.length) {
+      <table style="border-collapse: collapse; min-width: 280px">
+        @for (l of d.prepare; track l.productName) {
+          <tr style="border-bottom: 1px solid var(--sd-line)">
+            <td style="padding: 6px 16px 6px 0">{{ l.productName }}</td>
+            <td class="num" style="padding: 6px 0"><b>{{ l.quantity }}</b></td>
+          </tr>
+        }
+      </table>
+    } @else {
+      <p class="sd-muted" style="margin: 0">No paid orders for this Sunday yet.</p>
+    }
+  </div>
+}
 
 <div class="sd-card" style="padding: 0; overflow: hidden">
   <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="load($event)" [paginator]="true" [rows]="25"
@@ -39,7 +63,7 @@
           <div class="sd-muted" style="font-size: 0.8rem">{{ o.customerEmail }}</div>
         </td>
         <td style="max-width: 280px">{{ o.itemSummary }}</td>
-        <td>{{ o.delivery === 'SHIP' ? 'Ship to home' : 'Pickup' }}</td>
+        <td style="white-space: nowrap">{{ delivery(o) }}</td>
         <td class="num">{{ o.total | currency }}</td>
         <td><p-tag [severity]="severity(o.status)" [value]="o.statusLabel" /></td>
         <td style="text-align: right">
@@ -58,7 +82,7 @@
   @if (open(); as o) {
     <div class="giving" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
       <div><span>Customer</span><b>{{ o.customerName }}</b><small>{{ o.customerEmail }} · {{ o.customerPhone }}</small></div>
-      <div><span>Delivery</span><b>{{ o.delivery === 'SHIP' ? 'Ship to home' : 'Pickup at the temple' }}</b>
+      <div><span>Delivery</span><b>{{ o.pickupDate ? 'Maha Prasad pickup ' + delivery(o).replace('Pickup ', '') : o.delivery === 'SHIP' ? 'Ship to home' : 'Pickup at the temple' }}</b>
         @if (o.shippingAddress) { <small>{{ o.shippingAddress }}</small> }</div>
       <div><span>Paid</span><b>{{ o.paidAt ? (o.paidAt | date: 'd MMM y, h:mm a') : 'Not paid' }}</b>
         @if (o.paymentReference) { <small>Stripe {{ o.paymentReference }}</small> }</div>

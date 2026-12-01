@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<!-- The gift shop's own links (shop, my orders, cart), shown at the top of every shop page. -->
+<!-- The shop's own links (its sections, my orders, cart), shown at the top of every shop page. -->
 <body>
 <nav th:fragment="nav" class="shop-nav" aria-label="Shop">
-  <a href="/gift-shop">All products</a>
+  <a href="/gift-shop">Books &amp; Devotional Items</a>
+  <a href="/gift-shop/maha-prasad">Maha Prasad</a>
   <a href="/gift-shop/account" th:text="${customerEmail} ? 'My orders' : 'My orders (sign in)'">My orders</a>
   <a class="btn shop-cart-btn" href="/gift-shop/cart">
     Cart<span th:if="${cartCount > 0}" class="shop-count" th:text="${cartCount}">2</span>
