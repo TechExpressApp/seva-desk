@@ -76,7 +76,7 @@ class SponsorSignupTests extends PostgresTestBase {
                 .andExpect(content().string(containsString("page-gita-jayanti-yajna")))
                 .andExpect(content().string(containsString("action=\"/sponsor-signup#signup\"")))
                 .andExpect(content().string(containsString("Conclusion – The Perfection of Renunciation")))
-                .andExpect(content().string(containsString("name=\"chapter\" value=\"18\""))
+                .andExpect(content().string(containsString("name=\"chapter\" value=\"18\"")))
                 // open to anyone with the link, but kept out of search engines
                 .andExpect(header().string("X-Robots-Tag", "noindex, nofollow"))
                 .andExpect(content().string(containsString("<meta name=\"robots\" content=\"noindex, nofollow\">")));
