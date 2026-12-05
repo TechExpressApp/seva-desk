@@ -74,11 +74,13 @@ public record SiteSettings(
      * sponsorSignup: an event registration form where people can also sponsor items (e.g. Bhagavad-gita chapters),
      * paying by card or Zelle (optional).
      * unlisted: open to anyone with the link, but kept out of search engines and the sitemap.
+     * image: a picture shown above the title (e.g. the event flyer), also used when the link is shared; imageAlt
+     * describes it for people who can't see it.
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Page(String title, String description, String heading, String body, String registerEvent,
                        String donateCampaign, CourseSignup courseSignup, SponsorSignup sponsorSignup,
-                       boolean unlisted) {}
+                       boolean unlisted, String image, String imageAlt) {}
 
     /**
      * Register to attend an event, or also sponsor one or more items at a fixed price each (e.g. a chapter of the

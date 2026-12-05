@@ -4,6 +4,8 @@
 <body>
 <header th:replace="~{site/layout :: header}"></header>
 <main class="wrap section narrow" th:classappend="${pageKey != null} ? 'page-' + ${#strings.replace(pageKey, '/', '-')}">
+  <img class="page-image" th:if="${page.image}" th:src="${page.image}" th:alt="${page.imageAlt} ?: ''"
+       width="1199" height="1312" fetchpriority="high">
   <h1 th:text="${page.heading} ?: ${page.title}">Page</h1>
   <!-- Body is HTML from the temple's website settings (tenant.site.pages) -->
   <div class="prose" th:utext="${page.body}"></div>

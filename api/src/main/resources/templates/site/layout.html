@@ -14,7 +14,8 @@
   <meta property="og:description" th:content="${description}">
   <meta property="og:url" th:href="${baseUrl} + ${path}" th:content="${baseUrl} + ${path}">
   <meta name="theme-color" th:content="${temple.primaryColor}">
-  <meta property="og:image" th:if="${site.logoFull ?: temple.logoUrl}" th:content="${baseUrl} + ${site.logoFull ?: temple.logoUrl}">
+  <meta property="og:image" th:if="${shareImage}" th:content="${baseUrl} + ${shareImage}">
+  <meta property="og:image" th:if="${shareImage == null and (site.logoFull ?: temple.logoUrl) != null}" th:content="${baseUrl} + ${site.logoFull ?: temple.logoUrl}">
   <link rel="icon" th:href="${temple.logoUrl} ?: '/site/lotus.svg'">
   <link rel="apple-touch-icon" th:if="${appIcons}" th:href="${appIcons} + '/apple-touch-icon.png'">
   <link rel="apple-touch-icon" th:if="${appIcons == null and temple.logoUrl != null}" th:href="${temple.logoUrl}">

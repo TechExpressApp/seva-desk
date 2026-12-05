@@ -148,6 +148,8 @@ update tenant set site = $json$
     },
     "gita-jayanti-yajna": {
       "unlisted": true,
+      "image": "/site/gita-jayanti-yajna-flyer.jpg",
+      "imageAlt": "Flyer: ISKCON Somerset cordially invites you to the Gita Jayanti Maha Yajna on auspicious Mokshada Ekadasi, Sunday December 20th, 5 pm onwards, at 4 Railroad Ave, Somerset, NJ 08873. Sponsor $108 and perform yajna along with your family members for a chapter; in return you will get 5 Bhagavad-gitas as a gift.",
       "title": "Gita Jayanti Maha Yajna 2026",
       "description": "Gita Jayanti Maha Yajna at ISKCON Somerset on Sunday, December 20, 2026 from 5:00 PM: recitation of all 700 shlokas of the Bhagavad-gita and a Vedic fire Yajna. Register to attend or sponsor a chapter for $108.",
       "heading": "Gita Jayanti Maha Yajna 2026",

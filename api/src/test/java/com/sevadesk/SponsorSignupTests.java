@@ -74,6 +74,9 @@ class SponsorSignupTests extends PostgresTestBase {
                 .andExpect(content().string(containsString("Gita Jayanti Maha Yajna 2026")))
                 .andExpect(content().string(containsString("Sunday, December 20, 2026")))
                 .andExpect(content().string(containsString("page-gita-jayanti-yajna")))
+                // the flyer on top, and as the picture when the link is shared
+                .andExpect(content().string(containsString("<img class=\"page-image\" src=\"/site/gita-jayanti-yajna-flyer.jpg\"")))
+                .andExpect(content().string(containsString("<meta property=\"og:image\" content=\"http://www.iskconsomerset.org/site/gita-jayanti-yajna-flyer.jpg\">")))
                 .andExpect(content().string(containsString("action=\"/sponsor-signup#signup\"")))
                 .andExpect(content().string(containsString("Conclusion – The Perfection of Renunciation")))
                 .andExpect(content().string(containsString("name=\"chapter\" value=\"18\"")))

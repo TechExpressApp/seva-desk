@@ -183,6 +183,7 @@ class WebsiteController {
         model.addAttribute("page", page);
         model.addAttribute("pageKey", key);
         if (page.unlisted()) noIndex(model, response);
+        if (page.image() != null) model.addAttribute("shareImage", page.image());   // preview when the link is shared
         if (page.registerEvent() != null) registrationForm.prepare(model, page.registerEvent());
         if (page.courseSignup() != null) CourseSignupController.prepare(model);
         if (page.sponsorSignup() != null) SponsorSignupController.prepare(model, checkout);

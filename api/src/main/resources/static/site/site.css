@@ -528,3 +528,6 @@ h3 { font-size: 1.2rem; }
 .pay-card { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .pay-card p { margin: 0; }
 .sponsor-form.paying-zelle .sponsor-only .test-note { display: none; }
+
+/* a page's top image (e.g. an event flyer) */
+.page-image { display: block; width: 100%; max-width: 70ch; height: auto; margin: 0 0 28px; border-radius: 14px; box-shadow: 0 8px 26px rgba(0, 0, 0, .14); }
