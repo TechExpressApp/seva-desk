@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.clearInvocations;
@@ -37,6 +38,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -74,7 +76,15 @@ class SponsorSignupTests extends PostgresTestBase {
                 .andExpect(content().string(containsString("page-gita-jayanti-yajna")))
                 .andExpect(content().string(containsString("action=\"/sponsor-signup#signup\"")))
                 .andExpect(content().string(containsString("Conclusion – The Perfection of Renunciation")))
-                .andExpect(content().string(containsString("name=\"chapter\" value=\"18\"")));
+                .andExpect(content().string(containsString("name=\"chapter\" value=\"18\""))
+                // open to anyone with the link, but kept out of search engines
+                .andExpect(header().string("X-Robots-Tag", "noindex, nofollow"))
+                .andExpect(content().string(containsString("<meta name=\"robots\" content=\"noindex, nofollow\">")));
+        mvc.perform(get("/sitemap.xml").with(host(SITE)))
+                .andExpect(content().string(not(containsString(PAGE))))
+                .andExpect(content().string(containsString("/bhagavad-gita-course")));
+        mvc.perform(get("/bhagavad-gita-course").with(host(SITE)))
+                .andExpect(content().string(not(containsString("name=\"robots\""))));
         mvc.perform(get("/").with(host(SITE)))
                 .andExpect(content().string(containsString("Gita Jayanti Yajna")))
                 .andExpect(content().string(containsString("href=\"/" + PAGE + "\"")));

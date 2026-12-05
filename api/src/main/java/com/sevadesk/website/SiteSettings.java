@@ -73,10 +73,12 @@ public record SiteSettings(
      * for the language they chose (optional).
      * sponsorSignup: an event registration form where people can also sponsor items (e.g. Bhagavad-gita chapters),
      * paying by card or Zelle (optional).
+     * unlisted: open to anyone with the link, but kept out of search engines and the sitemap.
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Page(String title, String description, String heading, String body, String registerEvent,
-                       String donateCampaign, CourseSignup courseSignup, SponsorSignup sponsorSignup) {}
+                       String donateCampaign, CourseSignup courseSignup, SponsorSignup sponsorSignup,
+                       boolean unlisted) {}
 
     /**
      * Register to attend an event, or also sponsor one or more items at a fixed price each (e.g. a chapter of the

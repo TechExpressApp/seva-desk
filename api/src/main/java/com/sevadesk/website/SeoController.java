@@ -47,7 +47,8 @@ class SeoController {
         url(xml, base + "/");
         url(xml, base + "/events");
         url(xml, base + "/contact-us");
-        site.pages().keySet().stream().filter(k -> !k.equals("contact-us")).sorted().forEach(k -> url(xml, base + "/" + k));
+        site.pages().entrySet().stream().filter(e -> !e.getValue().unlisted()).map(java.util.Map.Entry::getKey)
+                .filter(k -> !k.equals("contact-us")).sorted().forEach(k -> url(xml, base + "/" + k));
         events.upcomingPublished(500).forEach(e -> url(xml, base + "/events/" + e.getSlug()));
         return xml.append("</urlset>\n").toString();
     }

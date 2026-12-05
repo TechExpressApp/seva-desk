@@ -91,6 +91,7 @@ class SponsorSignupController {
         if (error != null) {
             model.addAttribute("page", page);
             model.addAttribute("pageKey", pageKey);
+            if (page.unlisted()) WebsiteController.noIndex(model, response);
             prepare(model, checkout.enabled(), checkout.testMode(), v, chapters, error);
             return "site/page";
         }
@@ -120,6 +121,7 @@ class SponsorSignupController {
         if (registration.isEmpty()) return notFound(response);
         var r = registration.get();
         var d = r.getDetails();
+        WebsiteController.noIndex(model, response);
 
         List<SiteSettings.SponsorItem> items = new ArrayList<>();
         for (Integer n : chapters(d)) signup.item(n).ifPresent(items::add);
