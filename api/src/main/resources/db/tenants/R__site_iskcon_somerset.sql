@@ -62,8 +62,14 @@ update tenant set site = $json$
       "href": "/bhakti-vriksha"
     },
     {
-      "label": "Gita Course",
-      "href": "/bhagavad-gita-course"
+      "label": "Gita Jayanti",
+      "href": "/bhagavad-gita-course",
+      "children": [
+        {
+          "label": "Gita 18 Day Course",
+          "href": "/bhagavad-gita-course"
+        }
+      ]
     },
     {
       "label": "Donate",
