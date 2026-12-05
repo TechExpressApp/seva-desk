@@ -25,3 +25,9 @@
 }
 
 td a { color: inherit; }
+
+// extra answers from the website's sponsorship form (e.g. Gita Jayanti Yajna)
+.details { display: flex; flex-direction: column; gap: 1px; margin-top: 4px; font-size: 0.82rem; color: var(--sd-ink-soft); }
+.details .pay { color: #b45309; }
+.details .pay.paid { color: #15803d; font-weight: 600; }
+.details .comment { font-style: italic; }

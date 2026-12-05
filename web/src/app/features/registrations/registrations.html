@@ -43,14 +43,29 @@
           } @else {
             <b>{{ r.firstName }} {{ r.lastName }}</b>
           }
+          @if (r.details?.participation) {
+            <div class="details">
+              <span>{{ r.details.adults }} {{ r.details.adults === 1 ? 'adult' : 'adults' }}@if (r.details.children) {, {{ r.details.children }} {{ r.details.children === 1 ? 'child' : 'children' }}}</span>
+              @if (r.details.participation === 'Sponsor') {
+                <span>Sponsor · {{ r.details.chapters?.length === 1 ? 'Chapter' : 'Chapters' }} {{ r.details.chapters?.join(', ') }}
+                  · <b>{{ amount(r) | currency: 'USD' : 'symbol' : '1.0-2' }}</b></span>
+                <span class="pay" [class.paid]="r.details.paymentStatus === 'Paid'">
+                  {{ r.details.payment }} · {{ r.details.paymentStatus }}@if (r.details.zelleReference) { · ref {{ r.details.zelleReference }}}
+                </span>
+              } @else {
+                <span>Attending</span>
+              }
+              @if (r.details.comments) { <span class="comment">“{{ r.details.comments }}”</span> }
+            </div>
+          }
         </td>
         <td class="sd-muted" style="font-size: 0.88rem">
           <a [href]="'mailto:' + r.email">{{ r.email }}</a><br />
           <a [href]="whatsappLink(r)" target="_blank" rel="noopener"
              title="Open in WhatsApp">{{ r.whatsapp }}</a>
         </td>
-        <td>{{ r.city }}, {{ r.state }}</td>
-        <td class="sd-num num">{{ r.age }}</td>
+        <td>{{ place(r) }}</td>
+        <td class="sd-num num">{{ r.age ?? '–' }}</td>
         @if (canDelete()) {
           <td style="text-align: right">
             <p-button icon="pi pi-trash" [text]="true" severity="danger" ariaLabel="Remove registration" (onClick)="deleting.set(r)" />

@@ -223,13 +223,29 @@ export interface EventRegistration {
   lastName: string;
   email: string;
   whatsapp: string;
-  city: string;
-  state: string;
-  age: number;
+  city: string | null;
+  state: string | null;
+  age: number | null;
+  /** Extra answers from website forms, e.g. the Gita Jayanti Yajna (see RegistrationDetails) */
+  details: RegistrationDetails;
   /** The day it was registered, in the temple's time zone (yyyy-MM-dd) */
   registrationDate: string;
   /** The exact moment it was registered */
   registeredAt: string;
+}
+
+/** Extra answers from the website's sponsorship form (SponsorSignupController); empty for other registrations. */
+export interface RegistrationDetails {
+  participation?: 'Attend' | 'Sponsor';
+  adults?: number;
+  children?: number;
+  chapters?: number[];
+  amount?: string;
+  payment?: 'Card' | 'Zelle';
+  paymentStatus?: string;
+  zelleReference?: string;
+  paymentReference?: string;
+  comments?: string;
 }
 
 /** A choice for the Event field: an upcoming event (with its date) or a name used before. */

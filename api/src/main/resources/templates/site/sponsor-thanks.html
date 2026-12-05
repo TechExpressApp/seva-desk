@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{site/layout :: head('Thank you for registering', 'Your registration for ' + ${signup.event} + ' has been received.')}"></head>
+<body>
+<header th:replace="~{site/layout :: header}"></header>
+<main class="wrap section narrow thanks sponsor-thanks" th:classappend="'page-' + ${pageKey}">
+  <img src="/site/lotus.svg" alt="" width="64" height="64">
+  <p class="eyebrow register-eyebrow">Hare Krishna!</p>
+  <h1 th:text="'Thank you, ' + ${reg.firstName} + '!'">Thank you!</h1>
+  <p class="lead-in">You're registered for <b th:text="${signup.event}">the event</b><th:block th:if="${signup.when}">,
+    <span th:text="${signup.when}">Sunday</span></th:block>.</p>
+
+  <section class="card sponsor-summary" th:if="${sponsor}">
+    <h2 class="h3">Your sponsorship</h2>
+    <ul class="sponsor-items">
+      <li th:each="i : ${items}"><b th:text="${signup.itemName} + ' ' + ${i.number}">Chapter 1</b> – <span th:text="${i.name}">Name</span></li>
+    </ul>
+    <p class="sponsor-amount">Total <b th:text="'$' + ${#numbers.formatDecimal(amount, 1, 'COMMA', 0, 'POINT')}">$108</b></p>
+
+    <p class="ok" th:if="${isPaid}" role="status">Your card payment has been received. Thank you for your offering!</p>
+    <p class="ok" th:if="${justPaid}" role="status">Thank you! Your card payment was accepted; Stripe will email you a receipt.</p>
+
+    <th:block th:unless="${isPaid or justPaid}">
+      <p class="ok" th:if="${cancelled}" role="status">Your card payment was cancelled. Nothing was charged; your registration is saved.</p>
+      <p class="err" th:if="${error}" th:text="${error}" role="alert">Error</p>
+
+      <div class="zelle-box">
+        <h3 class="h4">Pay by Zelle</h3>
+        <p>Send <b th:text="'$' + ${#numbers.formatDecimal(amount, 1, 'COMMA', 0, 'POINT')}">$108</b> by Zelle to</p>
+        <p class="zelle-to"><b th:text="${signup.zelle}">donate@example.org</b></p>
+        <p>Please put this in the payment memo:</p>
+        <p class="zelle-memo"><code th:text="${memo}">Name – Chapter 3</code></p>
+        <p class="muted small">The organizing team will confirm your sponsorship and send the participation details.</p>
+      </div>
+
+      <form method="post" action="/sponsor-signup/pay" th:if="${onlineEnabled}" class="pay-card">
+        <input type="hidden" name="page" th:value="${pageKey}">
+        <input type="hidden" name="r" th:value="${reg.id}">
+        <p th:text="${payment == 'Card'} ? 'Or try the card payment again:' : 'Prefer to pay by card?'">Prefer card?</p>
+        <button class="btn" type="submit" th:text="'Pay $' + ${#numbers.formatDecimal(amount, 1, 'COMMA', 0, 'POINT')} + ' by card'">Pay by card</button>
+        <p class="test-note" th:if="${testMode}">Test mode: use card 4242 4242 4242 4242, any future date and any CVC. No real money moves.</p>
+      </form>
+    </th:block>
+  </section>
+
+  <p class="lead-in" th:unless="${sponsor}">We look forward to welcoming you and your family!</p>
+  <div class="actions">
+    <a class="btn ghost" th:href="'/' + ${pageKey}">Back to the event page</a>
+  </div>
+</main>
+<footer th:replace="~{site/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { MessageService } from 'primeng/api';
@@ -30,7 +30,7 @@ const US_STATES = [
  */
 @Component({
   selector: 'sd-registrations',
-  imports: [DatePipe, FormsModule, ReactiveFormsModule, AutoComplete, Button, Dialog, InputNumber, InputText, Select,
+  imports: [CurrencyPipe, DatePipe, FormsModule, ReactiveFormsModule, AutoComplete, Button, Dialog, InputNumber, InputText, Select,
     TableModule, ContactDetails],
   templateUrl: './registrations.html',
   styleUrl: './registrations.scss',
@@ -166,6 +166,15 @@ export class Registrations implements OnInit {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  protected amount(r: EventRegistration): number {
+    return Number(r.details?.amount ?? 0);
+  }
+
+  /** "Edison, NJ"; website forms that don't ask for the place show a dash. */
+  protected place(r: EventRegistration): string {
+    return [r.city, r.state].filter((p) => !!p).join(', ') || '–';
   }
 
   /** wa.me link: digits only; a 10-digit US number gets the +1 country code. */

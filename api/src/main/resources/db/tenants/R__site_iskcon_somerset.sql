@@ -68,6 +68,10 @@ update tenant set site = $json$
         {
           "label": "Gita 18 Day Course",
           "href": "/bhagavad-gita-course"
+        },
+        {
+          "label": "Gita Jayanti Yajna",
+          "href": "/gita-jayanti-yajna"
         }
       ]
     },
@@ -141,6 +145,96 @@ update tenant set site = $json$
       "description": "His Divine Grace A.C. Bhaktivedanta Swami Prabhupada, Founder-Acharya of ISKCON.",
       "heading": "Srila Prabhupada",
       "body": "<p>His Divine Grace A.C. Bhaktivedanta Swami Prabhupada (1896–1977) is the Founder-Acharya of the International Society for Krishna Consciousness (ISKCON).</p><h2>A life of service</h2><p>Born Abhay Charan De in Calcutta, he met his spiritual master, Srila Bhaktisiddhanta Sarasvati Thakura, in 1922 and was asked to bring the teachings of Lord Chaitanya to the English-speaking world. He took up that instruction for the rest of his life: writing, publishing and, in 1959, accepting the renounced order of sannyasa.</p><h2>Bringing bhakti to the West</h2><p>In 1965, at the age of 69, he travelled by cargo ship to New York with little more than a trunk of his books. A year later he founded ISKCON in a small storefront on the Lower East Side, and chanting the Hare Krishna maha-mantra soon spread to cities around the world.</p><h2>His books</h2><p>He translated and explained the great texts of the bhakti tradition, including <b>Bhagavad-gītā As It Is</b>, <b>Śrīmad-Bhāgavatam</b> and <b>Śrī Caitanya-caritāmṛta</b>. His books remain at the heart of every class and study group at our temple.</p><p><a href=\"/bg-inperson\">Join a Bhagavad Gita class</a> or <a href=\"/contact-us\">contact us</a> to learn more.</p>"
+    },
+    "gita-jayanti-yajna": {
+      "title": "Gita Jayanti Maha Yajna 2026",
+      "description": "Gita Jayanti Maha Yajna at ISKCON Somerset on Sunday, December 20, 2026 from 5:00 PM: recitation of all 700 shlokas of the Bhagavad-gita and a Vedic fire Yajna. Register to attend or sponsor a chapter for $108.",
+      "heading": "Gita Jayanti Maha Yajna 2026",
+      "body": "<div class=\"yajna-hero\"><p class=\"yajna-kicker\">ISKCON Somerset cordially invites you</p><p class=\"yajna-tagline\">Celebrate the Divine Wisdom of Lord Sri Krishna</p><p class=\"yajna-sub\">18 Chapters · 700 Shlokas · One Sacred Maha Yajna</p><p class=\"yajna-when\"><span>📅 Sunday, December 20, 2026</span><span>🕔 5:00 PM onwards (EST)</span><span>📍 4 Railroad Ave, Somerset, NJ 08873</span></p><p class=\"yajna-actions\"><a class=\"btn\" href=\"#signup\" data-participation=\"Attend\">Register to Attend</a> <a class=\"btn ghost\" href=\"#signup\" data-participation=\"Sponsor\">Sponsor a Chapter – $108</a></p></div><div class=\"yajna-stats\"><div><b>18</b><span>Sacred Chapters</span></div><div><b>700</b><span>Divine Shlokas</span></div><div><b>$108</b><span>Chapter Sponsorship</span></div></div><p class=\"intro\">Receive the divine blessings of Lord Sri Krishna through the sacred recitation of the Bhagavad-gita and the performance of a traditional Vedic fire Yajna.</p><p>ISKCON Somerset cordially invites you and your family to celebrate the auspicious occasion of Gita Jayanti and immerse yourselves in an evening of devotion, spiritual wisdom, and divine remembrance.</p><span class=\"yajna-ornament\" aria-hidden=\"true\">◆ ❁ ◆</span><h2>Celebrating the Advent of the Bhagavad-gita</h2><p>More than 5,000 years ago, according to Vaishnava tradition, Lord Sri Krishna revealed the eternal wisdom of the Bhagavad-gita to Arjuna on the battlefield of Kurukshetra.</p><p>His divine instructions continue to guide humanity toward inner peace, spiritual realization, freedom from material anxieties, and loving devotional service.</p><p>Gita Jayanti is a wonderful opportunity to express our gratitude to Lord Sri Krishna for this priceless gift of transcendental knowledge.</p><p>On this sacred occasion, let us come together to recite all 700 shlokas of the Bhagavad-gita while performing a traditional Vedic fire sacrifice for the spiritual welfare of our families and society.</p><h2>Experience the Sacred Celebration</h2><ul class=\"yajna-list\"><li><b>Bhagavad-gita Recitation:</b> Immerse yourself in the transcendental vibrations of all 700 shlokas from the 18 chapters of the Bhagavad-gita.</li><li><b>Vedic Maha Yajna:</b> Witness and participate in a traditional sacred fire sacrifice accompanied by Bhagavad-gita recitation.</li><li><b>Family Participation:</b> Engage your entire family in a meaningful devotional experience.</li><li><b>Devotional Association:</b> Spend a spiritually uplifting evening in the association of devotees.</li><li><b>Scripture Distribution:</b> Help spread the eternal wisdom of Lord Sri Krishna to others.</li></ul><h2>Spiritual Significance of Gita Yajna</h2><p>Participating in the Gita Jayanti Maha Yajna is a wonderful opportunity to:</p><ul class=\"yajna-list\"><li>Seek the divine blessings of Lord Sri Krishna.</li><li>Purify the heart and consciousness through hearing and chanting.</li><li>Cultivate devotion, inner peace, and spiritual strength.</li><li>Pray for the spiritual welfare of your family and loved ones.</li><li>Create an auspicious devotional atmosphere in your life.</li><li>Inspire children to develop an appreciation for Vedic culture and spiritual values.</li><li>Progress on the path of Krishna consciousness.</li></ul><h2>Wisdom from the Bhagavad-gita</h2><div class=\"yajna-verse\"><p class=\"sloka\">adhyeṣyate ca ya imaṁ<br>dharmyaṁ saṁvādam āvayoḥ<br>jñāna-yajñena tenāham<br>iṣṭaḥ syām iti me matiḥ</p><p class=\"ref\">Bhagavad-gita 18.70</p><p>Lord Sri Krishna explains that one who studies this sacred conversation worships Him through the sacrifice of knowledge.</p></div><p>Let us take this wonderful opportunity to worship Lord Krishna through the recitation, study, and distribution of the Bhagavad-gita.</p><div class=\"yajna-sponsor\" id=\"sponsor\"><h2>Become a Gita Maha Yajna Sponsor</h2><p class=\"yajna-sub\">Sponsor a Chapter. Serve with Devotion. Share the Divine Wisdom.</p><p class=\"yajna-price\">$108 <small>per chapter</small></p><p>Make this Gita Jayanti a memorable spiritual experience for your entire family by sponsoring one of the 18 chapters of the Bhagavad-gita.</p><p><b>Your sponsorship includes:</b></p><ul class=\"yajna-list\"><li>An opportunity to perform the sacred fire Yajna along with your family members for your selected chapter.</li><li>Five copies of the Bhagavad-gita as a special gift.</li><li>An opportunity to share Lord Krishna's divine wisdom with your friends and relatives.</li><li>A meaningful contribution towards the expenses of this sacred celebration.</li></ul><p class=\"yajna-actions light\"><a class=\"btn\" href=\"#signup\" data-participation=\"Sponsor\">Sponsor a Chapter Now</a></p></div><h2>Choose Your Bhagavad-gita Chapter</h2><p>Select a chapter that is especially meaningful to you and your family.</p><table class=\"yajna-chapters\"><thead><tr><th>Chapter</th><th>Chapter Name</th></tr></thead><tbody><tr><td>1</td><td>Observing the Armies on the Battlefield of Kurukshetra</td></tr><tr><td>2</td><td>Contents of the Gita Summarized</td></tr><tr><td>3</td><td>Karma-yoga</td></tr><tr><td>4</td><td>Transcendental Knowledge</td></tr><tr><td>5</td><td>Karma-yoga – Action in Krishna Consciousness</td></tr><tr><td>6</td><td>Dhyana-yoga</td></tr><tr><td>7</td><td>Knowledge of the Absolute</td></tr><tr><td>8</td><td>Attaining the Supreme</td></tr><tr><td>9</td><td>The Most Confidential Knowledge</td></tr><tr><td>10</td><td>The Opulence of the Absolute</td></tr><tr><td>11</td><td>The Universal Form</td></tr><tr><td>12</td><td>Devotional Service</td></tr><tr><td>13</td><td>Nature, the Enjoyer and Consciousness</td></tr><tr><td>14</td><td>The Three Modes of Material Nature</td></tr><tr><td>15</td><td>The Yoga of the Supreme Person</td></tr><tr><td>16</td><td>The Divine and Demoniac Natures</td></tr><tr><td>17</td><td>The Divisions of Faith</td></tr><tr><td>18</td><td>Conclusion – The Perfection of Renunciation</td></tr></tbody></table><p class=\"muted small\">Chapter selection is subject to availability and sponsorship confirmation.</p><h2>How to Become a Yajna Sponsor</h2><ol class=\"yajna-steps\"><li><b>Select Your Chapter</b>Choose your preferred chapter of the Bhagavad-gita.</li><li><b>Complete Your Registration</b>Provide your name, contact information, and the number of family members participating in the Yajna.</li><li><b>Send Your Contribution</b>Pay $108 per chapter by credit card online, or by Zelle to <a href=\"mailto:donate@iskconsomerset.org\">donate@iskconsomerset.org</a> with your name and chapter number in the memo.</li><li><b>Receive Confirmation</b>The organizing team will confirm your sponsorship and provide the participation details.</li></ol><p class=\"yajna-actions light\"><a class=\"btn\" href=\"#signup\" data-participation=\"Sponsor\">Register for Yajna Sponsorship</a></p><span class=\"yajna-ornament\" aria-hidden=\"true\">◆ ❁ ◆</span><h2>Share the Gift of Eternal Wisdom</h2><p class=\"yajna-sub\" style=\"color:var(--brand)\">One Sponsorship. Five Bhagavad-gitas. Countless Opportunities to Inspire.</p><p>The gift of spiritual knowledge is one of the most meaningful gifts we can offer to others.</p><p>As a Yajna sponsor, you will receive five Bhagavad-gita books that you can share with your friends, relatives, colleagues, and loved ones.</p><p>Through this simple act of devotion, you can help others discover the timeless wisdom of Lord Sri Krishna and contribute to Srila Prabhupada's mission of spreading Krishna consciousness.</p><h2>Everyone Is Welcome!</h2><p>You do not need to sponsor a chapter to attend this sacred celebration.</p><p>Whether you are new to spirituality or have been practicing Krishna consciousness for many years, we warmly welcome you and your family to join us.</p><p>Bring your children, invite your friends, and experience the joy of hearing and chanting the divine instructions of Lord Sri Krishna.</p><p class=\"yajna-actions light\"><a class=\"btn\" href=\"#signup\" data-participation=\"Attend\">Register to Attend</a></p><h2>Event Details</h2><dl class=\"yajna-details\"><dt>Event</dt><dd>Gita Jayanti Maha Yajna 2026</dd><dt>Date</dt><dd>Sunday, December 20, 2026</dd><dt>Time</dt><dd>5:00 PM onwards (EST)</dd><dt>Location</dt><dd>4 Railroad Ave, Somerset, NJ 08873</dd><dt>Yajna Sponsorship</dt><dd>$108 per chapter</dd><dt>Organized by</dt><dd>ISKCON Somerset</dd></dl><span class=\"yajna-ornament\" aria-hidden=\"true\">◆ ❁ ◆</span><h2 style=\"text-align:center\">Let Us Celebrate Together</h2><p class=\"yajna-closing\">Come with devotion.<br>Participate with your family.<br>Experience the sacred Maha Yajna.<br>Carry home the eternal wisdom of the Bhagavad-gita.</p><p style=\"text-align:center\">May the divine teachings of Lord Sri Krishna illuminate our hearts and guide us toward a life of loving devotional service.</p><p style=\"text-align:center\"><b>We look forward to welcoming you and your family!</b></p><p class=\"yajna-actions light\"><a class=\"btn\" href=\"#signup\" data-participation=\"Attend\">Register to Attend</a> <a class=\"btn ghost\" href=\"#signup\" data-participation=\"Sponsor\">Sponsor a Chapter – $108</a></p><p class=\"yajna-mantra\">Hare Krishna Hare Krishna<br>Krishna Krishna Hare Hare<br>Hare Rama Hare Rama<br>Rama Rama Hare Hare</p><p style=\"text-align:center\" class=\"small\"><b>ISKCON Somerset</b><br>International Society for Krishna Consciousness<br>Founder-Acharya: His Divine Grace A.C. Bhaktivedanta Swami Prabhupada</p>",
+      "sponsorSignup": {
+        "event": "Gita Jayanti Maha Yajna 2026",
+        "heading": "Register for the Gita Jayanti Maha Yajna",
+        "intro": "Register to attend, or sponsor one or more chapters for $108 each and pay by credit card or Zelle. Everyone is welcome; there is no charge to attend.",
+        "itemName": "Chapter",
+        "price": 108,
+        "fund": "Gita Jayanti",
+        "zelle": "donate@iskconsomerset.org",
+        "when": "Sunday, December 20, 2026 at 5:00 PM, 4 Railroad Ave, Somerset, NJ",
+        "items": [
+          {
+            "number": 1,
+            "name": "Observing the Armies on the Battlefield of Kurukshetra"
+          },
+          {
+            "number": 2,
+            "name": "Contents of the Gita Summarized"
+          },
+          {
+            "number": 3,
+            "name": "Karma-yoga"
+          },
+          {
+            "number": 4,
+            "name": "Transcendental Knowledge"
+          },
+          {
+            "number": 5,
+            "name": "Karma-yoga – Action in Krishna Consciousness"
+          },
+          {
+            "number": 6,
+            "name": "Dhyana-yoga"
+          },
+          {
+            "number": 7,
+            "name": "Knowledge of the Absolute"
+          },
+          {
+            "number": 8,
+            "name": "Attaining the Supreme"
+          },
+          {
+            "number": 9,
+            "name": "The Most Confidential Knowledge"
+          },
+          {
+            "number": 10,
+            "name": "The Opulence of the Absolute"
+          },
+          {
+            "number": 11,
+            "name": "The Universal Form"
+          },
+          {
+            "number": 12,
+            "name": "Devotional Service"
+          },
+          {
+            "number": 13,
+            "name": "Nature, the Enjoyer and Consciousness"
+          },
+          {
+            "number": 14,
+            "name": "The Three Modes of Material Nature"
+          },
+          {
+            "number": 15,
+            "name": "The Yoga of the Supreme Person"
+          },
+          {
+            "number": 16,
+            "name": "The Divine and Demoniac Natures"
+          },
+          {
+            "number": 17,
+            "name": "The Divisions of Faith"
+          },
+          {
+            "number": 18,
+            "name": "Conclusion – The Perfection of Renunciation"
+          }
+        ]
+      }
     },
     "bhagavad-gita-course": {
       "title": "Bhagavad-gita 18-Day Certificate Course",

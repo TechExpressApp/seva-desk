@@ -52,12 +52,13 @@ class EventRegistrationController {
      * registeredAt: the exact moment.
      */
     record RegistrationView(UUID id, UUID eventId, String eventName, UUID contactId, String firstName,
-                            String lastName, String email, String whatsapp, String city, String state, int age,
-                            java.time.LocalDate registrationDate, Instant registeredAt) {
+                            String lastName, String email, String whatsapp, String city, String state, Integer age,
+                            java.util.Map<String, Object> details, java.time.LocalDate registrationDate,
+                            Instant registeredAt) {
         static RegistrationView of(EventRegistration r) {
             return new RegistrationView(r.getId(), r.getEventId(), r.getEventName(), r.getContactId(),
                     r.getFirstName(), r.getLastName(), r.getEmail(), r.getWhatsapp(), r.getCity(), r.getState(),
-                    r.getAge(), r.getCreatedAt().atZone(com.sevadesk.platform.TenantContext.require().zone()).toLocalDate(),
+                    r.getAge(), r.getDetails(), r.getCreatedAt().atZone(com.sevadesk.platform.TenantContext.require().zone()).toLocalDate(),
                     r.getCreatedAt());
         }
     }
