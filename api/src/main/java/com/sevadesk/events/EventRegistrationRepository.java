@@ -17,6 +17,15 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
         """, nativeQuery = true)
     java.util.List<String> recentEventNames();
 
+    /** Registrations for an event (ignoring case) whose extra answers have this participation, oldest first. */
+    @Query(value = """
+        select * from event_registration
+        where lower(event_name) = lower(:eventName) and details ->> 'participation' = :participation
+        order by created_at
+        """, nativeQuery = true)
+    java.util.List<EventRegistration> withParticipation(@Param("eventName") String eventName,
+                                                         @Param("participation") String participation);
+
     /** Newest first; eventName (ignoring case) and contactId are optional filters. */
     @Query("""
         select r from EventRegistration r

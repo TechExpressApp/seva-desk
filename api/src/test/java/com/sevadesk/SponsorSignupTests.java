@@ -72,7 +72,8 @@ class SponsorSignupTests extends PostgresTestBase {
         mvc.perform(get("/" + PAGE).with(host(SITE)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Gita Jayanti Maha Yajna 2026")))
-                .andExpect(content().string(containsString("Sunday, December 20, 2026")))
+                .andExpect(content().string(containsString("Sunday December 20th, 5 pm onwards")))   // flyer's alt text
+                .andExpect(content().string(containsString("<h1 class=\"sr-only\">Gita Jayanti Maha Yajna 2026</h1>")))
                 .andExpect(content().string(containsString("page-gita-jayanti-yajna")))
                 // the flyer on top, and as the picture when the link is shared
                 .andExpect(content().string(containsString("<img class=\"page-image\" src=\"/site/gita-jayanti-yajna-flyer.jpg\"")))
@@ -130,6 +131,12 @@ class SponsorSignupTests extends PostgresTestBase {
         assertThat(r.getDetails()).containsEntry("participation", "Sponsor").containsEntry("chapters", List.of(3, 7))
                 .containsEntry("amount", "216.00").containsEntry("payment", "Zelle")
                 .containsEntry("paymentStatus", "Awaiting Zelle").containsEntry("zelleReference", "ZL123");
+
+        // listed at the bottom of the page straight away, with their chapters (attendees aren't listed)
+        mvc.perform(get("/" + PAGE).with(host(SITE)))
+                .andExpect(content().string(containsString("Our Yajna sponsors")))
+                .andExpect(content().string(containsString("<span class=\"sponsor-name\">Radha " + r.getLastName() + "</span>")))
+                .andExpect(content().string(containsString("<span class=\"sponsor-chapters\">Chapters 3, 7</span>")));
         verify(checkout, never()).start(any());
     }
 
@@ -185,7 +192,7 @@ class SponsorSignupTests extends PostgresTestBase {
     private MockHttpServletRequestBuilder form(String first, String email) {
         return post("/sponsor-signup").with(host(SITE))
                 .param("page", PAGE)
-                .param("firstName", first).param("lastName", "Das").param("email", email)
+                .param("firstName", first).param("lastName", "Das " + tag()).param("email", email)
                 .param("phone", "732 555 0199");
     }
 

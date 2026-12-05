@@ -92,6 +92,7 @@ class SponsorSignupController {
             model.addAttribute("page", page);
             model.addAttribute("pageKey", pageKey);
             if (page.unlisted()) WebsiteController.noIndex(model, response);
+            model.addAttribute("sponsors", signups.sponsors(signup.event()));
             prepare(model, checkout.enabled(), checkout.testMode(), v, chapters, error);
             return "site/page";
         }
@@ -311,6 +312,18 @@ class SponsorSignupService {
         if (v.get("comments") != null) d.put("comments", v.get("comments"));
         return registrations.register(new NewRegistration(signup.event(), v.get("firstName"), v.get("lastName"),
                 v.get("email"), v.get("phone"), null, null, null, d));
+    }
+
+    /** One line of the public sponsor list, e.g. "Madhava Rao" – chapters [3, 7]. */
+    record Sponsor(String name, List<Integer> chapters) {}
+
+    /** Everyone who registered as a sponsor for the event, in the order they registered (paid or not). */
+    @Transactional(readOnly = true)
+    List<Sponsor> sponsors(String event) {
+        return repository.withParticipation(event, SponsorSignupController.SPONSOR).stream()
+                .map(r -> new Sponsor(r.getFirstName() + " " + r.getLastName(), SponsorSignupController.chapters(r.getDetails())))
+                .filter(s -> !s.chapters().isEmpty())
+                .toList();
     }
 
     /** They switched to card on the thank-you page. */
