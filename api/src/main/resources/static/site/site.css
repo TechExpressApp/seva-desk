@@ -539,3 +539,4 @@ h3 { font-size: 1.2rem; }
 .sponsors li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--cream); }
 .sponsor-name { font-weight: 600; color: var(--ink); }
 .sponsor-chapters { color: var(--brand); font-weight: 600; white-space: nowrap; font-size: .9rem; }
+.prose .yajna-top-actions { margin: -6px 0 26px; }
