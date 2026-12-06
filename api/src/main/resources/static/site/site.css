@@ -531,12 +531,4 @@ h3 { font-size: 1.2rem; }
 
 /* a page's top image (e.g. an event flyer) */
 .page-image { display: block; width: 100%; max-width: 70ch; height: auto; margin: 0 0 28px; border-radius: 14px; box-shadow: 0 8px 26px rgba(0, 0, 0, .14); }
-
-/* sponsors listed at the bottom of a sponsorship page */
-.sponsor-list { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--line); }
-.sponsor-list > p { margin-top: -.3em; }
-.sponsors { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
-.sponsors li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--cream); }
-.sponsor-name { font-weight: 600; color: var(--ink); }
-.sponsor-chapters { color: var(--brand); font-weight: 600; white-space: nowrap; font-size: .9rem; }
 .prose .yajna-top-actions { margin: -6px 0 26px; }

@@ -132,11 +132,9 @@ class SponsorSignupTests extends PostgresTestBase {
                 .containsEntry("amount", "216.00").containsEntry("payment", "Zelle")
                 .containsEntry("paymentStatus", "Awaiting Zelle").containsEntry("zelleReference", "ZL123");
 
-        // listed at the bottom of the page straight away, with their chapters (attendees aren't listed)
+        // sponsors' names are not shown on the public page
         mvc.perform(get("/" + PAGE).with(host(SITE)))
-                .andExpect(content().string(containsString("Our Yajna sponsors")))
-                .andExpect(content().string(containsString("<span class=\"sponsor-name\">Radha " + r.getLastName() + "</span>")))
-                .andExpect(content().string(containsString("<span class=\"sponsor-chapters\">Chapters 3, 7</span>")));
+                .andExpect(content().string(not(containsString("Radha " + r.getLastName()))));
         verify(checkout, never()).start(any());
     }
 

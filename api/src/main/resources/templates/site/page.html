@@ -52,19 +52,6 @@
     <p class="lead-in" th:if="${page.sponsorSignup.intro}" th:text="${page.sponsorSignup.intro}">Intro</p>
     <form th:replace="~{site/sponsor-form :: form}"></form>
   </section>
-
-  <!-- Everyone who registered as a sponsor, with their chapters -->
-  <section class="sponsor-list" id="sponsors" th:if="${page.sponsorSignup != null and sponsors != null and !sponsors.isEmpty()}"
-           aria-labelledby="sponsors-title">
-    <h2 id="sponsors-title">Our Yajna sponsors</h2>
-    <p class="muted" th:text="${sponsors.size()} + (${sponsors.size()} == 1 ? ' family has' : ' families have') + ' sponsored so far. Thank you!'">Thank you!</p>
-    <ol class="sponsors">
-      <li th:each="s : ${sponsors}">
-        <span class="sponsor-name" th:text="${s.name}">Madhava Rao</span>
-        <span class="sponsor-chapters" th:text="${page.sponsorSignup.itemName} + (${s.chapters.size()} == 1 ? ' ' : 's ') + ${#strings.listJoin(s.chapters, ', ')}">Chapter 3</span>
-      </li>
-    </ol>
-  </section>
 </main>
 <footer th:replace="~{site/layout :: footer}"></footer>
 <th:block th:if="${page.sponsorSignup}"><script th:replace="~{site/sponsor-form :: script}"></script></th:block>

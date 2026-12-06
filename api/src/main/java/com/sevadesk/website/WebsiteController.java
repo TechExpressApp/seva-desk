@@ -41,12 +41,10 @@ class WebsiteController {
     private final RegistrationFormModel registrationForm;
     private final CampaignProgress campaignProgress;
     private final com.sevadesk.payments.GiftCheckout checkout;
-    private final SponsorSignupService sponsorSignups;
 
     WebsiteController(EventService events, ContactRepository contacts, ObjectMapper json,
                       RegistrationFormModel registrationForm, CampaignProgress campaignProgress,
-                      com.sevadesk.payments.GiftCheckout checkout, SponsorSignupService sponsorSignups) {
-        this.sponsorSignups = sponsorSignups;
+                      com.sevadesk.payments.GiftCheckout checkout) {
         this.events = events;
         this.contacts = contacts;
         this.json = json;
@@ -188,10 +186,7 @@ class WebsiteController {
         if (page.image() != null) model.addAttribute("shareImage", page.image());   // preview when the link is shared
         if (page.registerEvent() != null) registrationForm.prepare(model, page.registerEvent());
         if (page.courseSignup() != null) CourseSignupController.prepare(model);
-        if (page.sponsorSignup() != null) {
-            SponsorSignupController.prepare(model, checkout);
-            model.addAttribute("sponsors", sponsorSignups.sponsors(page.sponsorSignup().event()));
-        }
+        if (page.sponsorSignup() != null) SponsorSignupController.prepare(model, checkout);
         var donate = site(model).donate();
         if (page.donateCampaign() != null && donate != null) {          // an appeal with its giving form
             donate.campaigns().stream().filter(c -> c.key().equals(page.donateCampaign())).findFirst().ifPresent(c -> {
