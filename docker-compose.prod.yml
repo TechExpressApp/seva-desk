@@ -1,6 +1,7 @@
 # Production (and staging) on one VM:  TAG=v0.1.0 docker compose -f docker-compose.prod.yml --env-file .env up -d
 # Or build the images on the server itself (no registry needed):  docker compose -f docker-compose.prod.yml --env-file .env up -d --build
-# The backup service only runs when COMPOSE_PROFILES=backup is set in .env (after R2 is configured).
+# The backup service only runs when COMPOSE_PROFILES=backup is set in .env. It keeps encrypted backups on the
+# server and, once the R2 keys are set, also uploads them to R2.
 services:
   web:
     image: ghcr.io/${GITHUB_OWNER:-techexpressapp}/sevadesk-web:${TAG:-latest}
@@ -87,6 +88,8 @@ services:
     profiles: [backup]
     restart: unless-stopped
     env_file: .env
+    volumes:
+      - /opt/sevadesk-backups:/backups      # encrypted backups kept on the server (outside the code folder)
     depends_on:
       db:
         condition: service_healthy

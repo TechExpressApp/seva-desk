@@ -38,7 +38,7 @@ Flyway re-applies it. The page text there is placeholder copy written for this p
   (`RG/2026-27/00042`), void with reason (never delete), role checks.
 - **Expenses API** (`/api/expenses`); the screen comes in the Finance phase.
 - **Live dashboard**: today / month / expenses / net, by fund, and a live donation feed over Server-Sent Events.
-- **Ops**: Dockerfiles, production compose, Caddy with on-demand TLS, encrypted weekly + nightly backups to R2,
+- **Ops**: Dockerfiles, production compose, Caddy with on-demand TLS, encrypted database backups every Monday and Saturday at 12 AM (kept on the server, and in R2 once configured),
   restore script, GitHub Actions CI/CD (test → images → staging on `main` → production on `v*` tags).
 
 Events, priest services, guest house, life members and volunteers show a "planned" page with their build phase.
@@ -196,7 +196,9 @@ domain at the server; Caddy fetches the certificate on the first visit after che
    certificates automatically. With Cloudflare proxying, use SSL mode **Full (strict)**.
 3. `git clone` to `/opt/sevadesk`, `cp .env.example .env`, fill it in, `chmod 600 .env`.
 4. Backups: `age-keygen -o backup.agekey`; put the public key in `.env`, store `backup.agekey` **off the server**.
-   Create the R2 bucket with lifecycle rules (weekly/ 84 days, nightly/ 7 days).
+   Set `COMPOSE_PROFILES=backup`. Backups run every Monday and Saturday at 12:00 AM (`TZ` in `.env`), are kept in
+   `/opt/sevadesk-backups` on the server (newest 8), and also go to R2 once its keys are set; give the R2 bucket a
+   lifecycle rule for `scheduled/` (e.g. 84 days).
 5. Push a tag `v0.1.0`; CI builds images and deploys after approval. Or by hand:
    `TAG=v0.1.0 docker compose -f docker-compose.prod.yml --env-file .env up -d`.
 6. Monthly: restore the latest backup into staging with `restore.sh` and check the row counts.
