@@ -208,7 +208,7 @@ class SponsorSignupController {
     static void prepare(Model model, GiftCheckout checkout) {
         Map<String, String> v = new LinkedHashMap<>();
         for (String f : FIELDS) v.put(f, null);
-        v.put("participation", ATTEND);
+        v.put("participation", SPONSOR);                        // sponsoring is the first and default choice
         v.put("adults", "1");
         prepare(model, checkout.enabled(), checkout.testMode(), v, List.of(), null);
     }
