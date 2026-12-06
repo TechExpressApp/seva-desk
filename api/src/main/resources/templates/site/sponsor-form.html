@@ -12,12 +12,12 @@
     <fieldset class="seg participation">
       <legend>I would like to</legend>
       <label>
-        <input type="radio" name="participation" value="Attend" th:checked="${sv.participation == 'Attend'}">
-        <span>Attend</span>
-      </label>
-      <label>
         <input type="radio" name="participation" value="Sponsor" th:checked="${sv.participation == 'Sponsor'}">
         <span th:text="'Sponsor a ' + ${#strings.toLowerCase(s.itemName)}">Sponsor a chapter</span>
+      </label>
+      <label>
+        <input type="radio" name="participation" value="Attend" th:checked="${sv.participation == 'Attend'}">
+        <span>Attend</span>
       </label>
     </fieldset>
 
