@@ -13,11 +13,11 @@ import java.util.List;
  * byte-order mark, Windows line endings, and Excel's ";" separator in some regions. Files that are not valid UTF-8
  * (older Excel "CSV" saves) are read as Windows-1252, so names with accents still come through.
  */
-final class Csv {
+public final class Csv {
 
     private Csv() {}
 
-    static String decode(byte[] bytes) {
+    public static String decode(byte[] bytes) {
         int start = bytes.length >= 3 && (bytes[0] & 0xFF) == 0xEF && (bytes[1] & 0xFF) == 0xBB && (bytes[2] & 0xFF) == 0xBF ? 3 : 0;
         var buffer = ByteBuffer.wrap(bytes, start, bytes.length - start);
         try {
@@ -29,7 +29,7 @@ final class Csv {
     }
 
     /** All rows, each a list of cells. Completely empty lines are dropped. */
-    static List<List<String>> parse(String text) {
+    public static List<List<String>> parse(String text) {
         char sep = separator(text);
         List<List<String>> rows = new ArrayList<>();
         List<String> row = new ArrayList<>();
@@ -75,7 +75,7 @@ final class Csv {
         return semis > commas ? ';' : ',';
     }
 
-    static String line(List<String> cells) {
+    public static String line(List<String> cells) {
         List<String> out = new ArrayList<>();
         for (String c : cells) {
             String v = c == null ? "" : c;

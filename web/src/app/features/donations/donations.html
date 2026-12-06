@@ -3,10 +3,17 @@
     <h1>Donations</h1>
     <p>Every donation gets a gap-free receipt number. Mistakes are voided, never deleted.</p>
   </div>
-  @if (auth.hasAnyRole('ADMIN', 'TREASURER', 'FRONT_DESK')) {
-    <p-button label="New donation" icon="pi pi-plus" (onClick)="openNew()" />
-  }
+  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+    @if (auth.hasAnyRole('ADMIN', 'TREASURER')) {
+      <p-button label="Import CSV" icon="pi pi-file-import" [outlined]="true" (onClick)="importing.set(true)" />
+    }
+    @if (auth.hasAnyRole('ADMIN', 'TREASURER', 'FRONT_DESK')) {
+      <p-button label="New donation" icon="pi pi-plus" (onClick)="openNew()" />
+    }
+  </div>
 </div>
+
+<sd-donation-import [(visible)]="importing" (imported)="load()" />
 
 <div class="sd-card" style="padding: 0; overflow: hidden">
   <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="load($event)" [paginator]="true" [rows]="25"

@@ -1,0 +1,98 @@
+<p-dialog header="Import donations from a CSV file" [visible]="visible()" (visibleChange)="!$event && close()"
+          [modal]="true" [style]="{ width: 'min(780px, 96vw)' }">
+  <ol style="margin: 0 0 16px; padding-left: 1.2em; display: flex; flex-direction: column; gap: 10px">
+    <li>
+      <b>Download the template</b> and fill in one donation per row. <b>Date, Amount, Fund</b> and <b>Payment mode</b>
+      are required.
+      <div style="margin-top: 6px">
+        <p-button label="Download CSV template" icon="pi pi-download" [outlined]="true" size="small" (onClick)="downloadTemplate()" />
+      </div>
+    </li>
+    <li>
+      <b>Save it as CSV.</b> In Excel: File → Save As → “CSV UTF-8 (Comma delimited)”. In Google Sheets: File → Download →
+      Comma-separated values.
+    </li>
+    <li>
+      <b>Choose the file.</b> You'll see a preview first. Nothing is saved until you press Import.
+      <div style="margin-top: 6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+        <label class="p-button p-button-sm" style="cursor: pointer">
+          <i class="pi" [class.pi-upload]="!busy()" [class.pi-spin]="busy()" [class.pi-spinner]="busy()"></i>&nbsp;
+          {{ file() ? 'Choose another file' : 'Choose CSV file' }}
+          <input type="file" accept=".csv,text/csv" (change)="choose($event)" hidden />
+        </label>
+        @if (file()) { <span class="sd-muted">{{ file()!.name }}</span> }
+      </div>
+    </li>
+  </ol>
+
+  <details style="margin-bottom: 14px">
+    <summary class="sd-muted" style="cursor: pointer">How each column should be filled in</summary>
+    <ul class="sd-muted" style="font-size: 0.85rem; margin: 8px 0 0; padding-left: 1.2em">
+      <li><b>Date</b>: the day of the gift, 2026-12-06 or 12/06/2026. Not in the future.</li>
+      <li><b>Amount</b>: 51, 1001.50 or $1,001.50.</li>
+      <li><b>Fund</b>: the fund name, e.g. General or Sunday Feast. A name that doesn't exist yet becomes a new fund
+        (the preview lists them, so you can fix spelling first).</li>
+      <li><b>Payment mode</b>: Cash, Check, Zelle, Card, Bank transfer, Online or In kind.</li>
+      <li><b>Reference</b>: check number, Zelle confirmation, etc. (optional).</li>
+      <li><b>Donor first name, last name, email, phone</b>: linked to an existing contact with the same email, phone or name,
+        or added as a new contact. Leave them all empty for an anonymous gift.</li>
+      <li><b>Notes</b>: occasion, in honor of… (optional).</li>
+      <li>Each donation gets the next receipt number. A row that matches a donation already in SevaDesk (same day, donor,
+        amount, fund, payment mode and reference) is skipped, so uploading a file twice doesn't record it twice.</li>
+      <li>Up to 5,000 rows per file.</li>
+    </ul>
+  </details>
+
+  @if (error()) {
+    <p class="sd-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (preview(); as p) {
+    <div class="sd-card" style="background: var(--sd-soft); border: 0">
+      <b>Preview of {{ p.rows }} {{ p.rows === 1 ? 'row' : 'rows' }}. Nothing has been saved yet.</b>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 10px">
+        <div><div class="sd-muted" style="font-size: 0.75rem">DONATIONS TO RECORD</div><b style="font-size: 1.3rem">{{ p.recorded }}</b></div>
+        <div><div class="sd-muted" style="font-size: 0.75rem">TOTAL</div><b style="font-size: 1.3rem">{{ branding.money(p.total) }}</b></div>
+        <div><div class="sd-muted" style="font-size: 0.75rem">NEW DONOR CONTACTS</div><b style="font-size: 1.3rem">{{ p.newContacts }}</b></div>
+        <div><div class="sd-muted" style="font-size: 0.75rem">ALREADY RECORDED</div><b style="font-size: 1.3rem">{{ p.duplicates }}</b></div>
+        <div><div class="sd-muted" style="font-size: 0.75rem">ROWS WITH PROBLEMS</div>
+          <b style="font-size: 1.3rem" [style.color]="p.skipped ? '#b42318' : null">{{ p.skipped }}</b></div>
+      </div>
+      @if (p.newFunds.length) {
+        <p style="font-size: 0.88rem; margin: 10px 0 0">
+          <b>New funds will be created:</b> {{ p.newFunds.join(', ') }}.
+          <span class="sd-muted">If one is a spelling mistake, fix it in the file and choose it again.</span>
+        </p>
+      }
+      @if (p.ignoredColumns.length) {
+        <p class="sd-muted" style="font-size: 0.85rem; margin: 10px 0 0">
+          These columns aren't in the template and will be ignored: {{ p.ignoredColumns.join(', ') }}.
+        </p>
+      }
+    </div>
+
+    @if (p.problems.length) {
+      <p style="margin: 14px 0 6px"><b>Rows that will be skipped</b>&nbsp;<span class="sd-muted">(fix them in the file and choose it again, or import the rest now)</span></p>
+      <div style="max-height: 220px; overflow: auto; border: 1px solid var(--sd-line); border-radius: 8px">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem">
+          @for (pr of p.problems; track $index) {
+            <tr style="border-bottom: 1px solid var(--sd-line)">
+              <td style="padding: 6px 10px; white-space: nowrap; vertical-align: top" class="sd-muted">Row {{ pr.row }}</td>
+              <td style="padding: 6px 10px">{{ pr.message }}</td>
+            </tr>
+          }
+        </table>
+      </div>
+      @if (p.skipped > p.problems.length) {
+        <p class="sd-muted" style="font-size: 0.85rem">…and {{ p.skipped - p.problems.length }} more.</p>
+      }
+    }
+  }
+
+  <ng-template #footer>
+    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="close()" />
+    <p-button [label]="preview() ? 'Import ' + preview()!.recorded + (preview()!.recorded === 1 ? ' donation' : ' donations') : 'Import'"
+              icon="pi pi-check" (onClick)="importNow()" [loading]="busy()"
+              [disabled]="!preview() || preview()!.recorded === 0" />
+  </ng-template>
+</p-dialog>

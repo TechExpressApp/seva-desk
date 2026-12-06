@@ -33,6 +33,12 @@ public class DonationService {
 
     @Transactional
     public Donation record(NewDonation d) {
+        return record(d, true);
+    }
+
+    /** @param announce false for bulk imports: skips the live dashboard refresh for every single donation */
+    @Transactional
+    Donation record(NewDonation d, boolean announce) {
         var tenant = TenantContext.require();
         Fund fund = funds.findById(d.fundId()).orElseThrow(() -> new IllegalArgumentException("Unknown fund"));
         String donorName = d.contactId() == null ? "Anonymous"
@@ -42,8 +48,10 @@ public class DonationService {
         var donation = donations.save(new Donation(d.contactId(), fund.getId(), d.amount(), tenant.currency(),
                 d.paymentMode(), d.reference(), when, receiptNumbers.next(when), d.notes()));
 
-        events.publishEvent(new DonationRecorded(tenant.id(), donation.getId(), donation.getReceiptNo(), donation.getAmount(),
-                fund.getName(), donorName, d.paymentMode().name(), false));
+        if (announce) {
+            events.publishEvent(new DonationRecorded(tenant.id(), donation.getId(), donation.getReceiptNo(),
+                    donation.getAmount(), fund.getName(), donorName, d.paymentMode().name(), false));
+        }
         return donation;
     }
 

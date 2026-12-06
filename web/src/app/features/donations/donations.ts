@@ -14,10 +14,11 @@ import { Tag } from 'primeng/tag';
 import { AuthService } from '../../core/auth.service';
 import { BrandingService } from '../../core/branding.service';
 import { Contact, Donation, Fund, Page, PaymentMode } from '../../core/models';
+import { DonationImport } from './donation-import';
 
 @Component({
   selector: 'sd-donations',
-  imports: [ReactiveFormsModule, DatePipe, TableModule, Button, Dialog, InputNumber, InputText, Select, Tag],
+  imports: [ReactiveFormsModule, DatePipe, TableModule, Button, Dialog, InputNumber, InputText, Select, Tag, DonationImport],
   templateUrl: './donations.html',
 })
 export class Donations implements OnInit {
@@ -38,6 +39,7 @@ export class Donations implements OnInit {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly voiding = signal<Donation | null>(null);
+  protected readonly importing = signal(false);
 
   /** Payment modes for this temple's country, from the branding (UPI in India, Zelle and "Check" in the US). */
   protected readonly modes = computed<{ value: PaymentMode; label: string }[]>(() => {
