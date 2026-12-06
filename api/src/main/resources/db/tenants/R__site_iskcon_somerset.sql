@@ -415,7 +415,7 @@ update tenant set site = $json$
         "key": "new-temple",
         "title": "Build the New Temple",
         "text": "Sponsor a brick or square feet of the new temple, once or every month or year. Every offering brings us closer.",
-        "fund": "New Temple",
+        "fund": "Temple Construction",
         "frequencies": [
           "ONE_TIME",
           "MONTHLY",
@@ -448,7 +448,7 @@ update tenant set site = $json$
         "key": "1000-fortunate-souls",
         "title": "1000 Fortunate Souls",
         "text": "Be part of the new temple construction by pledging $200 a month for 25 months.",
-        "fund": "New Temple",
+        "fund": "Temple Construction",
         "amount": 200,
         "frequency": "MONTHLY",
         "installments": 25,
@@ -494,11 +494,16 @@ update tenant set primary_color = '#1F3C88', accent_color = '#D4A72C', soft_colo
 where slug = 'iskconsomerset';
 
 -- Funds that donations are recorded under: the names the website's giving options and the Gita Jayanti Yajna page
--- already use (card gifts land in these), so staff can also choose them for gifts entered in the admin.
--- Existing funds are left as they are. app.tenant_id is set so row-level security accepts the rows.
+-- already use (card gifts land in these), plus Temple Maintenance, so staff can choose them for gifts entered in the
+-- admin. Existing funds are left as they are. app.tenant_id is set so row-level security accepts the rows.
 select set_config('app.tenant_id', (select id::text from tenant where slug = 'iskconsomerset'), true);
+-- "New Temple" was renamed "Temple Construction" (2026-12-06); its donations keep their fund.
+update fund set name = 'Temple Construction', updated_at = now()
+where name = 'New Temple' and tenant_id = (select id from tenant where slug = 'iskconsomerset')
+  and not exists (select 1 from fund f2 where f2.tenant_id = fund.tenant_id and f2.name = 'Temple Construction');
 insert into fund (tenant_id, name, tax_deductible)
 select t.id, f.name, true
-from tenant t cross join (values ('General'), ('Sunday Feast'), ('New Temple'), ('Nitya Sevak'), ('Gita Jayanti')) as f(name)
+from tenant t cross join (values ('General'), ('Sunday Feast'), ('Temple Construction'), ('Temple Maintenance'),
+                                 ('Nitya Sevak'), ('Gita Jayanti')) as f(name)
 where t.slug = 'iskconsomerset'
 on conflict (tenant_id, name) do nothing;

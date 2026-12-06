@@ -95,7 +95,7 @@ class NityaSevakCheckoutTests extends PostgresTestBase {
         var gift = captured();
         assertThat(gift.amount()).isEqualByComparingTo("3330");
         assertThat(gift.frequency()).isEqualTo(Frequency.YEARLY);
-        assertThat(gift.fundName()).isEqualTo("New Temple");
+        assertThat(gift.fundName()).isEqualTo("Temple Construction");
         assertThat(gift.label()).isEqualTo("Build the New Temple – Ten Square Feet");
 
         // mistakes go back to the New Temple page, at the appeal
