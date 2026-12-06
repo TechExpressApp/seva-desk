@@ -492,3 +492,13 @@ update tenant set primary_color = '#1F3C88', accent_color = '#D4A72C', soft_colo
        logo_url = '/site/iskcon-somerset-mark.png',
        notification_email = 'iskcon.somerset@gmail.com'  -- event registrations are emailed here
 where slug = 'iskconsomerset';
+
+-- Funds that donations are recorded under: the names the website's giving options and the Gita Jayanti Yajna page
+-- already use (card gifts land in these), so staff can also choose them for gifts entered in the admin.
+-- Existing funds are left as they are. app.tenant_id is set so row-level security accepts the rows.
+select set_config('app.tenant_id', (select id::text from tenant where slug = 'iskconsomerset'), true);
+insert into fund (tenant_id, name, tax_deductible)
+select t.id, f.name, true
+from tenant t cross join (values ('General'), ('Sunday Feast'), ('New Temple'), ('Nitya Sevak'), ('Gita Jayanti')) as f(name)
+where t.slug = 'iskconsomerset'
+on conflict (tenant_id, name) do nothing;

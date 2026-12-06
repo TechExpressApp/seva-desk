@@ -117,6 +117,19 @@ export class Donations implements OnInit {
   async save(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      // Say what is missing; the button used to do nothing at all, which looked like it was broken.
+      const c = this.form.controls;
+      if (c.fundId.invalid) {
+        this.error.set(this.funds().length ? 'Choose a fund.' : 'There are no funds yet. Ask an admin to add one, then try again.');
+      } else if (c.amount.invalid) {
+        this.error.set('Enter an amount of at least 1.');
+      } else if (c.paymentMode.invalid) {
+        this.error.set('Choose a payment mode.');
+      } else if (c.donorEmail.invalid) {
+        this.error.set('Enter a valid email address, or leave it empty.');
+      } else {
+        this.error.set('Please check the highlighted fields.');
+      }
       return;
     }
     this.saving.set(true);

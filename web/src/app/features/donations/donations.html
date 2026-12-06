@@ -78,7 +78,8 @@
     </label>
     <label>
       Fund
-      <p-select formControlName="fundId" [options]="funds()" optionLabel="name" optionValue="id" appendTo="body" fluid />
+      <p-select formControlName="fundId" [options]="funds()" optionLabel="name" optionValue="id" appendTo="body"
+                placeholder="Choose a fund" emptyMessage="No funds yet" fluid />
     </label>
     <label>
       Payment mode
