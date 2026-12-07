@@ -3,10 +3,8 @@
 <head th:replace="~{site/layout :: head(${page.title}, ${page.description} ?: ${page.title} + ' – ' + ${temple.name})}"></head>
 <body>
 <header th:replace="~{site/layout :: header}"></header>
-<main class="wrap section narrow" th:classappend="${pageKey != null} ? 'page-' + ${#strings.replace(pageKey, '/', '-')}">
-  <img class="page-image" th:if="${page.image}" th:src="${page.image}" th:alt="${page.imageAlt} ?: ''"
-       width="1199" height="1312" fetchpriority="high">
-  <h1 th:text="${page.heading} ?: ${page.title}" th:classappend="${page.hideHeading} ? 'sr-only'">Page</h1>
+<main class="wrap section narrow">
+  <h1 th:text="${page.heading} ?: ${page.title}">Page</h1>
   <!-- Body is HTML from the temple's website settings (tenant.site.pages) -->
   <div class="prose" th:utext="${page.body}"></div>
 
@@ -44,17 +42,8 @@
     <p class="lead-in" th:if="${page.courseSignup.intro}" th:text="${page.courseSignup.intro}">Intro</p>
     <form th:replace="~{site/course-form :: form}"></form>
   </section>
-
-  <!-- Optional registration with sponsorship (e.g. Gita Jayanti Yajna): pay by card or Zelle -->
-  <section class="page-register" id="signup" th:if="${page.sponsorSignup}" aria-labelledby="sponsor-title">
-    <p class="eyebrow register-eyebrow">Register</p>
-    <h2 id="sponsor-title" th:text="${page.sponsorSignup.heading} ?: 'Register for ' + ${page.sponsorSignup.event}">Register</h2>
-    <p class="lead-in" th:if="${page.sponsorSignup.intro}" th:text="${page.sponsorSignup.intro}">Intro</p>
-    <form th:replace="~{site/sponsor-form :: form}"></form>
-  </section>
 </main>
 <footer th:replace="~{site/layout :: footer}"></footer>
-<th:block th:if="${page.sponsorSignup}"><script th:replace="~{site/sponsor-form :: script}"></script></th:block>
 <script th:if="${campaign != null and onlineEnabled}">
   // Typing in "Any amount you like" chooses that option.
   document.querySelectorAll('[data-picks-other]').forEach(function (input) {

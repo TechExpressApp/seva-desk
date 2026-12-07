@@ -71,38 +71,10 @@ public record SiteSettings(
      * donateCampaign: show this appeal from donate.campaigns (by key) with its giving form, e.g. "new-temple".
      * courseSignup: show a course sign-up form that saves a contact and then sends the person to the WhatsApp group
      * for the language they chose (optional).
-     * sponsorSignup: an event registration form where people can also sponsor items (e.g. Bhagavad-gita chapters),
-     * paying by card or Zelle (optional).
-     * unlisted: open to anyone with the link, but kept out of search engines and the sitemap.
-     * image: a picture shown above the title (e.g. the event flyer), also used when the link is shared; imageAlt
-     * describes it for people who can't see it. hideHeading: don't show the title on the page (e.g. when the image
-     * already shows it); it stays for screen readers.
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Page(String title, String description, String heading, String body, String registerEvent,
-                       String donateCampaign, CourseSignup courseSignup, SponsorSignup sponsorSignup,
-                       boolean unlisted, String image, String imageAlt, boolean hideHeading) {}
-
-    /**
-     * Register to attend an event, or also sponsor one or more items at a fixed price each (e.g. a chapter of the
-     * Bhagavad-gita for $108). Sponsors pay by card (Stripe) or Zelle. event: recorded as the registration's event;
-     * fund: where card payments are recorded as donations; zelle: the Zelle email or phone to send money to.
-     */
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record SponsorSignup(String event, String heading, String intro, String itemName, java.math.BigDecimal price,
-                                String fund, String zelle, String when, List<SponsorItem> items) {
-        public SponsorSignup {
-            items = items == null ? List.of() : List.copyOf(items);
-            itemName = itemName == null || itemName.isBlank() ? "Item" : itemName;
-        }
-
-        public java.util.Optional<SponsorItem> item(int number) {
-            return items.stream().filter(i -> i.number() == number).findFirst();
-        }
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record SponsorItem(int number, String name) {}
+                       String donateCampaign, CourseSignup courseSignup) {}
 
     /** A course sign-up form: the course name (recorded as the registration's event) and one WhatsApp group per language. */
     @JsonIgnoreProperties(ignoreUnknown = true)

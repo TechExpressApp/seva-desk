@@ -27,14 +27,8 @@ public class EventRegistrationService {
 
     private static final Logger log = LoggerFactory.getLogger(EventRegistrationService.class);
 
-    /** city, state and age may be null for forms that don't ask for them; details holds any extra answers. */
     public record NewRegistration(String eventName, String firstName, String lastName, String email,
-                                  String whatsapp, String city, String state, Integer age, Map<String, Object> details) {
-        public NewRegistration(String eventName, String firstName, String lastName, String email, String whatsapp,
-                               String city, String state, int age) {
-            this(eventName, firstName, lastName, email, whatsapp, city, state, (Integer) age, null);
-        }
-    }
+                                  String whatsapp, String city, String state, int age) {}
 
     public record Registered(EventRegistration registration, ContactMatcher.MatchedBy contactMatchedBy) {}
 
@@ -67,18 +61,16 @@ public class EventRegistrationService {
                 new DonorDetails(r.firstName(), r.lastName(), r.email(), r.whatsapp()),
                 "Event registration: " + eventName, true).orElseThrow();   // shared family numbers stay separate
         Contact c = match.contact();
-        String city = strip(r.city()), state = strip(r.state());
-        if (city != null && (c.getCity() == null || c.getCity().isBlank())) c.setCity(city);
+        if (c.getCity() == null || c.getCity().isBlank()) c.setCity(r.city().strip());
         Map<String, Object> fields = new HashMap<>(c.getCustomFields());
-        if (state != null) fields.putIfAbsent("state", state);
-        if (r.age() != null) fields.put("age", r.age());          // latest age given
+        fields.putIfAbsent("state", r.state().strip());
+        fields.put("age", r.age());                               // latest age given
         c.setCustomFields(fields);
 
-        var registration = new EventRegistration(event.map(Event::getId).orElse(null),
+        var saved = registrations.save(new EventRegistration(event.map(Event::getId).orElse(null),
                 event.map(Event::getTitle).orElse(eventName), c.getId(), r.firstName().strip(), r.lastName().strip(),
-                r.email().strip().toLowerCase(Locale.ROOT), r.whatsapp().strip(), city, state, r.age());
-        registration.setDetails(r.details());
-        var saved = registrations.save(registration);
+                r.email().strip().toLowerCase(Locale.ROOT), r.whatsapp().strip(), r.city().strip(), r.state().strip(),
+                r.age()));
         log.info("Registration {} for '{}' (contact {}, {})", saved.getId(), saved.getEventName(), c.getId(),
                 match.matchedBy());
         return new Registered(saved, match.matchedBy());
@@ -113,38 +105,15 @@ public class EventRegistrationService {
                 WhatsApp:  %s
                 City:      %s
                 State:     %s
-                Age:       %s
-                %s
+                Age:       %d
+
                 Registered: %s
                 %s
 
                 -- SevaDesk, %s
                 """.formatted(r.getEventName(), r.getFirstName(), r.getLastName(), r.getEmail(), r.getWhatsapp(),
-                orDash(r.getCity()), orDash(r.getState()), r.getAge() == null ? "–" : r.getAge(), details(r.getDetails()),
-                when, contactNote, tenant.getName());
+                r.getCity(), r.getState(), r.getAge(), when, contactNote, tenant.getName());
         return mailer.send(to, "New registration: " + r.getEventName() + " – " + r.getFirstName() + " " + r.getLastName(), text);
-    }
-
-    private static String strip(String s) {
-        return s == null || s.isBlank() ? null : s.strip();
-    }
-
-    private static String orDash(String s) {
-        return s == null ? "–" : s;
-    }
-
-    /** Extra answers, one per line ("Adults: 2"), for the email. */
-    private static String details(Map<String, Object> details) {
-        if (details == null || details.isEmpty()) return "";
-        StringBuilder sb = new StringBuilder();
-        details.forEach((k, v) -> {
-            if (v == null || v.toString().isBlank()) return;
-            String label = Character.toUpperCase(k.charAt(0)) + k.substring(1).replaceAll("([A-Z])", " $1").toLowerCase(Locale.ROOT);
-            String value = v instanceof java.util.Collection<?> list
-                    ? String.join(", ", list.stream().map(String::valueOf).toList()) : v.toString();
-            sb.append(String.format("%-10s %s%n", label + ":", value));
-        });
-        return sb.toString();
     }
 
     private static ZoneId zone(String id) {

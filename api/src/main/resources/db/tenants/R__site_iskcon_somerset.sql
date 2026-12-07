@@ -68,10 +68,6 @@ update tenant set site = $json$
         {
           "label": "Gita 18 Day Course",
           "href": "/bhagavad-gita-course"
-        },
-        {
-          "label": "Gita Jayanti Yajna",
-          "href": "/gita-jayanti-yajna"
         }
       ]
     },
@@ -145,100 +141,6 @@ update tenant set site = $json$
       "description": "His Divine Grace A.C. Bhaktivedanta Swami Prabhupada, Founder-Acharya of ISKCON.",
       "heading": "Srila Prabhupada",
       "body": "<p>His Divine Grace A.C. Bhaktivedanta Swami Prabhupada (1896–1977) is the Founder-Acharya of the International Society for Krishna Consciousness (ISKCON).</p><h2>A life of service</h2><p>Born Abhay Charan De in Calcutta, he met his spiritual master, Srila Bhaktisiddhanta Sarasvati Thakura, in 1922 and was asked to bring the teachings of Lord Chaitanya to the English-speaking world. He took up that instruction for the rest of his life: writing, publishing and, in 1959, accepting the renounced order of sannyasa.</p><h2>Bringing bhakti to the West</h2><p>In 1965, at the age of 69, he travelled by cargo ship to New York with little more than a trunk of his books. A year later he founded ISKCON in a small storefront on the Lower East Side, and chanting the Hare Krishna maha-mantra soon spread to cities around the world.</p><h2>His books</h2><p>He translated and explained the great texts of the bhakti tradition, including <b>Bhagavad-gītā As It Is</b>, <b>Śrīmad-Bhāgavatam</b> and <b>Śrī Caitanya-caritāmṛta</b>. His books remain at the heart of every class and study group at our temple.</p><p><a href=\"/bg-inperson\">Join a Bhagavad Gita class</a> or <a href=\"/contact-us\">contact us</a> to learn more.</p>"
-    },
-    "gita-jayanti-yajna": {
-      "unlisted": true,
-      "hideHeading": true,
-      "image": "/site/gita-jayanti-yajna-flyer-2.jpg",
-      "imageAlt": "Flyer: ISKCON Somerset cordially invites you to the Gita Jayanti Maha Yajna on auspicious Mokshada Ekadasi, Sunday December 20th, 5 pm onwards, at 4 Railroad Ave, Somerset, NJ 08873. Sponsor $108 and perform yajna along with your family members for a chapter; in return you will get 5 Bhagavad-gitas as a gift.",
-      "title": "Gita Jayanti Maha Yajna 2026",
-      "description": "Gita Jayanti Maha Yajna at ISKCON Somerset on Sunday, December 20, 2026 from 5:00 PM: recitation of all 700 shlokas of the Bhagavad-gita and a Vedic fire Yajna. Register to attend or sponsor a chapter for $108.",
-      "heading": "Gita Jayanti Maha Yajna 2026",
-      "body": "<p class=\"yajna-actions light yajna-top-actions\"><a class=\"btn\" href=\"#signup\" data-participation=\"Sponsor\">Sponsor a Chapter – $108</a> <a class=\"btn ghost\" href=\"#signup\" data-participation=\"Attend\">Register to Attend</a></p><div class=\"yajna-stats\"><div><b>18</b><span>Sacred Chapters</span></div><div><b>700</b><span>Divine Shlokas</span></div><div><b>$108</b><span>Chapter Sponsorship</span></div></div><p class=\"intro\">Receive the divine blessings of Lord Sri Krishna through the sacred recitation of the Bhagavad-gita and the performance of a traditional Vedic fire Yajna.</p><p>ISKCON Somerset cordially invites you and your family to celebrate the auspicious occasion of Gita Jayanti and immerse yourselves in an evening of devotion, spiritual wisdom, and divine remembrance.</p><span class=\"yajna-ornament\" aria-hidden=\"true\">◆ ❁ ◆</span><h2>Celebrating the Advent of the Bhagavad-gita</h2><p>More than 5,000 years ago, according to Vaishnava tradition, Lord Sri Krishna revealed the eternal wisdom of the Bhagavad-gita to Arjuna on the battlefield of Kurukshetra.</p><p>His divine instructions continue to guide humanity toward inner peace, spiritual realization, freedom from material anxieties, and loving devotional service.</p><p>Gita Jayanti is a wonderful opportunity to express our gratitude to Lord Sri Krishna for this priceless gift of transcendental knowledge.</p><p>On this sacred occasion, let us come together to recite all 700 shlokas of the Bhagavad-gita while performing a traditional Vedic fire sacrifice for the spiritual welfare of our families and society.</p><h2>Experience the Sacred Celebration</h2><ul class=\"yajna-list\"><li><b>Bhagavad-gita Recitation:</b> Immerse yourself in the transcendental vibrations of all 700 shlokas from the 18 chapters of the Bhagavad-gita.</li><li><b>Vedic Maha Yajna:</b> Witness and participate in a traditional sacred fire sacrifice accompanied by Bhagavad-gita recitation.</li><li><b>Family Participation:</b> Engage your entire family in a meaningful devotional experience.</li><li><b>Devotional Association:</b> Spend a spiritually uplifting evening in the association of devotees.</li><li><b>Scripture Distribution:</b> Help spread the eternal wisdom of Lord Sri Krishna to others.</li></ul>",
-      "sponsorSignup": {
-        "event": "Gita Jayanti Maha Yajna 2026",
-        "heading": "Register for the Gita Jayanti Maha Yajna",
-        "intro": "Register to attend, or sponsor one or more chapters for $108 each and pay by credit card or Zelle. Everyone is welcome; there is no charge to attend.",
-        "itemName": "Chapter",
-        "price": 108,
-        "fund": "Gita Jayanti",
-        "zelle": "donate@iskconsomerset.org",
-        "when": "Sunday, December 20, 2026 at 5:00 PM, 4 Railroad Ave, Somerset, NJ",
-        "items": [
-          {
-            "number": 1,
-            "name": "Observing the Armies on the Battlefield of Kurukshetra"
-          },
-          {
-            "number": 2,
-            "name": "Contents of the Gita Summarized"
-          },
-          {
-            "number": 3,
-            "name": "Karma-yoga"
-          },
-          {
-            "number": 4,
-            "name": "Transcendental Knowledge"
-          },
-          {
-            "number": 5,
-            "name": "Karma-yoga – Action in Krishna Consciousness"
-          },
-          {
-            "number": 6,
-            "name": "Dhyana-yoga"
-          },
-          {
-            "number": 7,
-            "name": "Knowledge of the Absolute"
-          },
-          {
-            "number": 8,
-            "name": "Attaining the Supreme"
-          },
-          {
-            "number": 9,
-            "name": "The Most Confidential Knowledge"
-          },
-          {
-            "number": 10,
-            "name": "The Opulence of the Absolute"
-          },
-          {
-            "number": 11,
-            "name": "The Universal Form"
-          },
-          {
-            "number": 12,
-            "name": "Devotional Service"
-          },
-          {
-            "number": 13,
-            "name": "Nature, the Enjoyer and Consciousness"
-          },
-          {
-            "number": 14,
-            "name": "The Three Modes of Material Nature"
-          },
-          {
-            "number": 15,
-            "name": "The Yoga of the Supreme Person"
-          },
-          {
-            "number": 16,
-            "name": "The Divine and Demoniac Natures"
-          },
-          {
-            "number": 17,
-            "name": "The Divisions of Faith"
-          },
-          {
-            "number": 18,
-            "name": "Conclusion – The Perfection of Renunciation"
-          }
-        ]
-      }
     },
     "bhagavad-gita-course": {
       "title": "Bhagavad-gita 18-Day Certificate Course",
@@ -493,9 +395,8 @@ update tenant set primary_color = '#1F3C88', accent_color = '#D4A72C', soft_colo
        notification_email = 'iskcon.somerset@gmail.com'  -- event registrations are emailed here
 where slug = 'iskconsomerset';
 
--- Funds that donations are recorded under: the names the website's giving options and the Gita Jayanti Yajna page
--- already use (card gifts land in these), plus Temple Maintenance, so staff can choose them for gifts entered in the
--- admin. Existing funds are left as they are. app.tenant_id is set so row-level security accepts the rows.
+-- Funds that donations are recorded under: the names the website's giving options already use (card gifts land in
+-- these), plus Temple Maintenance, so staff can choose them for gifts entered in the admin. Existing funds are left as they are. app.tenant_id is set so row-level security accepts the rows.
 select set_config('app.tenant_id', (select id::text from tenant where slug = 'iskconsomerset'), true);
 -- "New Temple" was renamed "Temple Construction" (2026-12-06); its donations keep their fund.
 update fund set name = 'Temple Construction', updated_at = now()
@@ -504,6 +405,6 @@ where name = 'New Temple' and tenant_id = (select id from tenant where slug = 'i
 insert into fund (tenant_id, name, tax_deductible)
 select t.id, f.name, true
 from tenant t cross join (values ('General'), ('Sunday Feast'), ('Temple Construction'), ('Temple Maintenance'),
-                                 ('Nitya Sevak'), ('Gita Jayanti')) as f(name)
+                                 ('Nitya Sevak')) as f(name)
 where t.slug = 'iskconsomerset'
 on conflict (tenant_id, name) do nothing;

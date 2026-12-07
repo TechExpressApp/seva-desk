@@ -65,8 +65,8 @@ class DonationImportTests extends PostgresTestBase {
                 "11/30/2026,51,general,cash,BOX-" + tag + ",,,,,,A",                      // anonymous; fund name in any case
                 "11/30/2026,51,general,cash,BOX-" + tag + ",,,,,,A",                      // a second, identical gift
                 "2026-12-01,108,\"" + newFund + "\",Zelle,ZL-" + tag + ",Madhava,Imp" + tag + "," + email + ",,,A",
-                "2026-12-01,11,Gita Jayanti,Online,pi_" + tag + ",,,,,,A",
-                "2026-12-01,11,Gita Jayanti,Online,pi_" + tag + ",,,,,,A",        // one Stripe payment is one gift
+                "2026-12-01,11,Temple Maintenance,Online,pi_" + tag + ",,,,,,A",
+                "2026-12-01,11,Temple Maintenance,Online,pi_" + tag + ",,,,,,A",        // one Stripe payment is one gift
                 "2026-12-02,abc,General,Cash,,,,,,,A",
                 "2026-12-02,10,General,Bitcoin,,,,,,,A",
                 "2099-01-01,10,General,Cash,,,,,,,A") + "\r\n";

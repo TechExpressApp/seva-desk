@@ -182,11 +182,8 @@ class WebsiteController {
         if (page == null) return notFound(response);
         model.addAttribute("page", page);
         model.addAttribute("pageKey", key);
-        if (page.unlisted()) noIndex(model, response);
-        if (page.image() != null) model.addAttribute("shareImage", page.image());   // preview when the link is shared
         if (page.registerEvent() != null) registrationForm.prepare(model, page.registerEvent());
         if (page.courseSignup() != null) CourseSignupController.prepare(model);
-        if (page.sponsorSignup() != null) SponsorSignupController.prepare(model, checkout);
         var donate = site(model).donate();
         if (page.donateCampaign() != null && donate != null) {          // an appeal with its giving form
             donate.campaigns().stream().filter(c -> c.key().equals(page.donateCampaign())).findFirst().ifPresent(c -> {
@@ -199,12 +196,6 @@ class WebsiteController {
             });
         }
         return "site/page";
-    }
-
-    /** Open to anyone with the link, but not shown in search results. */
-    static void noIndex(Model model, HttpServletResponse response) {
-        model.addAttribute("noindex", true);
-        response.setHeader("X-Robots-Tag", "noindex, nofollow");
     }
 
     private static String notFound(HttpServletResponse response) {

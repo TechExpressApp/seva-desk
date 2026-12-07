@@ -22,7 +22,7 @@ class FundSetupTests extends PostgresTestBase {
         var names = new AtomicReference<List<String>>();
         TenantContext.runAs(tenants.findBySlugAndActiveTrue("iskconsomerset").orElseThrow().toRef(),
                 () -> names.set(funds.findAll().stream().filter(f -> f.isActive()).map(f -> f.getName()).toList()));
-        assertThat(names.get()).contains("General", "Sunday Feast", "Temple Construction", "Temple Maintenance", "Nitya Sevak", "Gita Jayanti")
-                .doesNotContain("New Temple");
+        assertThat(names.get()).contains("General", "Sunday Feast", "Temple Construction", "Temple Maintenance", "Nitya Sevak")
+                .doesNotContain("New Temple", "Gita Jayanti");
     }
 }

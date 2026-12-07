@@ -4,11 +4,7 @@ import com.sevadesk.platform.TenantScopedEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.UUID;
 
 /** One person's registration for an event. The person is also kept as a contact (contactId). */
@@ -25,15 +21,12 @@ public class EventRegistration extends TenantScopedEntity {
     private String whatsapp;
     private String city;
     private String state;
-    private Integer age;
-    /** Extra answers from forms that ask for more (e.g. adults, children, sponsored chapters, payment). */
-    @JdbcTypeCode(SqlTypes.JSON)
-    private Map<String, Object> details = new HashMap<>();
+    private int age;
 
     protected EventRegistration() {}
 
     public EventRegistration(UUID eventId, String eventName, UUID contactId, String firstName, String lastName,
-                             String email, String whatsapp, String city, String state, Integer age) {
+                             String email, String whatsapp, String city, String state, int age) {
         this.eventId = eventId;
         this.eventName = eventName;
         this.contactId = contactId;
@@ -55,7 +48,5 @@ public class EventRegistration extends TenantScopedEntity {
     public String getWhatsapp() { return whatsapp; }
     public String getCity() { return city; }
     public String getState() { return state; }
-    public Integer getAge() { return age; }
-    public Map<String, Object> getDetails() { return details; }
-    public void setDetails(Map<String, Object> v) { details = v == null ? new HashMap<>() : new java.util.LinkedHashMap<>(v); }
+    public int getAge() { return age; }
 }
