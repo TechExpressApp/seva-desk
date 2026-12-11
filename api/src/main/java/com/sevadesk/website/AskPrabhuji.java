@@ -136,6 +136,10 @@ public class AskPrabhuji {
             for (int attempt = 0; ; attempt++) {
                 BetaMessage reply = client.beta().messages().create(params.build());
                 cost += costMicros(model, reply.usage());
+                log.info("Ask Prabhuji: stop {}, {} searches, {} input + {} output tokens",
+                        reply.stopReason().map(Object::toString).orElse("?"),
+                        reply.usage().serverToolUse().map(u -> u.webSearchRequests()).orElse(0L),
+                        reply.usage().inputTokens(), reply.usage().outputTokens());
                 if (reply.stopReason().map(BetaStopReason.REFUSAL::equals).orElse(false)) {
                     log.info("Ask Prabhuji: the model declined a question");
                     return new Reply(DECLINED, List.of(), cost);
@@ -174,6 +178,15 @@ public class AskPrabhuji {
 
     private static void collect(BetaMessage reply, StringBuilder text, Map<String, Source> sources) {
         for (BetaContentBlock block : reply.content()) {
+            // a failed vedabase.io search comes back as a result block with an error code, not as an exception
+            block.webSearchToolResult().ifPresent(r -> {
+                if (r.content().isError()) {
+                    log.warn("Ask Prabhuji: vedabase.io search failed: {}", r.content().error().map(e -> e.errorCode().toString()).orElse("?"));
+                } else {
+                    log.info("Ask Prabhuji: vedabase.io search returned {} results",
+                            r.content().resultBlocks().map(List::size).orElse(0));
+                }
+            });
             block.text().ifPresent(t -> {
                 text.append(t.text());
                 t.citations().ifPresent(cs -> cs.forEach(c -> c.webSearchResultLocation().ifPresent(w ->
