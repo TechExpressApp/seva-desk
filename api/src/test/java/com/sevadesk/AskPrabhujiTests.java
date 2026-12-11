@@ -50,7 +50,8 @@ class AskPrabhujiTests extends PostgresTestBase {
     void forgetVisitors() {
         var sql = templeSql("iskconsomerset");
         sql.update("delete from chat_visitor");
-        sql.update("delete from contact where email like '%@chat.test' or phone like '%7325550%'");
+        // only contacts these tests made: other test classes have contacts with similar phone numbers
+        sql.update("delete from contact where custom_fields ->> 'source' = 'Ask Prabhuji' or email like '%@chat.test'");
     }
 
     @Test
