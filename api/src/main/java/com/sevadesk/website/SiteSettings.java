@@ -30,7 +30,21 @@ public record SiteSettings(
         List<Link> social,
         String calendarUrl,
         Map<String, Page> pages,
-        Donate donate) {
+        Donate donate,
+        Chat chat) {
+
+    /**
+     * The "Ask Prabhuji" question box on every page (optional; leave it out to switch the box off for this temple).
+     * name: the box's title; greeting: its first message; suggestions: example questions shown as buttons.
+     * The box also needs ANTHROPIC_API_KEY on the server.
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Chat(String name, String greeting, List<String> suggestions) {
+        public Chat {
+            name = name == null || name.isBlank() ? "Ask Prabhuji" : name;
+            suggestions = suggestions == null ? List.of() : List.copyOf(suggestions);
+        }
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record MenuItem(String label, String href, List<MenuItem> children) {

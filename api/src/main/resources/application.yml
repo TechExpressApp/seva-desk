@@ -61,6 +61,21 @@ sevadesk:
     tenant-slug: ${BOOTSTRAP_TENANT_SLUG:}
     admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
     admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+  chat:
+    # "Ask Prabhuji", the website's question box (Claude). Off while the key is empty; a temple also needs "chat" in
+    # its website settings.
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${CHAT_MODEL:claude-haiku-5-5}
+    effort: ${CHAT_EFFORT:low}
+    # vedabase.io searches per answer
+    max-searches: 2
+    # questions a day per person (by email or WhatsApp number)
+    per-visitor-per-day: ${CHAT_PER_VISITOR_PER_DAY:25}
+    # most a temple spends on answers in a day, in US dollars; questions stop once less than the reserve is left
+    daily-budget-usd: ${CHAT_DAILY_BUDGET_USD:1.00}
+    budget-reserve-usd: ${CHAT_BUDGET_RESERVE_USD:0.10}
+    # guard against made-up names: questions an hour from one internet address
+    per-address-per-hour: ${CHAT_PER_ADDRESS_PER_HOUR:30}
   jwt:
     secret: ${JWT_SECRET}
     ttl: 8h

@@ -60,6 +60,13 @@ services:
       # The temple's own Stripe account (Developers -> API keys / Webhooks in the Stripe dashboard)
       SEVADESK_STRIPE_ACCOUNTS_ISKCONSOMERSET_SECRETKEY: ${STRIPE_SECRET_KEY:-}
       SEVADESK_STRIPE_ACCOUNTS_ISKCONSOMERSET_WEBHOOKSECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # "Ask Prabhuji" on the website: off while the key is empty
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CHAT_MODEL: ${CHAT_MODEL:-claude-haiku-5-5}
+      CHAT_EFFORT: ${CHAT_EFFORT:-low}
+      CHAT_PER_VISITOR_PER_DAY: ${CHAT_PER_VISITOR_PER_DAY:-25}
+      CHAT_DAILY_BUDGET_USD: ${CHAT_DAILY_BUDGET_USD:-1.00}
+      CHAT_PER_ADDRESS_PER_HOUR: ${CHAT_PER_ADDRESS_PER_HOUR:-30}
     depends_on:
       db:
         condition: service_healthy

@@ -22,6 +22,7 @@
     <spring-modulith.version>1.4.13</spring-modulith.version>
     <springdoc.version>2.8.16</springdoc.version>
     <stripe.version>33.4.2</stripe.version>
+    <anthropic.version>3.21.0</anthropic.version>
   </properties>
 
   <dependencyManagement>
@@ -52,6 +53,8 @@
 
     <dependency><groupId>org.springframework.modulith</groupId><artifactId>spring-modulith-starter-core</artifactId></dependency>
     <dependency><groupId>com.stripe</groupId><artifactId>stripe-java</artifactId><version>${stripe.version}</version></dependency>
+    <!-- "Ask Prabhuji", the website's question-and-answer assistant -->
+    <dependency><groupId>com.anthropic</groupId><artifactId>anthropic-java</artifactId><version>${anthropic.version}</version></dependency>
     <dependency><groupId>org.springdoc</groupId><artifactId>springdoc-openapi-starter-webmvc-ui</artifactId><version>${springdoc.version}</version></dependency>
 
     <!-- tests -->

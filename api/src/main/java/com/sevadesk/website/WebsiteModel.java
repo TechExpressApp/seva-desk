@@ -25,10 +25,12 @@ class WebsiteModel {
 
     private final TenantRepository tenants;
     private final ObjectMapper json;
+    private final AskPrabhuji prabhuji;
 
-    WebsiteModel(TenantRepository tenants, ObjectMapper json) {
+    WebsiteModel(TenantRepository tenants, ObjectMapper json, AskPrabhuji prabhuji) {
         this.tenants = tenants;
         this.json = json;
+        this.prabhuji = prabhuji;
     }
 
     @ModelAttribute("temple")
@@ -39,6 +41,12 @@ class WebsiteModel {
     @ModelAttribute("site")
     SiteSettings site(@ModelAttribute("temple") Tenant temple) {
         return json.convertValue(temple.getSite() == null ? Map.of() : temple.getSite(), SiteSettings.class);
+    }
+
+    /** The "Ask Prabhuji" box, or null when this temple hasn't turned it on or the server has no API key. */
+    @ModelAttribute("chat")
+    SiteSettings.Chat chat(@ModelAttribute("site") SiteSettings site) {
+        return prabhuji.enabled() ? site.chat() : null;
     }
 
     /** Brand colours for the page CSS; anything that isn't a plain hex colour falls back to the default. */

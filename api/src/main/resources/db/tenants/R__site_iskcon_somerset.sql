@@ -134,6 +134,16 @@ update tenant set site = $json$
     "address": "490 Demott Ln, Somerset, NJ 08873"
   },
   "social": [],
+  "chat": {
+    "name": "Ask Prabhuji",
+    "greeting": "Hare Krishna! 🙏 Welcome. Ask me about the temple, our programs and festivals, or about Krishna consciousness and Srila Prabhupada's teachings.",
+    "suggestions": [
+      "What happens at the Sunday Love Feast?",
+      "Who is Krishna?",
+      "Why do devotees chant Hare Krishna?",
+      "How do I join the Bhagavad Gita course?"
+    ]
+  },
   "calendarUrl": "https://1drv.ms/b/c/c1f56f15d95d5ae8/IQByoJPlg2PNT5RUURoBCqJ-AdzphP6dtkficmzRsx5_1EU?e=ObaeCx",
   "pages": {
     "srila-prabhupada": {

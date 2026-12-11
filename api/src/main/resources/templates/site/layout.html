@@ -105,6 +105,48 @@
       <a href="https://www.techexpressapp.com/" target="_blank" rel="noopener">Tech Express</a></span>
     <a href="/admin/">Admin login</a>
   </div>
+
+  <!-- "Ask Prabhuji": questions about the temple and spiritual life, answered by /api/public/chat (see /site/chat.js) -->
+  <div th:if="${chat}" class="chat" id="chat" data-chat>
+    <button type="button" class="chat-open" data-chat-open aria-controls="chat-panel" aria-expanded="false">
+      <img src="/site/lotus.svg" alt="" width="22" height="22">
+      <span th:text="${chat.name}">Ask Prabhuji</span>
+    </button>
+    <section class="chat-panel" id="chat-panel" role="dialog" aria-modal="false" th:aria-label="${chat.name}" hidden>
+      <!-- a div, not a header element: pages include the site header with "site/layout :: header", which matches every header -->
+      <div class="chat-head">
+        <img src="/site/lotus.svg" alt="" width="26" height="26">
+        <div>
+          <b th:text="${chat.name}">Ask Prabhuji</b>
+          <span>Questions about the temple and spiritual life</span>
+        </div>
+        <button type="button" class="chat-close" data-chat-close aria-label="Close">×</button>
+      </div>
+      <div class="chat-log" data-chat-log aria-live="polite">
+        <div class="chat-msg them" th:text="${chat.greeting} ?: 'Hare Krishna! How can I help you today? You can ask me about the temple, our programs and events, or about Krishna consciousness.'">Hare Krishna!</div>
+        <div class="chat-suggest" data-chat-suggest th:if="${!chat.suggestions.isEmpty()}">
+          <button type="button" th:each="s : ${chat.suggestions}" th:text="${s}">Suggestion</button>
+        </div>
+      </div>
+      <!-- before the first question: who is asking (each person may ask a limited number of questions a day) -->
+      <form class="chat-signin" data-chat-signin hidden>
+        <p><b>Before we begin</b>, please tell us your name and your email or WhatsApp number.</p>
+        <label>Full name <input name="fullName" autocomplete="name" maxlength="100" required></label>
+        <label>Email <input name="email" type="email" autocomplete="email" maxlength="200"></label>
+        <label>WhatsApp number <input name="whatsapp" type="tel" autocomplete="tel" maxlength="20" placeholder="+1 732 555 0100"></label>
+        <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="chat-signin-error" data-chat-signin-error role="alert" hidden></p>
+        <button type="submit" class="btn">Start</button>
+      </form>
+      <form class="chat-form" data-chat-form hidden>
+        <textarea name="q" rows="1" maxlength="500" placeholder="Type your question…" aria-label="Your question" required></textarea>
+        <button type="submit" class="btn" aria-label="Send">Ask</button>
+      </form>
+      <p class="chat-note"><span data-chat-left></span>Answers are automated and can contain mistakes. For anything
+        important, please <a href="/contact-us">contact the temple</a>.</p>
+    </section>
+  </div>
+  <script th:if="${chat}" src="/site/chat.js" defer></script>
 </footer>
 
 </body>
