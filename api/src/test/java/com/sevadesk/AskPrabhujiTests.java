@@ -48,7 +48,9 @@ class AskPrabhujiTests extends PostgresTestBase {
 
     @AfterEach
     void forgetVisitors() {
-        templeSql("iskconsomerset").update("delete from chat_visitor");
+        var sql = templeSql("iskconsomerset");
+        sql.update("delete from chat_visitor");
+        sql.update("delete from contact where email like '%@chat.test' or phone like '%7325550%'");
     }
 
     @Test
@@ -57,6 +59,7 @@ class AskPrabhujiTests extends PostgresTestBase {
                 .andExpect(content().string(containsString("data-chat")))
                 .andExpect(content().string(containsString("Ask Prabhuji")))
                 .andExpect(content().string(containsString("Before we begin")))
+                .andExpect(content().string(containsString("Keep me updated about temple events")))
                 .andExpect(content().string(containsString("Who is Krishna?")))
                 .andExpect(content().string(containsString("/site/chat.js")));
         mvc.perform(get("/bhakti-vriksha").with(host(SITE))).andExpect(content().string(containsString("data-chat")));
@@ -64,7 +67,7 @@ class AskPrabhujiTests extends PostgresTestBase {
         String home = mvc.perform(get("/").with(host(SITE))).andReturn().getResponse().getContentAsString();
         assertThat(home.split("class=\"chat-head\"", -1)).hasSize(2);
 
-        String visitor = signIn("Radha Devi", "radha@example.org", null);
+        String visitor = signIn("Radha Devi", "radha@chat.test", null);
         when(prabhuji.enabled()).thenReturn(false);
         mvc.perform(get("/").with(host(SITE))).andExpect(content().string(not(containsString("data-chat"))));
         mvc.perform(post("/api/public/chat").with(host(SITE)).contentType(MediaType.APPLICATION_JSON)
@@ -74,15 +77,15 @@ class AskPrabhujiTests extends PostgresTestBase {
 
     @Test
     void visitorsGiveTheirNameAndEmailOrWhatsappAndTheSamePersonIsRecognised() throws Exception {
-        for (String bad : List.of("{}", "{\"fullName\":\"Radha Devi\"}", "{\"fullName\":\"R\",\"email\":\"r@example.org\"}",
+        for (String bad : List.of("{}", "{\"fullName\":\"Radha Devi\"}", "{\"fullName\":\"R\",\"email\":\"r@chat.test\"}",
                 "{\"fullName\":\"Radha Devi\",\"email\":\"not-an-email\"}", "{\"fullName\":\"Radha Devi\",\"whatsapp\":\"12\"}",
-                "{\"fullName\":\"Radha Devi\",\"email\":\"r@example.org\",\"website\":\"http://spam\"}")) {
+                "{\"fullName\":\"Radha Devi\",\"email\":\"r@chat.test\",\"website\":\"http://spam\"}")) {
             mvc.perform(post("/api/public/chat/visitor").with(host(SITE)).contentType(MediaType.APPLICATION_JSON).content(bad))
                     .andExpect(status().isBadRequest());
         }
-        String byEmail = signIn("Radha  Devi", "Radha@Example.org", null);
+        String byEmail = signIn("Radha  Devi", "Radha@Chat.test", null);
         String byWhatsapp = signIn("Govinda Das", null, "+1 (732) 555-0100");
-        assertThat(signIn("Radha Devi", "radha@example.org", null)).isEqualTo(byEmail);
+        assertThat(signIn("Radha Devi", "radha@chat.test", null)).isEqualTo(byEmail);
         assertThat(signIn("Govinda Das", null, "+17325550100")).isEqualTo(byWhatsapp);
         assertThat(byEmail).isNotEqualTo(byWhatsapp);
         assertThat(templeSql("iskconsomerset").queryForList("select full_name from chat_visitor order by full_name", String.class))
@@ -100,12 +103,52 @@ class AskPrabhujiTests extends PostgresTestBase {
     }
 
     @Test
+    void visitorsBecomeContactsAndOnlyTheTickboxGivesConsent() throws Exception {
+        var sql = templeSql("iskconsomerset");
+        // a new person, box not ticked: a new contact without consent
+        signIn("Gauri Devi Dasi", "gauri@chat.test", "+1 732 555 0111", false);
+        var gauri = sql.queryForMap("""
+                select first_name, last_name, phone, consent_email, consent_whatsapp, custom_fields ->> 'source' as source
+                from contact where email = 'gauri@chat.test'""");
+        assertThat(gauri).containsEntry("first_name", "Gauri").containsEntry("last_name", "Devi Dasi")
+                .containsEntry("phone", "+17325550111").containsEntry("source", "Ask Prabhuji")
+                .containsEntry("consent_email", false).containsEntry("consent_whatsapp", false);
+
+        // signing in again with the box ticked: the same contact, now with consent
+        signIn("Gauri Devi Dasi", "gauri@chat.test", null, true);
+        assertThat(sql.queryForObject("select count(*) from contact where email = 'gauri@chat.test'", Integer.class)).isOne();
+        assertThat(sql.queryForMap("select consent_email, consent_whatsapp from contact where email = 'gauri@chat.test'"))
+                .containsEntry("consent_email", true).containsEntry("consent_whatsapp", false);   // only the channel given
+
+        // and not ticking it later doesn't take consent away
+        signIn("Gauri Devi Dasi", "gauri@chat.test", null, false);
+        assertThat(sql.queryForObject("select consent_email from contact where email = 'gauri@chat.test'", Boolean.class)).isTrue();
+
+        // someone already in Contacts (by email) is linked, not duplicated, and keeps their details
+        sql.update("""
+                insert into contact (tenant_id, first_name, last_name, email, consent_email, consent_whatsapp)
+                select id, 'Madhava', 'Das', 'madhava@chat.test', false, false from tenant where slug = 'iskconsomerset'""");
+        signIn("Madhav Das", "MADHAVA@chat.test", null, true);
+        assertThat(sql.queryForList("select first_name from contact where email ilike 'madhava@chat.test'", String.class))
+                .containsExactly("Madhava");
+        assertThat(sql.queryForObject("select consent_email from contact where email = 'madhava@chat.test'", Boolean.class)).isTrue();
+        assertThat(sql.queryForObject("""
+                select count(*) from chat_visitor v join contact c on c.id = v.contact_id where c.email = 'madhava@chat.test'""",
+                Integer.class)).isOne();
+
+        // the same name alone is a different person
+        signIn("Madhava Das", "other-madhava@chat.test", null, false);
+        assertThat(sql.queryForObject("select count(*) from contact where first_name = 'Madhava' and last_name = 'Das'",
+                Integer.class)).isEqualTo(2);
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void questionsAreAnsweredFromTheTemplesWebsiteAndCountedWithTheirCost() throws Exception {
         when(prabhuji.ask(anyString(), anyString(), anyString(), any())).thenReturn(new AskPrabhuji.Reply(
                 "Krishna is the Supreme Personality of Godhead.\n\nReference: [Bg. 7.7](https://vedabase.io/en/library/bg/7/7/)",
                 List.of(new AskPrabhuji.Source("Bhagavad-gita 10.8", "https://vedabase.io/en/library/bg/10/8/")), 42_000));
-        String visitor = signIn("Radha Devi", "radha@example.org", null);
+        String visitor = signIn("Radha Devi", "radha@chat.test", null);
 
         mvc.perform(post("/api/public/chat").with(host(SITE)).header("Origin", "https://" + SITE)
                         .contentType(MediaType.APPLICATION_JSON).content("""
@@ -130,7 +173,7 @@ class AskPrabhujiTests extends PostgresTestBase {
 
     @Test
     void eachPersonMayAsk25QuestionsADay() throws Exception {
-        String visitor = signIn("Radha Devi", "radha@example.org", null);
+        String visitor = signIn("Radha Devi", "radha@chat.test", null);
         templeSql("iskconsomerset").update("""
                 insert into chat_usage (tenant_id, visitor_id, day, questions, cost_micros)
                 select tenant_id, id, ?, 25, 0 from chat_visitor where id = ?::uuid""", today(), visitor);
@@ -141,7 +184,7 @@ class AskPrabhujiTests extends PostgresTestBase {
                 .andExpect(jsonPath("$.questionsLeft").value(0));
         // signing in again doesn't reset it
         mvc.perform(post("/api/public/chat/visitor").with(host(SITE)).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"fullName\":\"Radha Devi\",\"email\":\"radha@example.org\"}"))
+                        .content("{\"fullName\":\"Radha Devi\",\"email\":\"radha@chat.test\"}"))
                 .andExpect(jsonPath("$.questionsLeft").value(0));
         verify(prabhuji, never()).ask(anyString(), anyString(), anyString(), any());
     }
@@ -149,7 +192,7 @@ class AskPrabhujiTests extends PostgresTestBase {
     @Test
     void questionsStopForTheDayWhenTheTemplesBudgetIsSpent() throws Exception {
         String spender = signIn("Govinda Das", null, "+17325550100");
-        String visitor = signIn("Radha Devi", "radha@example.org", null);
+        String visitor = signIn("Radha Devi", "radha@chat.test", null);
         templeSql("iskconsomerset").update("""
                 insert into chat_usage (tenant_id, visitor_id, day, questions, cost_micros)
                 select tenant_id, id, ?, 12, 950000 from chat_visitor where id = ?::uuid""", today(), spender);
@@ -162,7 +205,7 @@ class AskPrabhujiTests extends PostgresTestBase {
 
     @Test
     void emptyLongAndCrossSiteQuestionsAreRefusedWithoutAskingClaude() throws Exception {
-        String visitor = signIn("Radha Devi", "radha@example.org", null);
+        String visitor = signIn("Radha Devi", "radha@chat.test", null);
         mvc.perform(post("/api/public/chat").with(host(SITE)).contentType(MediaType.APPLICATION_JSON)
                         .content(question(visitor, "   ")))
                 .andExpect(status().isBadRequest())
@@ -180,7 +223,7 @@ class AskPrabhujiTests extends PostgresTestBase {
     void whenClaudeCannotBeReachedTheVisitorIsAskedToTryLater() throws Exception {
         when(prabhuji.ask(anyString(), anyString(), anyString(), any()))
                 .thenThrow(new AskPrabhuji.Unavailable("timeout", null, 0));
-        String visitor = signIn("Radha Devi", "radha@example.org", null);
+        String visitor = signIn("Radha Devi", "radha@chat.test", null);
         mvc.perform(post("/api/public/chat").with(host(SITE)).contentType(MediaType.APPLICATION_JSON)
                         .content(question(visitor, "When is the Sunday feast?")))
                 .andExpect(status().isServiceUnavailable())
@@ -189,10 +232,15 @@ class AskPrabhujiTests extends PostgresTestBase {
     }
 
     private String signIn(String name, String email, String whatsapp) throws Exception {
-        var body = new java.util.LinkedHashMap<String, String>();
+        return signIn(name, email, whatsapp, false);
+    }
+
+    private String signIn(String name, String email, String whatsapp, boolean updates) throws Exception {
+        var body = new java.util.LinkedHashMap<String, Object>();
         body.put("fullName", name);
         body.put("email", email);
         body.put("whatsapp", whatsapp);
+        body.put("updates", updates);
         String res = mvc.perform(post("/api/public/chat/visitor").with(host(SITE)).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(body)))
                 .andExpect(status().isOk())

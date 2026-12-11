@@ -1,9 +1,12 @@
 package com.sevadesk.website;
 
+import com.sevadesk.contacts.Contact;
+import com.sevadesk.contacts.ContactMatcher;
+import com.sevadesk.contacts.ContactRepository;
 import com.sevadesk.platform.TenantContext;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -15,6 +18,8 @@ import java.util.regex.Pattern;
 /**
  * People who use "Ask Prabhuji" (name and an email or WhatsApp number), and how many questions each has asked and
  * what the answers cost, per day. Days are the temple's own calendar days.
+ * Each visitor is also a contact (source "Ask Prabhuji"), found by email or phone or else created; email/WhatsApp
+ * consent is given only by ticking "Keep me updated", and not ticking it never takes consent away.
  */
 @Component
 class ChatVisitors {
@@ -24,10 +29,16 @@ class ChatVisitors {
     /** What a visitor typed, checked and tidied: email in lower case, WhatsApp as + and digits. */
     record Details(String fullName, String email, String whatsapp) {}
 
-    private final JdbcTemplate jdbc;
+    static final String SOURCE = "Ask Prabhuji";
 
-    ChatVisitors(JdbcTemplate jdbc) {
+    private final JdbcTemplate jdbc;
+    private final ContactMatcher matcher;
+    private final ContactRepository contacts;
+
+    ChatVisitors(JdbcTemplate jdbc, ContactMatcher matcher, ContactRepository contacts) {
         this.jdbc = jdbc;
+        this.matcher = matcher;
+        this.contacts = contacts;
     }
 
     /** The details, or empty when the name is missing or neither a valid email nor a valid WhatsApp number is given. */
@@ -46,25 +57,63 @@ class ChatVisitors {
         return Optional.of(new Details(name, mail, phone));
     }
 
-    /** The visitor with this email or WhatsApp number (so the daily limit follows the person), or a new one. */
-    UUID register(Details d) {
-        for (int attempt = 0; ; attempt++) {
+    /**
+     * The visitor with this email or WhatsApp number (so the daily limit follows the person), or a new one,
+     * linked to their contact. updates: they ticked "Keep me updated about temple events".
+     */
+    @Transactional
+    UUID register(Details d, boolean updates) {
+        UUID id = null;
+        for (int attempt = 0; id == null && attempt < 2; attempt++) {
             List<UUID> found = jdbc.queryForList("""
                     select id from chat_visitor where email = ? or whatsapp = ?
                     order by created_at limit 1""", UUID.class, d.email(), d.whatsapp());   // "= null" never matches
             if (!found.isEmpty()) {
-                UUID id = found.get(0);
+                id = found.get(0);
                 jdbc.update("update chat_visitor set full_name = ?, last_seen_at = now() where id = ?", d.fullName(), id);
-                return id;
-            }
-            try {
-                return jdbc.queryForObject("""
-                        insert into chat_visitor (tenant_id, full_name, email, whatsapp) values (?, ?, ?, ?) returning id""",
+            } else {
+                // signed in at the same moment from two places: the second insert does nothing and finds the first
+                List<UUID> created = jdbc.queryForList("""
+                        insert into chat_visitor (tenant_id, full_name, email, whatsapp) values (?, ?, ?, ?)
+                        on conflict do nothing returning id""",
                         UUID.class, TenantContext.require().id(), d.fullName(), d.email(), d.whatsapp());
-            } catch (DuplicateKeyException e) {
-                if (attempt > 0) throw e;                    // registered at the same moment: use that row
+                if (!created.isEmpty()) id = created.get(0);
             }
         }
+        if (id == null) throw new IllegalStateException("Could not register chat visitor");
+        linkContact(id, d, updates);
+        return id;
+    }
+
+    /** The visitor's contact: the one already linked, else one with the same email or phone, else a new one. */
+    private void linkContact(UUID visitor, Details d, boolean updates) {
+        List<UUID> linked = jdbc.queryForList("select contact_id from chat_visitor where id = ? and contact_id is not null",
+                UUID.class, visitor);
+        var details = ContactMatcher.DonorDetails.fromFullName(d.fullName(), d.email(), d.whatsapp());
+        Contact c = linked.isEmpty() ? null : contacts.findById(linked.get(0)).orElse(null);
+        if (c == null) {
+            // by email or phone only (a phone shared by a family counts only with the same first name), never by name
+            c = matcher.find(details, true)
+                    .filter(m -> m.matchedBy() == ContactMatcher.MatchedBy.EMAIL || m.matchedBy() == ContactMatcher.MatchedBy.PHONE)
+                    .map(ContactMatcher.Match::contact)
+                    .orElse(null);
+        }
+        if (c == null) {
+            c = new Contact(details.firstName(), details.lastName());
+            c.setConsentEmail(false);                        // a new contact's consent defaults to yes: not here
+            c.setConsentWhatsapp(false);
+            var fields = new java.util.HashMap<String, Object>();
+            fields.put("source", SOURCE);
+            c.setCustomFields(fields);
+        }
+        if (c.getEmail() == null && d.email() != null) c.setEmail(d.email());
+        if (c.getPhone() == null && d.whatsapp() != null) c.setPhone(d.whatsapp());
+        if (updates) {
+            if (d.email() != null) c.setConsentEmail(true);
+            if (d.whatsapp() != null) c.setConsentWhatsapp(true);
+        }
+        c = contacts.saveAndFlush(c);                       // written now: the link below is plain SQL
+        jdbc.update("update chat_visitor set contact_id = ? where id = ?", c.getId(), visitor);
     }
 
     boolean exists(UUID visitor) {

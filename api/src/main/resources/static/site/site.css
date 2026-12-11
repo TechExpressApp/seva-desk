@@ -499,3 +499,5 @@ h3 { font-size: 1.2rem; }
 .chat-signin input:focus { outline: 2px solid color-mix(in srgb, var(--brand) 50%, transparent); outline-offset: 0; }
 .chat-signin .btn { align-self: flex-end; }
 .chat-signin .chat-signin-error { color: var(--brand); font-weight: 600; }
+.chat-signin label.chat-check { flex-direction: row; align-items: flex-start; gap: 8px; font-weight: 400; color: var(--ink); cursor: pointer; }
+.chat-signin label.chat-check input { width: 18px; height: 18px; margin: 2px 0 0; padding: 0; flex: none; accent-color: var(--brand); }

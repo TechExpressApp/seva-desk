@@ -172,6 +172,7 @@
       fullName: (data.get('fullName') || '').trim(),
       email: (data.get('email') || '').trim(),
       whatsapp: (data.get('whatsapp') || '').trim(),
+      updates: data.get('updates') === 'yes',
       website: data.get('website') || ''
     };
     signinError.hidden = true;

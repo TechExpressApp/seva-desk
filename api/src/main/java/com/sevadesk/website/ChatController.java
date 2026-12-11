@@ -40,7 +40,8 @@ class ChatController {
     static final int MAX_TURNS = 12;
     static final int MAX_HISTORY_CHARS = 12_000;
 
-    record Visitor(String fullName, String email, String whatsapp, String website) {}
+    /** updates: ticked "Keep me updated about temple events" (email and WhatsApp consent on the contact). */
+    record Visitor(String fullName, String email, String whatsapp, Boolean updates, String website) {}
 
     record Welcome(UUID visitor, String fullName, int questionsLeft, String message) {}
 
@@ -77,7 +78,10 @@ class ChatController {
         this.reserveMicros = reserve.movePointRight(6).longValue();
     }
 
-    /** "Before we begin": name and an email or WhatsApp number. The same email or number is the same person. */
+    /**
+     * "Before we begin": name and an email or WhatsApp number. The same email or number is the same person, and the
+     * same contact in SevaDesk.
+     */
     @PostMapping("/chat/visitor")
     ResponseEntity<Welcome> visitor(@RequestBody(required = false) Visitor v, HttpServletRequest request) {
         if (chatSettings() == null) {
@@ -92,7 +96,7 @@ class ChatController {
         if (v.website() != null && !v.website().isBlank()) {           // a bot filled in the hidden field
             return welcome(HttpStatus.BAD_REQUEST, "Please enter your full name, and your email or WhatsApp number.");
         }
-        UUID id = visitors.register(details.get());
+        UUID id = visitors.register(details.get(), Boolean.TRUE.equals(v.updates()));
         int left = Math.max(0, perVisitorPerDay - visitors.questions(id, today()));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(new Welcome(id, details.get().fullName(), left, null));
