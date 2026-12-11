@@ -82,6 +82,9 @@ class EventFlyerTests extends PostgresTestBase {
         mvc.perform(get(page).with(host(SITE)))
                 .andExpect(content().string(containsString("class=\"event-flyer\"")))
                 .andExpect(content().string(containsString(flyerUrl.replace("&", "&amp;"))));
+        // a shared link (Facebook, WhatsApp) shows the flyer
+        assertThat(ogImage(mvc.perform(get(page).with(host(SITE))).andReturn().getResponse().getContentAsString()))
+                .isEqualTo("http://www.iskconsomerset.org" + flyerUrl);
         mvc.perform(get("/events").with(host(SITE)))
                 .andExpect(content().string(containsString("See details<span> and flyer</span>")));
 
@@ -92,10 +95,18 @@ class EventFlyerTests extends PostgresTestBase {
         JsonNode removed = call(delete("/api/events/" + id + "/flyer"), 200);
         assertThat(removed.get("flyerUrl").isNull()).isTrue();
         mvc.perform(get(page).with(host(SITE))).andExpect(content().string(not(containsString("class=\"event-flyer\""))));
+        assertThat(ogImage(mvc.perform(get(page).with(host(SITE))).andReturn().getResponse().getContentAsString()))
+                .doesNotContain("/events/flyer/");                 // back to the temple's logo
         mvc.perform(get(flyerUrl).with(host(SITE))).andExpect(status().isNotFound());
     }
 
-    private JsonNode call(MockHttpServletRequestBuilder req, int expected) throws Exception {
+    /** The og:image address in a page (the picture social sites show for a shared link). */
+    private static String ogImage(String html) {
+        var m = java.util.regex.Pattern.compile("property=\"og:image\"\\s+content=\"([^\"]*)\"").matcher(html);
+        return m.find() ? org.springframework.web.util.HtmlUtils.htmlUnescape(m.group(1)) : "";
+    }
+
+        private JsonNode call(MockHttpServletRequestBuilder req, int expected) throws Exception {
         var res = mvc.perform(req.with(host(SITE)).header(HttpHeaders.AUTHORIZATION, "Bearer " + coordinator))
                 .andReturn().getResponse();
         assertThat(res.getStatus()).as(res.getContentAsString()).isEqualTo(expected);

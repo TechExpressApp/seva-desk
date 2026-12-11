@@ -102,7 +102,9 @@ class WebsiteController {
         ld.put("eventStatus", "https://schema.org/EventScheduled");
         if (e.getSummary() != null) ld.put("description", e.getSummary());
         if (e.getPictureUrl() != null) {
-            ld.put("image", e.getPictureUrl().startsWith("http") ? e.getPictureUrl() : model.getAttribute("baseUrl") + e.getPictureUrl());
+            String picture = e.getPictureUrl().startsWith("http") ? e.getPictureUrl() : model.getAttribute("baseUrl") + e.getPictureUrl();
+            ld.put("image", picture);
+            model.addAttribute("ogImage", picture);                 // the picture shown when the event is shared
         }
         var temple = (Tenant) model.getAttribute("temple");
         ld.put("location", Map.of("@type", "Place", "name", e.getLocation() != null ? e.getLocation() : temple.getName(),

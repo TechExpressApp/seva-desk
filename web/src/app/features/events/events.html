@@ -44,6 +44,8 @@
           @if (e.status === 'PUBLISHED') {
             <p-button icon="pi pi-envelope" [text]="true" severity="secondary" ariaLabel="Email this event to contacts"
                       (onClick)="emailing.set(e)" />
+            <p-button icon="pi pi-facebook" [text]="true" severity="secondary" ariaLabel="Share on Facebook"
+                      title="Share on Facebook" (onClick)="shareOnFacebook(e)" />
           }
           <p-button icon="pi pi-pencil" [text]="true" severity="secondary" ariaLabel="Edit event" (onClick)="open(e)" />
           <p-button icon="pi pi-trash" [text]="true" severity="danger" ariaLabel="Delete event" (onClick)="deleting.set(e)" />

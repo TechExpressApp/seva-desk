@@ -184,6 +184,17 @@ export class Events {
     this.load();
   }
 
+  /**
+   * Opens Facebook's share window for the event's page on the website. Facebook shows the flyer, title and summary
+   * from the page, and the admin chooses where to post it (the temple's Page, a group or their own timeline).
+   */
+  protected shareOnFacebook(e: TempleEvent): void {
+    const url = new URL(e.publicUrl, window.location.origin).toString();
+    const share = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url);
+    const opened = window.open(share, 'facebook-share', 'popup,width=640,height=600');
+    if (!opened) window.location.assign(share);   // popups blocked: open it in this tab instead
+  }
+
   protected severity(s: EventStatus): 'success' | 'secondary' | 'danger' {
     return s === 'PUBLISHED' ? 'success' : s === 'DRAFT' ? 'secondary' : 'danger';
   }

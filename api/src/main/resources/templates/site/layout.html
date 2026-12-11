@@ -13,7 +13,9 @@
   <meta property="og:description" th:content="${description}">
   <meta property="og:url" th:href="${baseUrl} + ${path}" th:content="${baseUrl} + ${path}">
   <meta name="theme-color" th:content="${temple.primaryColor}">
-  <meta property="og:image" th:if="${site.logoFull ?: temple.logoUrl}" th:content="${baseUrl} + ${site.logoFull ?: temple.logoUrl}">
+  <!-- the picture Facebook and WhatsApp show for a shared link: an event's flyer on its page, otherwise the logo -->
+  <meta property="og:image" th:if="${ogImage != null or (site.logoFull ?: temple.logoUrl) != null}"
+        th:content="${ogImage} ?: ${baseUrl} + ${site.logoFull ?: temple.logoUrl}">
   <link rel="icon" th:href="${temple.logoUrl} ?: '/site/lotus.svg'">
   <link rel="apple-touch-icon" th:if="${appIcons}" th:href="${appIcons} + '/apple-touch-icon.png'">
   <link rel="apple-touch-icon" th:if="${appIcons == null and temple.logoUrl != null}" th:href="${temple.logoUrl}">
