@@ -126,6 +126,6 @@ export class Payees {
   }
 
   editContact(p: PayeeTotal): void {
-    this.router.navigate(['/contacts'], { queryParams: { edit: p.contactId } });
+    this.router.navigate(['/admin/contacts'], { queryParams: { edit: p.contactId } });
   }
 }

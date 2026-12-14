@@ -32,11 +32,16 @@ https:// {
 	}
 
 	# Admin app (SevaDesk): https://www.iskconsomerset.org/admin
-	redir /admin /admin/ 308
-	handle /admin/* {
+	# The SevaDesk app (devotees and staff) lives at /app. Its admin area used to be /admin: old links still work.
+	redir /app /app/ 308
+	handle /app/* {
 		root * /srv
-		try_files {path} /admin/index.html
+		try_files {path} /app/index.html
 		file_server
+	}
+	redir /admin /app/admin/ 308
+	handle_path /admin/* {
+		redir * /app/admin{uri} 308
 	}
 
 	# API and the public website are both served by the Spring Boot app.

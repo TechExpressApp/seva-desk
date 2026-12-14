@@ -55,7 +55,7 @@ class WebsiteTests extends PostgresTestBase {
                 .andExpect(content().string(containsString("ISKCON Somerset")))
                 .andExpect(content().string(containsString("href=\"/bhakti-vriksha\"")))
                 .andExpect(content().string(containsString("Vaishnava Songs")))
-                .andExpect(content().string(containsString("href=\"/admin/\"")))
+                .andExpect(content().string(containsString("href=\"/app/\"")))
                 .andExpect(content().string(containsString("\"@type\":\"HinduTemple\"")));
         // the bare domain is the same temple
         mvc.perform(get("/").with(host("iskconsomerset.org"))).andExpect(status().isOk());
@@ -219,7 +219,7 @@ class WebsiteTests extends PostgresTestBase {
     @Test
     void searchEnginesAreKeptOutOfTheAdmin() throws Exception {
         mvc.perform(get("/robots.txt").with(host(SITE)))
-                .andExpect(content().string(containsString("Disallow: /admin/")))
+                .andExpect(content().string(containsString("Disallow: /app/"))).andExpect(content().string(containsString("Disallow: /admin/")))
                 .andExpect(content().string(containsString("Sitemap: http://www.iskconsomerset.org/sitemap.xml")));
     }
 

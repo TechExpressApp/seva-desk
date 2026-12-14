@@ -40,4 +40,7 @@ public interface ContactRepository extends JpaRepository<Contact, UUID> {
            or lower(c.initiatedName) like lower(concat('%', :q, '%'))
         """)
     Page<Contact> search(@Param("q") String q, Pageable pageable);
+
+    /** Every contact with this email (the same person may have been entered more than once). */
+    java.util.List<Contact> findAllByEmailIgnoreCase(String email);
 }

@@ -26,6 +26,12 @@ export const moduleGuard: CanActivateFn = (route) => {
   return !module || auth.can(module) ? true : router.parseUrl(auth.homePath());
 };
 
+/** The Admin section: staff only. */
+export const staffGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.user()?.staff ? true : inject(Router).parseUrl('/home');
+};
+
 /** The empty path: send each person to the first area they can use. */
 export const homeRedirect: CanActivateFn = () => {
   const auth = inject(AuthService);

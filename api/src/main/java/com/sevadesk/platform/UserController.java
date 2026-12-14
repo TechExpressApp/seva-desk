@@ -51,8 +51,15 @@ class UserController {
 
     record UserUpdate(@NotBlank @Size(max = 120) String displayName, @NotEmpty List<String> roles, boolean active) {}
 
-    /** emailSent: a "set your password" link went out. Otherwise temporaryPassword is shown to the admin once. */
-    record PasswordIssued(UserView user, boolean emailSent, String temporaryPassword) {}
+    /**
+     * emailSent: a "set your password" link went out. Otherwise temporaryPassword is shown to the admin once.
+     * existingAppLogin: the person already used the app, so their own login simply gained the staff roles.
+     */
+    record PasswordIssued(UserView user, boolean emailSent, String temporaryPassword, boolean existingAppLogin) {
+        PasswordIssued(UserView user, boolean emailSent, String temporaryPassword) {
+            this(user, emailSent, temporaryPassword, false);
+        }
+    }
 
     private final AppUserRepository users;
     private final TenantRepository tenants;
@@ -64,9 +71,10 @@ class UserController {
         this.passwords = passwords;
     }
 
+    /** Staff logins only; devotees who signed up in the app are not listed here. */
     @GetMapping
     List<UserView> list() {
-        return users.findAll().stream()
+        return users.findAll().stream().filter(AppUser::isStaff)
                 .sorted(Comparator.comparing(AppUser::isActive).reversed()
                         .thenComparing(u -> u.getDisplayName().toLowerCase()))
                 .map(UserView::of).toList();
@@ -83,8 +91,17 @@ class UserController {
     @Transactional
     PasswordIssued create(@Valid @RequestBody NewUser req) {
         String email = Passwords.normalizeEmail(req.email());
-        if (users.findByEmailIgnoreCase(email).isPresent()) {
+        var existing = users.findByEmailIgnoreCase(email).orElse(null);
+        if (existing != null && existing.isStaff()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Someone with this email already has a login.");
+        }
+        if (existing != null) {
+            // They already use the app with their own password: give that login the staff roles (no new password).
+            existing.setRoles(validRoles(req.roles()));
+            existing.setDisplayName(req.displayName().strip());
+            existing.setActive(true);
+            existing.markEmailVerified();                    // an administrator vouches for the address
+            return new PasswordIssued(UserView.of(existing), false, null, true);
         }
         // Unusable until a link is used or a temporary password is issued just below.
         var user = users.save(new AppUser(email, passwords.encode(UUID.randomUUID().toString()),

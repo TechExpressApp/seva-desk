@@ -192,10 +192,14 @@ class ChatController {
         return LocalDate.now(TenantContext.require().zone());
     }
 
-    /** Browsers send Origin with a POST: refuse requests posted from other websites. */
+    /** The Android and iOS apps (Capacitor), as allowed for the API in SecurityConfig. */
+    private static final java.util.Set<String> APP_ORIGINS = java.util.Set.of("capacitor://localhost", "https://localhost", "http://localhost");
+
+    /** Browsers send Origin with a POST: refuse requests posted from other websites (the temple's apps are fine). */
     private static boolean sameSite(HttpServletRequest request) {
         String origin = request.getHeader("Origin");
         if (origin == null) return true;
+        if (APP_ORIGINS.contains(origin)) return true;          // the temple's Android / iOS app
         try {
             String host = URI.create(origin).getHost();
             return host != null && host.equalsIgnoreCase(request.getServerName());

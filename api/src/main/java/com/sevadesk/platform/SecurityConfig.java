@@ -47,15 +47,24 @@ class SecurityConfig {
 
     static final String TOKEN_COOKIE = "SD_TOKEN";
 
+    /** The Android and iOS apps (Capacitor) call the API from these origins, signing requests with a bearer token. */
+    static final List<String> APP_ORIGINS = List.of("capacitor://localhost", "https://localhost", "http://localhost");
+    /** Sent by the apps when signing in: the response then carries the token in {@link #TOKEN_HEADER}. */
+    static final String APP_HEADER = "X-SevaDesk-App";
+    static final String TOKEN_HEADER = "X-Auth-Token";
+
     @Bean
     SecurityFilterChain api(HttpSecurity http, AppUserRepository users) throws Exception {
         http
             .csrf(csrf -> csrf.disable())
+            // the phone apps only; no cookies cross origins (credentials off), so websites can't use a sign-in
+            .cors(cors -> cors.configurationSource(appOrigins()))
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/public/**", "/api/docs/**", "/actuator/health/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/logout",
-                        "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
+                        "/api/auth/forgot-password", "/api/auth/reset-password",
+                        "/api/auth/signup", "/api/auth/verify-email").permitAll()
                 .requestMatchers("/actuator/**").denyAll()
                 .requestMatchers("/api/**").authenticated()
                 // Everything else is the temple's public website.
@@ -66,6 +75,23 @@ class SecurityConfig {
             // ends sessions of deactivated users / changed passwords, and enforces "change your temporary password"
             .addFilterAfter(new SessionGuardFilter(users), BearerTokenAuthenticationFilter.class);
         return http.build();
+    }
+
+    private static org.springframework.web.cors.CorsConfigurationSource appOrigins() {
+        var config = new org.springframework.web.cors.CorsConfiguration();
+        config.setAllowedOrigins(APP_ORIGINS);
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", APP_HEADER));
+        config.setExposedHeaders(List.of(TOKEN_HEADER));
+        config.setAllowCredentials(false);
+        config.setMaxAge(3600L);
+        // Only requests from the apps get CORS handling. Everything else (the temple's own website, which is
+        // same-origin) is left exactly as before, so this can never block the website; and other websites get no
+        // Access-Control-Allow-Origin, so browsers won't let them read any answer.
+        return request -> {
+            String origin = request.getHeader("Origin");      // absent on most requests
+            return origin != null && request.getRequestURI().startsWith("/api/") && APP_ORIGINS.contains(origin) ? config : null;
+        };
     }
 
     @Bean
@@ -100,7 +126,8 @@ class SecurityConfig {
             String uri = request.getRequestURI();
             if (!uri.startsWith("/api/") || uri.startsWith("/api/public/")
                     || uri.equals("/api/auth/login") || uri.equals("/api/auth/logout")
-                    || uri.equals("/api/auth/forgot-password") || uri.equals("/api/auth/reset-password")) return null;
+                    || uri.equals("/api/auth/forgot-password") || uri.equals("/api/auth/reset-password")
+                    || uri.equals("/api/auth/signup") || uri.equals("/api/auth/verify-email")) return null;
             String fromHeader = header.resolve(request);
             if (fromHeader != null) return fromHeader;
             if (request.getCookies() == null) return null;

@@ -145,7 +145,7 @@ class UserManagementTests extends PostgresTestBase {
         var body = ArgumentCaptor.forClass(String.class);
         verify(mailer).send(eq(email), anyString(), body.capture());
         verify(mailer, never()).send(org.mockito.ArgumentMatchers.startsWith("nobody-"), anyString(), anyString());
-        var m = Pattern.compile("/admin/reset-password\\?token=([A-Za-z0-9_-]+)").matcher(body.getValue());
+        var m = Pattern.compile("/app/reset-password\\?token=([A-Za-z0-9_-]+)").matcher(body.getValue());
         assertThat(m.find()).isTrue();
         String link = m.group(1);
 

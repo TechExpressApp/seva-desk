@@ -91,7 +91,7 @@ export class Donors {
 
   /** Opens the Contacts page with this person's edit dialog open. */
   editContact(d: DonorTotal): void {
-    this.router.navigate(['/contacts'], { queryParams: { edit: d.contactId } });
+    this.router.navigate(['/admin/contacts'], { queryParams: { edit: d.contactId } });
   }
 
   /** Opens the popup listing every donation of this person (voided ones included and marked). */

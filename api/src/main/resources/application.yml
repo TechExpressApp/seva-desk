@@ -79,6 +79,9 @@ sevadesk:
   jwt:
     secret: ${JWT_SECRET}
     ttl: 8h
+    # the Android / iOS apps keep their sign-in on the phone; it still ends at once on a password change,
+    # deactivation or account deletion (token version, see SessionGuardFilter)
+    app-ttl: ${JWT_APP_TTL:60d}
   cookie:
     secure: ${COOKIE_SECURE:true}
 

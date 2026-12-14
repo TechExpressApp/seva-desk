@@ -25,7 +25,17 @@
     "payees": "Expenses by Person",
     "shopOrders": "Shop orders",
     "shopProducts": "Shop products",
-    "shopCoupons": "Shop coupons"
+    "shopCoupons": "Shop coupons",
+    "myTemple": "My temple",
+    "home": "Home",
+    "myEvents": "Events",
+    "giving": "My giving",
+    "donate": "Donate",
+    "ask": "Ask Prabhuji",
+    "songs": "Songs",
+    "profile": "Profile",
+    "admin": "Admin",
+    "more": "More"
   },
   "login": {
     "welcome": "{{greeting}}, welcome back",

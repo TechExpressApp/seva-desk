@@ -32,4 +32,7 @@ public interface DonationRepository extends JpaRepository<Donation, UUID> {
                             @org.springframework.data.repository.query.Param("from") java.time.Instant from,
                             @org.springframework.data.repository.query.Param("to") java.time.Instant to,
                             @org.springframework.data.repository.query.Param("before") java.time.Instant before);
+
+    /** A person's giving history across their contact records, newest first. */
+    java.util.List<Donation> findByContactIdInOrderByDonatedAtDesc(java.util.Collection<UUID> contactIds);
 }

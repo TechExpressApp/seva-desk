@@ -25,6 +25,8 @@ export interface Me {
   /** Admin-app areas this person's roles open, e.g. "donations", "events", "users" */
   modules: string[];
   mustChangePassword: boolean;
+  /** Has a staff role: the app shows the Admin section as well as the devotee screens */
+  staff: boolean;
 }
 
 export interface Page<T> {
@@ -173,6 +175,8 @@ export interface PasswordIssued {
   user: UserAccount;
   emailSent: boolean;
   temporaryPassword: string | null;
+  /** They already used the app: their own login simply gained the staff roles */
+  existingAppLogin?: boolean;
 }
 
 export type ExpensePurpose =

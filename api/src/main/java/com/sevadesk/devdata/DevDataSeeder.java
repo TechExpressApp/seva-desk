@@ -75,9 +75,10 @@ class DevDataSeeder implements ApplicationRunner {
                 log.info("Seeding demo data for {}", tenant.getName());
                 users.save(new AppUser(adminEmail, passwordEncoder.encode(adminPassword), "Temple Admin", List.of("ADMIN")));
 
-                var general = funds.save(new Fund("General", true));
-                var food = funds.save(new Fund(tenant.getSlug().equals("gurunanak") ? "Langar" : "Annadanam", true));
-                var building = funds.save(new Fund("Building Fund", true));
+                // a temple's own settings may already have created some funds (e.g. General)
+                var general = fund("General");
+                var food = fund(tenant.getSlug().equals("gurunanak") ? "Langar" : "Annadanam");
+                var building = fund("Building Fund");
 
                 var people = List.of(
                         contact("Lakshmi", "Narayanan", "Bengaluru", "Kashyapa", "Rohini"),
@@ -142,5 +143,9 @@ class DevDataSeeder implements ApplicationRunner {
         c.setPhone("+91 98450 " + (10000 + Math.abs((first + last).hashCode()) % 89999));
         c.setConsentEmail(true);
         return contacts.save(c);
+    }
+
+    private Fund fund(String name) {
+        return funds.findByName(name).orElseGet(() -> funds.save(new Fund(name, true)));
     }
 }

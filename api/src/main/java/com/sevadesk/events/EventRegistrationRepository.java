@@ -26,4 +26,7 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
         """)
     Page<EventRegistration> search(@Param("eventName") String eventName, @Param("contactId") UUID contactId,
                                    Pageable pageable);
+
+    /** A person's registrations across their contact records, newest first. */
+    java.util.List<EventRegistration> findByContactIdInOrderByCreatedAtDesc(java.util.Collection<UUID> contactIds);
 }

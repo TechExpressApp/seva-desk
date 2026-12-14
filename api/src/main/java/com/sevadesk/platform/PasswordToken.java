@@ -14,7 +14,7 @@ import java.util.UUID;
 @Table(name = "password_token")
 class PasswordToken extends TenantScopedEntity {
 
-    enum Purpose { RESET, INVITE }
+    enum Purpose { RESET, INVITE, VERIFY }
 
     @Column(name = "user_id") private UUID userId;
     @Column(name = "token_hash") private String tokenHash;

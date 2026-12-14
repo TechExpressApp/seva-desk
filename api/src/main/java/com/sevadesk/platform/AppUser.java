@@ -9,7 +9,10 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
-/** A staff login for one temple. Access is controlled by {@link Role}s. */
+/**
+ * A login for one temple. Staff have one or more {@link Role}s, which open the admin areas. A devotee (signed up in the
+ * app) has no roles: they see only their own donations, registrations and profile, matched by their confirmed email.
+ */
 @Entity
 @Table(name = "app_user")
 public class AppUser extends TenantScopedEntity {
@@ -28,6 +31,9 @@ public class AppUser extends TenantScopedEntity {
     private int tokenVersion;
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
+    /** Devotees confirm their address with an emailed link before they can sign in; staff are invited by email. */
+    @Column(name = "email_verified")
+    private boolean emailVerified = true;
 
     protected AppUser() {}
 
@@ -36,6 +42,13 @@ public class AppUser extends TenantScopedEntity {
         this.passwordHash = passwordHash;
         this.displayName = displayName;
         this.roles = String.join(",", roles);
+    }
+
+    /** A devotee who signed up in the app: no roles, and the email still to be confirmed. */
+    public static AppUser devotee(String email, String passwordHash, String displayName) {
+        var u = new AppUser(email, passwordHash, displayName, List.of());
+        u.emailVerified = false;
+        return u;
     }
 
     public String getEmail() { return email; }
@@ -48,6 +61,11 @@ public class AppUser extends TenantScopedEntity {
     public boolean isMustChangePassword() { return mustChangePassword; }
     public int getTokenVersion() { return tokenVersion; }
     public Instant getLastLoginAt() { return lastLoginAt; }
+    public boolean isEmailVerified() { return emailVerified; }
+    /** Staff have at least one role; devotees have none. */
+    public boolean isStaff() { return !getRoles().isEmpty(); }
+
+    public void markEmailVerified() { emailVerified = true; }
 
     public void setDisplayName(String displayName) { this.displayName = displayName; }
 

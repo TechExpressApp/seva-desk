@@ -33,7 +33,7 @@
               "node_modules/primeicons/primeicons.css",
               "src/styles.scss"
             ],
-            "baseHref": "/admin/"
+            "baseHref": "/app/"
           },
           "configurations": {
             "production": {
@@ -55,6 +55,23 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "native": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1MB",
+                  "maximumError": "2MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "8kB",
+                  "maximumError": "16kB"
+                }
+              ],
+              "outputHashing": "all",
+              "baseHref": "/",
+              "outputPath": "dist/native"
             }
           },
           "defaultConfiguration": "production"
@@ -76,7 +93,7 @@
             "allowedHosts": [
               ".localhost"
             ],
-            "servePath": "/admin/"
+            "servePath": "/app/"
           }
         },
         "test": {

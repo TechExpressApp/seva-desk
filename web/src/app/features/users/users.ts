@@ -97,7 +97,14 @@ export class Users implements OnInit {
           this.http.post<PasswordIssued>('/api/users', { displayName: v.displayName, email: v.email, roles: this.selectedRoles() }),
         );
         this.editing.set(null);
-        this.issued.set(res);
+        if (res.existingAppLogin) {
+          this.toast.add({
+            severity: 'success', summary: 'Staff access added', life: 8000,
+            detail: `${res.user.displayName} already uses the app. They sign in with their own password and now also see Admin.`,
+          });
+        } else {
+          this.issued.set(res);
+        }
       } else if (target) {
         await firstValueFrom(
           this.http.put<UserAccount>(`/api/users/${target.id}`, {

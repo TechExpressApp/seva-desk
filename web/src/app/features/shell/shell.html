@@ -1,10 +1,10 @@
 @let b = branding.branding();
 <div class="shell">
   <aside class="side">
-    <a class="brand" routerLink="/dashboard">
+    <a class="brand" routerLink="/home">
       <span class="logo">
         @if (b?.logoUrl) {
-          <img [src]="b?.logoUrl" alt="" />
+          <img [src]="b?.logoUrl | siteUrl" alt="" />
         } @else {
           {{ b?.shortName }}
         }
@@ -12,12 +12,22 @@
       <span class="name">{{ b?.name }}</span>
     </a>
 
-    <nav aria-label="Main">
-      @for (item of nav(); track item.link) {
+    <nav aria-label="My temple">
+      <span class="group">{{ 'nav.myTemple' | translate }}</span>
+      @for (item of mine; track item.link) {
         <a [routerLink]="item.link" routerLinkActive="on">
           <i [class]="item.icon" aria-hidden="true"></i>
-          <span>{{ item.label | translate: terms() }}</span>
+          <span>{{ item.label | translate }}</span>
         </a>
+      }
+      @if (admin().length) {
+        <span class="group">{{ 'nav.admin' | translate }}</span>
+        @for (item of admin(); track item.link) {
+          <a [routerLink]="item.link" routerLinkActive="on">
+            <i [class]="item.icon" aria-hidden="true"></i>
+            <span>{{ item.label | translate: terms() }}</span>
+          </a>
+        }
       }
     </nav>
 
@@ -32,7 +42,7 @@
         <div class="greet">{{ b?.greeting }}, {{ auth.firstName() }}</div>
         <div class="sd-muted date">{{ today }}</div>
       </div>
-      <a class="who" routerLink="/account/password" title="Change your password">
+      <a class="who" routerLink="/profile" title="Your profile">
         <i class="pi pi-user" aria-hidden="true"></i> {{ auth.user()?.email }}
       </a>
     </header>
@@ -40,4 +50,43 @@
       <router-outlet />
     </main>
   </div>
+
+  <!-- Phone: bottom tabs -->
+  <nav class="tabs" aria-label="App">
+    @for (item of tabs; track item.link) {
+      <a [routerLink]="item.link" routerLinkActive="on">
+        <i [class]="item.icon" aria-hidden="true"></i>
+        <span>{{ item.label | translate }}</span>
+      </a>
+    }
+    <button type="button" [class.on]="onMore() || moreOpen()" (click)="moreOpen.set(!moreOpen())"
+            [attr.aria-expanded]="moreOpen()" aria-controls="more-sheet">
+      <i class="pi pi-bars" aria-hidden="true"></i>
+      <span>{{ 'nav.more' | translate }}</span>
+    </button>
+  </nav>
+
+  @if (moreOpen()) {
+    <div class="sheet-backdrop" (click)="moreOpen.set(false)" aria-hidden="true"></div>
+    <div class="sheet" id="more-sheet" role="dialog" aria-label="More">
+      @for (item of more; track item.link) {
+        <a [routerLink]="item.link" routerLinkActive="on">
+          <i [class]="item.icon" aria-hidden="true"></i>
+          <span>{{ item.label | translate }}</span>
+        </a>
+      }
+      @if (admin().length) {
+        <span class="group">{{ 'nav.admin' | translate }}</span>
+        @for (item of admin(); track item.link) {
+          <a [routerLink]="item.link" routerLinkActive="on">
+            <i [class]="item.icon" aria-hidden="true"></i>
+            <span>{{ item.label | translate: terms() }}</span>
+          </a>
+        }
+      }
+      <button type="button" class="sheet-signout" (click)="auth.logout()">
+        <i class="pi pi-sign-out" aria-hidden="true"></i> {{ 'nav.signOut' | translate }}
+      </button>
+    </div>
+  }
 </div>

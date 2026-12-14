@@ -107,7 +107,7 @@ class PwaController {
                 const CACHE = 'site-%s';
                 const PAGES = %s;
                 // never saved: personal pages, payments, the admin and the API
-                const NEVER = [/^\\/api\\//, /^\\/admin/, /^\\/actuator/, /^\\/unsubscribe/, /^\\/register\\/thank-you/,
+                const NEVER = [/^\\/api\\//, /^\\/admin/, /^\\/app(\\/|$)/, /^\\/actuator/, /^\\/unsubscribe/, /^\\/register\\/thank-you/,
                   /^\\/gift-shop\\/(cart|checkout|account|thank-you|orders)/, /^\\/donate\\/thank-you/, /^\\/sw\\.js/];
 
                 self.addEventListener('install', (event) => {

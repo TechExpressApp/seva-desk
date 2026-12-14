@@ -175,3 +175,11 @@ th.num .p-sortable-column-icon { margin-left: 4px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+// Printing (e.g. My giving → "Print / save as PDF"): just the page, without the app's menus.
+@media print {
+  .side, .tabs, .sheet, .sheet-backdrop, .top { display: none !important; }
+  .shell { display: block !important; }
+  .content { padding: 0 !important; }
+  body { background: #fff !important; }
+}

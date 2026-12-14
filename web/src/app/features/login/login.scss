@@ -87,3 +87,7 @@
   font-size: 0.9rem;
   color: var(--sd-primary);
 }
+
+.notice { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--sd-soft); color: var(--sd-ink); font-size: 0.88rem; }
+.new-here { margin: 4px 0 0; text-align: center; font-size: 0.92rem; color: var(--sd-ink-soft);
+  a { color: var(--sd-primary); font-weight: 600; } }

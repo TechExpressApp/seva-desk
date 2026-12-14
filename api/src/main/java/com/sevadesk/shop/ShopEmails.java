@@ -62,7 +62,7 @@ class ShopEmails {
                 %s
                 %s
                 %s
-                Manage it in SevaDesk: %s/admin/shop-orders
+                Manage it in SevaDesk: %s/app/admin/shop-orders
 
                 -- SevaDesk, %s
                 """.formatted(o.getOrderNumber(), o.getCustomerName(), o.getCustomerEmail(), o.getCustomerPhone(),

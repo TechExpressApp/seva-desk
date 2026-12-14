@@ -25,7 +25,17 @@
     "payees": "व्यक्तिवार खर्च",
     "shopOrders": "दुकान के ऑर्डर",
     "shopProducts": "दुकान के उत्पाद",
-    "shopCoupons": "दुकान के कूपन"
+    "shopCoupons": "दुकान के कूपन",
+    "myTemple": "मेरा मंदिर",
+    "home": "होम",
+    "myEvents": "कार्यक्रम",
+    "giving": "मेरा दान",
+    "donate": "दान करें",
+    "ask": "प्रभुजी से पूछें",
+    "songs": "भजन",
+    "profile": "प्रोफ़ाइल",
+    "admin": "प्रशासन",
+    "more": "और"
   },
   "login": {
     "welcome": "{{greeting}}, स्वागत है",

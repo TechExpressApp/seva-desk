@@ -15,7 +15,7 @@
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="monogram">
         @if (b?.logoUrl) {
-          <img [src]="b?.logoUrl" alt="" />
+          <img [src]="b?.logoUrl | siteUrl" alt="" />
         } @else {
           {{ b?.shortName }}
         }
@@ -32,9 +32,13 @@
       @if (failed()) {
         <p class="sd-error" role="alert">{{ 'login.failed' | translate }}</p>
       }
+      @if (message()) {
+        <p class="notice" role="status">{{ message() }}</p>
+      }
 
       <p-button type="submit" [label]="'login.submit' | translate" [loading]="busy()" styleClass="w-full" fluid />
       <a class="forgot" routerLink="/forgot-password">Forgot password?</a>
+      <p class="new-here">New here? <a routerLink="/signup">Create an account</a></p>
     </form>
   </section>
 </div>

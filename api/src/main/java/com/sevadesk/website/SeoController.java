@@ -11,7 +11,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.Map;
 
-/** robots.txt and sitemap.xml for search engines. The admin (/admin) and API (/api) are kept out of search results. */
+/** robots.txt and sitemap.xml for search engines. The app (/app, and the old /admin) and API (/api) are kept out of search results. */
 @RestController
 class SeoController {
 
@@ -29,6 +29,7 @@ class SeoController {
     String robots() {
         return """
                 User-agent: *
+                Disallow: /app/
                 Disallow: /admin/
                 Disallow: /api/
                 Sitemap: %s/sitemap.xml

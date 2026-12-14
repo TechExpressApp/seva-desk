@@ -8,6 +8,6 @@ RUN npx ng build
 
 # --- serve it with Caddy (HTTPS, custom domains, reverse proxy to the API) ---
 FROM caddy:2.10-alpine
-# Built with base href /admin/, so it lives under /srv/admin
-COPY --from=build /src/dist/web/browser /srv/admin
+# Built with base href /app/, so it lives under /srv/app
+COPY --from=build /src/dist/web/browser /srv/app
 # The Caddyfile is mounted from infra/caddy/Caddyfile by docker-compose.prod.yml

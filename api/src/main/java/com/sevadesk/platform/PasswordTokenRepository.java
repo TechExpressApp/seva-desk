@@ -19,4 +19,8 @@ interface PasswordTokenRepository extends JpaRepository<PasswordToken, UUID> {
     @Modifying
     @Query("update PasswordToken t set t.usedAt = :now where t.userId = :userId and t.usedAt is null")
     void expireAllFor(@Param("userId") UUID userId, @Param("now") Instant now);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("delete from PasswordToken t where t.userId = :userId")
+    void deleteAllByUserId(@Param("userId") UUID userId);
 }
