@@ -1,0 +1,54 @@
+name: Android test app
+
+# Builds an installable Android test app (.apk) from web/ — no Android Studio needed.
+# Download it from the run's "Artifacts" section (Actions tab -> "Android test app" -> latest run).
+# Runs when the app's code changes on main, or by hand with "Run workflow".
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["web/**", ".github/workflows/android.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24", cache: npm, cache-dependency-path: web/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21", cache: gradle }
+
+      # GitHub's Ubuntu machines already have the Android SDK; add the platform this project compiles against.
+      - name: Android SDK platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" > /dev/null
+
+      # Keep the same signing key between builds, so a new test app installs over the old one
+      # (a different key makes Android refuse the update until the old app is removed).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore
+
+      - run: npm ci
+      - run: npm run cap:sync
+      - name: Build the .apk
+        working-directory: web/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Name the file
+        id: apk
+        run: |
+          name="iskcon-somerset-test-$(date -u +%Y%m%d)-${GITHUB_SHA::7}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: web/${{ steps.apk.outputs.name }}
+          retention-days: 30
+          if-no-files-found: error

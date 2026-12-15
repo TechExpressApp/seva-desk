@@ -21,6 +21,21 @@ One app for everyone who signs in, built from `web/` (Angular):
 
 ## Building the phone apps
 
+### Android test app without Android Studio
+
+GitHub builds an installable test app (`.apk`) whenever `web/` changes on main
+(`.github/workflows/android.yml`; also **Actions → Android test app → Run workflow**).
+
+1. On GitHub open **Actions → Android test app**, click the latest green run, and download the file under **Artifacts**
+   (it comes as a .zip; the `.apk` is inside). Files are kept 30 days.
+2. Copy the `.apk` to an Android phone (or download it there), tap it, and allow "Install unknown apps" when asked.
+3. Newer builds install over the old one. If Android says the app "conflicts" with an installed one
+   (the build's signing key is reset after ~7 days without builds), uninstall the old app first.
+
+This is a test build only: the Play Store needs a release build signed with the temple's own key.
+
+### On your own Mac
+
 Needs, once: **Android Studio** (Android SDK) and **Xcode** (from the Mac App Store), with Java 21.
 
 ```bash
