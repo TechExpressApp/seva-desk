@@ -24,8 +24,10 @@ jobs:
         with: { distribution: temurin, java-version: "21", cache: gradle }
 
       # GitHub's Ubuntu machines already have the Android SDK; add the platform this project compiles against.
-      - name: Android SDK platform
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" > /dev/null
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-37"
+          log-accepted-android-sdk-licenses: false
 
       # Keep the same signing key between builds, so a new test app installs over the old one
       # (a different key makes Android refuse the update until the old app is removed).
