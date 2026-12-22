@@ -62,16 +62,6 @@ update tenant set site = $json$
       "href": "/bhakti-vriksha"
     },
     {
-      "label": "Gita Jayanti",
-      "href": "/bhagavad-gita-course",
-      "children": [
-        {
-          "label": "Gita 18 Day Course",
-          "href": "/bhagavad-gita-course"
-        }
-      ]
-    },
-    {
       "label": "Donate",
       "href": "/donate"
     },
@@ -140,8 +130,7 @@ update tenant set site = $json$
     "suggestions": [
       "What happens at the Sunday Love Feast?",
       "Who is Krishna?",
-      "Why do devotees chant Hare Krishna?",
-      "How do I join the Bhagavad Gita course?"
+      "Why do devotees chant Hare Krishna?"
     ]
   },
   "calendarUrl": "https://1drv.ms/b/c/c1f56f15d95d5ae8/IQByoJPlg2PNT5RUURoBCqJ-AdzphP6dtkficmzRsx5_1EU?e=ObaeCx",
@@ -151,39 +140,6 @@ update tenant set site = $json$
       "description": "His Divine Grace A.C. Bhaktivedanta Swami Prabhupada, Founder-Acharya of ISKCON.",
       "heading": "Srila Prabhupada",
       "body": "<p>His Divine Grace A.C. Bhaktivedanta Swami Prabhupada (1896–1977) is the Founder-Acharya of the International Society for Krishna Consciousness (ISKCON).</p><h2>A life of service</h2><p>Born Abhay Charan De in Calcutta, he met his spiritual master, Srila Bhaktisiddhanta Sarasvati Thakura, in 1922 and was asked to bring the teachings of Lord Chaitanya to the English-speaking world. He took up that instruction for the rest of his life: writing, publishing and, in 1959, accepting the renounced order of sannyasa.</p><h2>Bringing bhakti to the West</h2><p>In 1965, at the age of 69, he travelled by cargo ship to New York with little more than a trunk of his books. A year later he founded ISKCON in a small storefront on the Lower East Side, and chanting the Hare Krishna maha-mantra soon spread to cities around the world.</p><h2>His books</h2><p>He translated and explained the great texts of the bhakti tradition, including <b>Bhagavad-gītā As It Is</b>, <b>Śrīmad-Bhāgavatam</b> and <b>Śrī Caitanya-caritāmṛta</b>. His books remain at the heart of every class and study group at our temple.</p><p><a href=\"/bg-inperson\">Join a Bhagavad Gita class</a> or <a href=\"/contact-us\">contact us</a> to learn more.</p>"
-    },
-    "bhagavad-gita-course": {
-      "title": "Bhagavad-gita 18-Day Certificate Course",
-      "description": "An 18-day Bhagavad-gita certificate course by ISKCON Somerset, based on Bhagavad-gita As It Is. Online classes Monday to Thursday at 7:30 PM Eastern Time in English, Telugu, Hindi, Tamil and Odia.",
-      "heading": "Discover the Wisdom of the Bhagavad-gita",
-      "body": "<p class=\"course-kicker\">An 18-Day Online Certificate Course · Based on <i>Bhagavad-gita As It Is</i></p><p class=\"intro\">In a fast-paced world, many of us search for lasting happiness, peace of mind, clarity and a deeper sense of purpose. The Bhagavad-gita, spoken by Lord Sri Krishna Himself, offers timeless wisdom to guide us through every challenge of life.</p><p>Hare Krishna! We warmly invite you and your family to join our <b>18-Day Bhagavad-gita Certificate Course</b>, taught by experienced ISKCON preachers and based on <i>Bhagavad-gita As It Is</i> by His Divine Grace A.C. Bhaktivedanta Swami Srila Prabhupada.</p><h2>Course at a glance</h2><dl class=\"course-facts\"><div><dt>Starts</dt><dd>Monday, November 30th</dd></div><div><dt>Time</dt><dd>7:30 PM Eastern Time (ET)</dd></div><div><dt>Class days</dt><dd>Monday to Thursday</dd></div><div><dt>Duration</dt><dd>18 days of classes</dd></div><div><dt>Format</dt><dd>Online classes</dd></div></dl><h2>Available in five languages</h2><ul class=\"course-languages\"><li>English</li><li>Telugu</li><li>Hindi</li><li>Tamil</li><li>Odia (Oriya)</li></ul><h2>Who should join</h2><p>Whether you are new to spiritual life or wish to deepen your understanding of Krishna consciousness, this course is a wonderful opportunity to nourish the soul and progress in devotional service. We encourage you to invite your family members, friends and colleagues to join you.</p><h2>How to register</h2><ol class=\"course-steps\"><li><b>Complete the registration form</b> below with your details and preferred language.</li><li><b>Join the WhatsApp group.</b> After you submit the form, you will be taken to the WhatsApp group for your language.</li><li><b>Stay informed.</b> Course updates and instructions are shared in the group, so please be sure to join it.</li></ol><p><a class=\"btn\" href=\"#signup\">Register now</a></p><blockquote class=\"course-quote\">Invest 18 days in spiritual learning and discover divine wisdom that will guide you throughout your life.</blockquote><h2>Questions?</h2><div class=\"card course-contact\"><p class=\"muted small\">For further information, please contact</p><p><b>Gopi Kantha Krishna Das</b><br><a href=\"tel:+17327071616\">732-707-1616</a></p></div><p class=\"course-motto\">Read the Gita. Live the Gita. Share the Gita.</p>",
-      "courseSignup": {
-        "course": "Bhagavad-gita 18-Day Certificate Course",
-        "heading": "Register for the course",
-        "intro": "Complete the form below and choose your preferred language. After you submit it, you will be taken directly to that language’s WhatsApp group.",
-        "languages": [
-          {
-            "name": "English",
-            "whatsapp": "https://chat.whatsapp.com/HsVMATaeVbfLql4nUmTJZA?mode=gi_t"
-          },
-          {
-            "name": "Telugu",
-            "whatsapp": "https://chat.whatsapp.com/BioMZqzkxnY8ifRwxhcNuk?mode=gi_t"
-          },
-          {
-            "name": "Hindi",
-            "whatsapp": "https://chat.whatsapp.com/L2c7mdVpEJ3GSlqA3KwTqx?mode=gi_t"
-          },
-          {
-            "name": "Oriya",
-            "whatsapp": "https://chat.whatsapp.com/GE5yQEbbTf1HvRpP4GTHSN?mode=gi_t"
-          },
-          {
-            "name": "Tamil",
-            "whatsapp": "https://chat.whatsapp.com/BBiEiMsmsx53si3nhUJAod?mode=gi_t"
-          }
-        ]
-      }
     },
     "bhakti-vriksha": {
       "title": "Bhakti Vriksha",

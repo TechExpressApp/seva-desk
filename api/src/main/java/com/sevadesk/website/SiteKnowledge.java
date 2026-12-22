@@ -100,10 +100,6 @@ final class SiteKnowledge {
             section(out, (title == null ? e.getKey() : title) + " (/" + e.getKey() + ")");
             line(out, page.description());
             line(out, text(page.body()));
-            if (page.courseSignup() != null) {
-                line(out, "Sign up on this page for " + page.courseSignup().course() + "; languages: "
-                        + String.join(", ", page.courseSignup().languages().stream().map(SiteSettings.CourseLanguage::name).toList()));
-            }
         }
         return out.toString().strip();
     }
