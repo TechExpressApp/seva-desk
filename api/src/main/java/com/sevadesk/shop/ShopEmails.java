@@ -1,6 +1,9 @@
 package com.sevadesk.shop;
 
+import com.sevadesk.platform.AppUser;
+import com.sevadesk.platform.AppUserRepository;
 import com.sevadesk.platform.Mailer;
+import com.sevadesk.platform.Role;
 import com.sevadesk.platform.TenantContext;
 import com.sevadesk.platform.TenantRepository;
 import org.springframework.stereotype.Component;
@@ -8,7 +11,9 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.util.Currency;
+import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Set;
 
 /** Plain-text emails for the shop. A mail problem never undoes an order; it is logged by the Mailer. */
 @Component
@@ -16,10 +21,12 @@ class ShopEmails {
 
     private final Mailer mailer;
     private final TenantRepository tenants;
+    private final AppUserRepository users;
 
-    ShopEmails(Mailer mailer, TenantRepository tenants) {
+    ShopEmails(Mailer mailer, TenantRepository tenants, AppUserRepository users) {
         this.mailer = mailer;
         this.tenants = tenants;
+        this.users = users;
     }
 
     void orderConfirmed(ShopOrder o) {
@@ -50,10 +57,14 @@ class ShopEmails {
 
     void newOrderForTemple(ShopOrder o) {
         var tenant = tenants.findById(TenantContext.require().id()).orElseThrow();
-        String to = tenant.getNotificationEmail();
-        if (to == null || to.isBlank()) return;
-        mailer.send(to, (o.getPickupDate() != null ? "New Maha Prasad order " : "New shop order ")
-                + o.getOrderNumber() + " – " + o.getCustomerName(), """
+        Set<String> recipients = new LinkedHashSet<>();
+        String notify = tenant.getNotificationEmail();
+        if (notify != null && !notify.isBlank()) recipients.add(notify.strip().toLowerCase());
+        recipients.addAll(shopStaffEmails());
+        if (recipients.isEmpty()) return;
+        String subject = (o.getPickupDate() != null ? "New Maha Prasad order " : "New shop order ")
+                + o.getOrderNumber() + " – " + o.getCustomerName();
+        String body = """
                 A new shop order was paid.
 
                 Order %s
@@ -67,7 +78,21 @@ class ShopEmails {
                 -- SevaDesk, %s
                 """.formatted(o.getOrderNumber(), o.getCustomerName(), o.getCustomerEmail(), o.getCustomerPhone(),
                 lines(o), totals(o), delivery(o), o.getStaffNote() == null ? "" : "Note: " + o.getStaffNote() + "\n",
-                o.getBaseUrl(), tenant.getName()));
+                o.getBaseUrl(), tenant.getName());
+        for (String to : recipients) mailer.send(to, subject, body);
+    }
+
+    /** Active staff whose roles open the shop module (administrators and the gift shop role). */
+    private Set<String> shopStaffEmails() {
+        Set<String> emails = new LinkedHashSet<>();
+        for (AppUser u : users.findAll()) {
+            if (!u.isActive() || u.getEmail() == null || u.getEmail().isBlank()) continue;
+            boolean shop = u.getRoles().stream()
+                    .filter(Role::isValid)
+                    .anyMatch(r -> Role.valueOf(r).modules().contains("shop"));
+            if (shop) emails.add(u.getEmail().strip().toLowerCase());
+        }
+        return emails;
     }
 
     void statusChanged(ShopOrder o) {
