@@ -64,25 +64,27 @@ class ExpenseImportTests extends PostgresTestBase {
                 existingPhone);
 
         String csv = String.join("\r\n",
-                "Date *,Amount *,Purpose *,Paid by first name,Paid by last name,Paid by email,Paid by phone,Notes,Batch",
-                "2026-11-29,\"$1,250.00\",Building Maintenance,Ace Roofing " + tag + ",," + email + ",,\"Roof, east side\",A",
-                "11/30/2026,-45.10,grocery,Ace Roofing " + tag + ",," + email + ",,,A",       // bank debit sign; case
-                "11/30/2026,-45.10,grocery,Ace Roofing " + tag + ",," + email + ",,,A",       // a second identical payment
-                "2026-12-01,60,Flowers,Someone,Else," + "," + existingPhone + ",,A",            // matched by phone; alias
-                "2026-12-02,10,Travel,Ace,,,,,A",                                              // unknown purpose
-                "2026-12-02,10,Other,,,,,,A",                                                  // nobody paid
-                "2099-01-01,10,Other,Ace,,,,,A") + "\r\n";
+                "Date *,Amount *,Purpose *,Category *,Paid by first name,Paid by last name,Paid by email,Paid by phone,Notes,Batch",
+                "2026-11-29,\"$1,250.00\",Building Maintenance,Utilities,Ace Roofing " + tag + ",," + email + ",,\"Roof, east side\",A",
+                "11/30/2026,-45.10,grocery,prasadam,Ace Roofing " + tag + ",," + email + ",,,A",       // bank debit sign; case
+                "11/30/2026,-45.10,grocery,prasadam,Ace Roofing " + tag + ",," + email + ",,,A",       // a second identical payment
+                "2026-12-01,60,Flowers,Flowers,Someone,Else," + "," + existingPhone + ",,A",            // matched by phone; alias
+                "2026-12-02,10,Travel,Misc,Ace,,,,,A",                                              // unknown purpose
+                "2026-12-02,10,Other,Misc,,,,,,A",                                             // nobody paid
+                "2026-12-02,10,Other,Party,Ace,,,,,A",                                         // unknown category
+                "2099-01-01,10,Other,Misc,Ace,,,,,A") + "\r\n";
 
         JsonNode preview = upload(csv, false, treasurer, 200);
-        assertThat(preview.get("rows").asInt()).isEqualTo(7);
+        assertThat(preview.get("rows").asInt()).isEqualTo(8);
         assertThat(preview.get("recorded").asInt()).isEqualTo(4);
         assertThat(new BigDecimal(preview.get("total").asText())).isEqualByComparingTo("1400.20");
         assertThat(preview.get("newContacts").asInt()).isEqualTo(1);
-        assertThat(preview.get("skipped").asInt()).isEqualTo(3);
+        assertThat(preview.get("skipped").asInt()).isEqualTo(4);
         assertThat(preview.get("problems").get(0).get("row").asInt()).isEqualTo(6);
         assertThat(preview.get("problems").get(0).get("message").asText()).contains("Travel").contains("Deity Worship");
         assertThat(preview.get("problems").get(1).get("message").asText()).contains("Who paid");
-        assertThat(preview.get("problems").get(2).get("message").asText()).contains("future");
+        assertThat(preview.get("problems").get(2).get("message").asText()).contains("Party").contains("Guest Expenses");
+        assertThat(preview.get("problems").get(3).get("message").asText()).contains("future");
         assertThat(preview.get("ignoredColumns").get(0).asText()).isEqualTo("Batch");
         assertThat(expensesPaidTo(email)).isZero();                           // a preview saves nothing
 
@@ -91,13 +93,14 @@ class ExpenseImportTests extends PostgresTestBase {
         assertThat(saved.get("recorded").asInt()).isEqualTo(4);
         assertThat(expensesPaidTo(email)).isEqualTo(3);
         var roof = somersetSql().queryForMap("""
-                select e.amount, e.purpose, e.notes, e.spent_on::text spent_on, c.first_name, c.last_name
+                select e.amount, e.purpose, e.category, e.notes, e.spent_on::text spent_on, c.first_name, c.last_name
                 from expense e join contact c on c.id = e.contact_id
                 where c.email = ? and e.purpose = 'BUILDING_MAINTENANCE'""", email);
         assertThat((BigDecimal) roof.get("amount")).isEqualByComparingTo("1250.00");
         assertThat(roof.get("notes")).isEqualTo("Roof, east side");
         assertThat(roof.get("spent_on")).isEqualTo("2026-11-29");
         assertThat(roof.get("first_name")).isEqualTo("Ace Roofing " + tag);
+        assertThat(roof.get("category")).isEqualTo("UTILITIES");
         var flowers = somersetSql().queryForMap("""
                 select e.purpose, c.first_name from expense e join contact c on c.id = e.contact_id
                 where c.phone = ?""", existingPhone);
@@ -112,17 +115,17 @@ class ExpenseImportTests extends PostgresTestBase {
 
     @Test
     void onlyAdminsAndTreasurersImportAndBadFilesAreExplained() throws Exception {
-        upload("Date,Amount,Purpose,Paid by\n2026-12-01,5,Other,Ace\n", false, frontDesk, 403);
+        upload("Date,Amount,Purpose,Category,Paid by\n2026-12-01,5,Other,Misc,Ace\n", false, frontDesk, 403);
         var template = mvc.perform(get("/api/expenses/import/template").with(host(SITE))
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + treasurer)).andReturn().getResponse();
         assertThat(template.getStatus()).isEqualTo(200);
         assertThat(template.getContentAsString(StandardCharsets.UTF_8))
-                .contains("Date *,Amount *,Purpose *,Paid by first name,Paid by last name,Paid by email,Paid by phone,Notes");
+                .contains("Date *,Amount *,Purpose *,Category *,Paid by first name,Paid by last name,Paid by email,Paid by phone,Notes");
         assertThat(upload("Name,Amount\nA,5\n", false, treasurer, 400).get("detail").asText())
-                .contains("Missing: Date, Purpose");
-        assertThat(upload("Date,Amount,Purpose\n2026-12-01,5,Other\n", false, treasurer, 400).get("detail").asText())
+                .contains("Missing: Date, Purpose, Category");
+        assertThat(upload("Date,Amount,Purpose,Category\n2026-12-01,5,Other,Misc\n", false, treasurer, 400).get("detail").asText())
                 .contains("person responsible");
-        assertThat(upload("Date,Amount,Purpose,Responsible\n", false, treasurer, 400).get("detail").asText())
+        assertThat(upload("Date,Amount,Purpose,Category,Responsible\n", false, treasurer, 400).get("detail").asText())
                 .contains("no expenses");
     }
 

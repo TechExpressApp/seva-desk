@@ -45,12 +45,16 @@ class ExpenseController {
                        @NotNull(message = "Choose the date") LocalDate spentOn,
                        @NotNull @Positive @Digits(integer = 10, fraction = 2) BigDecimal amount,
                        @NotNull(message = "Choose a purpose") ExpensePurpose purpose,
+                       @NotNull(message = "Choose a category") ExpenseCategory category,
                        @Size(max = 500) String notes) {}
 
     record ExpenseView(UUID id, UUID contactId, String name, LocalDate spentOn, BigDecimal amount,
-                       ExpensePurpose purpose, String purposeLabel, String notes) {}
+                       ExpensePurpose purpose, String purposeLabel, ExpenseCategory category, String categoryLabel,
+                       String notes) {}
 
     record PurposeOption(ExpensePurpose value, String label) {}
+
+    record CategoryOption(ExpenseCategory value, String label) {}
 
     record PurposeTotal(ExpensePurpose purpose, String label, BigDecimal amount) {}
 
@@ -71,12 +75,13 @@ class ExpenseController {
     @GetMapping
     @Transactional(readOnly = true)
     Page<ExpenseView> list(@RequestParam(required = false) ExpensePurpose purpose,
+                           @RequestParam(required = false) ExpenseCategory category,
                            @RequestParam(required = false) UUID contactId,
                            @RequestParam(required = false) LocalDate from,
                            @RequestParam(required = false) LocalDate to,
                            @RequestParam(defaultValue = "0") int page,
                            @RequestParam(defaultValue = "25") int size) {
-        var result = expenses.search(purpose, contactId, from, to, PageRequest.of(Math.max(page, 0), Math.min(size, 100)));
+        var result = expenses.search(purpose, category, contactId, from, to, PageRequest.of(Math.max(page, 0), Math.min(size, 100)));
         var names = names(result.getContent());
         return result.map(e -> view(e, names));
     }
@@ -84,6 +89,11 @@ class ExpenseController {
     @GetMapping("/purposes")
     List<PurposeOption> purposes() {
         return Arrays.stream(ExpensePurpose.values()).map(p -> new PurposeOption(p, p.label())).toList();
+    }
+
+    @GetMapping("/categories")
+    List<CategoryOption> categories() {
+        return Arrays.stream(ExpenseCategory.values()).map(c -> new CategoryOption(c, c.label())).toList();
     }
 
     /** This month and this year (calendar, in the temple's time zone), and this month by purpose. */
@@ -110,7 +120,7 @@ class ExpenseController {
     @Transactional
     ExpenseView create(@Valid @RequestBody ExpenseForm f) {
         var contact = contact(f.contactId());
-        var e = service.record(new Expense(contact.getId(), f.purpose(), f.amount(), f.spentOn(), f.notes()));
+        var e = service.record(new Expense(contact.getId(), f.purpose(), f.category(), f.amount(), f.spentOn(), f.notes()));
         return view(e, Map.of(contact.getId(), contact.getFullName()));
     }
 
@@ -119,7 +129,7 @@ class ExpenseController {
     ExpenseView update(@PathVariable UUID id, @Valid @RequestBody ExpenseForm f) {
         var contact = contact(f.contactId());
         var e = find(id);
-        e.update(contact.getId(), f.purpose(), f.amount(), f.spentOn(), f.notes());
+        e.update(contact.getId(), f.purpose(), f.category(), f.amount(), f.spentOn(), f.notes());
         service.changed(e);
         return view(e, Map.of(contact.getId(), contact.getFullName()));
     }
@@ -151,6 +161,6 @@ class ExpenseController {
     private static ExpenseView view(Expense e, Map<UUID, String> names) {
         String name = e.getContactId() == null ? "—" : names.getOrDefault(e.getContactId(), "—");
         return new ExpenseView(e.getId(), e.getContactId(), name, e.getSpentOn(), e.getAmount(), e.getPurpose(),
-                e.getPurpose().label(), e.getNotes());
+                e.getPurpose().label(), e.getCategory(), e.getCategory() == null ? null : e.getCategory().label(), e.getNotes());
     }
 }

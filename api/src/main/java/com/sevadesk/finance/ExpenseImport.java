@@ -40,16 +40,16 @@ class ExpenseImport {
     static final int MAX_ERRORS_SHOWN = 200;
     static final BigDecimal MAX_AMOUNT = new BigDecimal("10000000");
 
-    /** The template's columns, in order. The first three are required, and each row needs the person who paid. */
+    /** The template's columns, in order. The first four are required, and each row needs the person who paid. */
     enum Column {
-        DATE("Date"), AMOUNT("Amount"), PURPOSE("Purpose"), FIRST_NAME("Paid by first name"),
+        DATE("Date"), AMOUNT("Amount"), PURPOSE("Purpose"), CATEGORY("Category"), FIRST_NAME("Paid by first name"),
         LAST_NAME("Paid by last name"), EMAIL("Paid by email"), PHONE("Paid by phone"), NOTES("Notes"),
         FULL_NAME(null);                                    // "Paid by" / "Responsible": one column with the whole name
 
         final String header;
         Column(String header) { this.header = header; }
 
-        boolean required() { return ordinal() <= PURPOSE.ordinal(); }
+        boolean required() { return ordinal() <= CATEGORY.ordinal(); }
 
         static Column byHeader(String h) {
             String key = normalize(h);
@@ -57,7 +57,8 @@ class ExpenseImport {
             return switch (key) {                      // common names from other spreadsheets and bank exports
                 case "expensedate", "dateofexpense", "paidon", "paymentdate", "spenton", "datepaid" -> DATE;
                 case "expenseamount", "total", "amountusd", "amount($)", "amount$", "amountpaid" -> AMOUNT;
-                case "category", "expensecategory", "type", "expensetype", "head", "account" -> PURPOSE;
+                case "type", "expensetype", "expensepurpose", "for" -> PURPOSE;
+                case "expensecategory", "categoryname", "head", "account", "class" -> CATEGORY;
                 case "firstname", "first", "givenname", "responsiblefirstname", "spentbyfirstname" -> FIRST_NAME;
                 case "lastname", "last", "surname", "familyname", "responsiblelastname", "spentbylastname" -> LAST_NAME;
                 case "email", "emailaddress", "e-mail", "responsibleemail", "spentbyemail" -> EMAIL;
@@ -155,7 +156,7 @@ class ExpenseImport {
                     continue;
                 }
                 if (match.matchedBy() == ContactMatcher.MatchedBy.CREATED) newContacts++;
-                service.record(new Expense(contactId, p.purpose(), p.amount(), p.date(), p.notes()));
+                service.record(new Expense(contactId, p.purpose(), p.category(), p.amount(), p.date(), p.notes()));
                 recorded++;
                 total = total.add(p.amount());
             } catch (ImportProblem e) {
@@ -171,8 +172,8 @@ class ExpenseImport {
 
     // ---- one row ---------------------------------------------------------------------------------------------
 
-    private record Parsed(LocalDate date, BigDecimal amount, ExpensePurpose purpose, ContactMatcher.DonorDetails paidBy,
-                          String notes) {}
+    private record Parsed(LocalDate date, BigDecimal amount, ExpensePurpose purpose, ExpenseCategory category,
+                          ContactMatcher.DonorDetails paidBy, String notes) {}
 
     private static Parsed parse(List<String> cells, Map<Column, Integer> at) {
         String dateText = text(cells, at, Column.DATE, 40);
@@ -181,6 +182,8 @@ class ExpenseImport {
         if (amountText == null) throw new ImportProblem("Amount is missing.");
         String purposeText = text(cells, at, Column.PURPOSE, 60);
         if (purposeText == null) throw new ImportProblem("Purpose is missing.");
+        String categoryText = text(cells, at, Column.CATEGORY, 60);
+        if (categoryText == null) throw new ImportProblem("Category is missing.");
 
         String email = text(cells, at, Column.EMAIL, 200);
         if (email != null) {
@@ -200,7 +203,7 @@ class ExpenseImport {
         }
         var paidBy = new ContactMatcher.DonorDetails(first, last, email, phone);
         if (!paidBy.hasAny()) throw new ImportProblem("Who paid is missing. Fill in the responsible person's name, email or phone.");
-        return new Parsed(date(dateText), amount(amountText), purpose(purposeText), paidBy, text(cells, at, Column.NOTES, 500));
+        return new Parsed(date(dateText), amount(amountText), purpose(purposeText), category(categoryText), paidBy, text(cells, at, Column.NOTES, 500));
     }
 
     private static LocalDate date(String v) {
@@ -249,6 +252,25 @@ class ExpenseImport {
             case "misc", "miscellaneous", "general" -> ExpensePurpose.OTHER;
             default -> throw new ImportProblem("Purpose \"" + v + "\" is not one of: "
                     + Arrays.stream(ExpensePurpose.values()).map(ExpensePurpose::label).collect(Collectors.joining(", ")) + ".");
+        };
+    }
+
+    /** The category's name as SevaDesk shows it ("Guest Expenses"), ignoring case, spaces and punctuation. */
+    static ExpenseCategory category(String v) {
+        String k = key(v);
+        for (ExpenseCategory c : ExpenseCategory.values()) {
+            if (key(c.label()).equals(k) || key(c.name()).equals(k)) return c;
+        }
+        return switch (k) {
+            case "utility", "electricity", "electric", "gas", "water", "internet", "phone", "power" -> ExpenseCategory.UTILITIES;
+            case "prasad", "prasadamkitchen", "kitchen", "food", "feast", "sundayfeast" -> ExpenseCategory.PRASADAM;
+            case "festival", "event", "events", "utsav" -> ExpenseCategory.FESTIVALS;
+            case "flower", "garland", "garlands" -> ExpenseCategory.FLOWERS;
+            case "guest", "guests", "guestexpense", "guestexpences", "guestexpence", "hospitality" -> ExpenseCategory.GUEST_EXPENSES;
+            case "construction", "newtemple", "building", "templebuilding" -> ExpenseCategory.TEMPLE_CONSTRUCTION;
+            case "miscellaneous", "other", "others", "general" -> ExpenseCategory.MISC;
+            default -> throw new ImportProblem("Category \"" + v + "\" is not one of: "
+                    + Arrays.stream(ExpenseCategory.values()).map(ExpenseCategory::label).collect(Collectors.joining(", ")) + ".");
         };
     }
 

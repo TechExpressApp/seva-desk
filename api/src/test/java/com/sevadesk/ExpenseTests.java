@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
-/** Expenses: paid to a contact, on a date, for one of the fixed purposes. */
+/** Expenses: linked to a contact, on a date, with a purpose and a category from fixed lists. */
 class ExpenseTests extends PostgresTestBase {
 
     static final String SITE = "www.iskconsomerset.org";
@@ -62,16 +62,18 @@ class ExpenseTests extends PostgresTestBase {
     @Test
     void addEditListAndDeleteAnExpense() throws Exception {
         JsonNode created = call(post("/api/expenses"), treasurer, """
-                {"contactId":"%s","spentOn":"%s","amount":1250.50,"purpose":"GROCERY","notes":"Sunday feast vegetables"}
+                {"contactId":"%s","spentOn":"%s","amount":1250.50,"purpose":"GROCERY","category":"PRASADAM","notes":"Sunday feast vegetables"}
                 """.formatted(vendorId, today), 201);
         assertThat(created.get("name").asText()).startsWith("Govinda Grocers");
         assertThat(created.get("purposeLabel").asText()).isEqualTo("Grocery");
+        assertThat(created.get("categoryLabel").asText()).isEqualTo("Prasadam");
         String id = created.get("id").asText();
 
         JsonNode updated = call(put("/api/expenses/" + id), treasurer, """
-                {"contactId":"%s","spentOn":"%s","amount":1300,"purpose":"DEITY_WORSHIP"}
+                {"contactId":"%s","spentOn":"%s","amount":1300,"purpose":"DEITY_WORSHIP","category":"GUEST_EXPENSES"}
                 """.formatted(vendorId, today), 200);
         assertThat(updated.get("purposeLabel").asText()).isEqualTo("Deity Worship");
+        assertThat(updated.get("categoryLabel").asText()).isEqualTo("Guest Expenses");
         assertThat(updated.get("notes").isNull()).isTrue();
 
         // filters: by purpose and by person
@@ -79,6 +81,12 @@ class ExpenseTests extends PostgresTestBase {
         assertThat(byPurpose.at("/page/totalElements").asLong()).isEqualTo(1);
         JsonNode otherPurpose = call(get("/api/expenses").param("purpose", "BOOKS").param("contactId", vendorId), treasurer, null, 200);
         assertThat(otherPurpose.at("/page/totalElements").asLong()).isZero();
+        JsonNode byCategory = call(get("/api/expenses").param("category", "GUEST_EXPENSES").param("contactId", vendorId), treasurer, null, 200);
+        assertThat(byCategory.at("/page/totalElements").asLong()).isEqualTo(1);
+        JsonNode otherCategory = call(get("/api/expenses").param("category", "FLOWERS").param("contactId", vendorId), treasurer, null, 200);
+        assertThat(otherCategory.at("/page/totalElements").asLong()).isZero();
+        assertThat(call(get("/api/expenses/categories"), treasurer, null, 200).toString())
+                .contains("Utilities", "Prasadam", "Festivals", "Flowers", "Guest Expenses", "Temple Construction", "Misc");
         JsonNode inRange = call(get("/api/expenses").param("contactId", vendorId)
                 .param("from", today.minusDays(1).toString()).param("to", today.toString()), treasurer, null, 200);
         assertThat(inRange.at("/page/totalElements").asLong()).isEqualTo(1);
@@ -98,9 +106,9 @@ class ExpenseTests extends PostgresTestBase {
         String big = call(post("/api/contacts"), treasurer, "{\"firstName\":\"Anant\",\"lastName\":\"Builders " + tag + "\"}", 201).get("id").asText();
         String small = call(post("/api/contacts"), treasurer, "{\"firstName\":\"Bhima\",\"lastName\":\"Books " + tag + "\"}", 201).get("id").asText();
         for (String body : List.of(
-                "{\"contactId\":\"%s\",\"spentOn\":\"%s\",\"amount\":5000,\"purpose\":\"CONSTRUCTION\"}".formatted(big, today),
-                "{\"contactId\":\"%s\",\"spentOn\":\"%s\",\"amount\":2500,\"purpose\":\"CONSTRUCTION\"}".formatted(big, today.minusDays(3)),
-                "{\"contactId\":\"%s\",\"spentOn\":\"%s\",\"amount\":120.50,\"purpose\":\"BOOKS\"}".formatted(small, today))) {
+                "{\"contactId\":\"%s\",\"spentOn\":\"%s\",\"amount\":5000,\"purpose\":\"CONSTRUCTION\",\"category\":\"MISC\"}".formatted(big, today),
+                "{\"contactId\":\"%s\",\"spentOn\":\"%s\",\"amount\":2500,\"purpose\":\"CONSTRUCTION\",\"category\":\"MISC\"}".formatted(big, today.minusDays(3)),
+                "{\"contactId\":\"%s\",\"spentOn\":\"%s\",\"amount\":120.50,\"purpose\":\"BOOKS\",\"category\":\"MISC\"}".formatted(small, today))) {
             call(post("/api/expenses"), treasurer, body, 201);
         }
 
@@ -134,20 +142,25 @@ class ExpenseTests extends PostgresTestBase {
     @Test
     void nameMustBeAContactAndPurposeFromTheList() throws Exception {
         call(post("/api/expenses"), treasurer, """
-                {"spentOn":"%s","amount":10,"purpose":"BOOKS"}""".formatted(today), 400);
+                {"spentOn":"%s","amount":10,"purpose":"BOOKS","category":"MISC"}""".formatted(today), 400);
         call(post("/api/expenses"), treasurer, """
-                {"contactId":"%s","spentOn":"%s","amount":10,"purpose":"BOOKS"}""".formatted(UUID.randomUUID(), today), 400);
+                {"contactId":"%s","spentOn":"%s","amount":10,"purpose":"BOOKS","category":"MISC"}""".formatted(UUID.randomUUID(), today), 400);
         call(post("/api/expenses"), treasurer, """
-                {"contactId":"%s","spentOn":"%s","amount":10,"purpose":"PARTY"}""".formatted(vendorId, today), 400);
+                {"contactId":"%s","spentOn":"%s","amount":10,"purpose":"PARTY","category":"MISC"}""".formatted(vendorId, today), 400);
         call(post("/api/expenses"), treasurer, """
-                {"contactId":"%s","spentOn":"%s","amount":-5,"purpose":"BOOKS"}""".formatted(vendorId, today), 400);
+                {"contactId":"%s","spentOn":"%s","amount":-5,"purpose":"BOOKS","category":"MISC"}""".formatted(vendorId, today), 400);
+        // the category is required and must come from the list
+        call(post("/api/expenses"), treasurer, """
+                {"contactId":"%s","spentOn":"%s","amount":10,"purpose":"BOOKS"}""".formatted(vendorId, today), 400);
+        call(post("/api/expenses"), treasurer, """
+                {"contactId":"%s","spentOn":"%s","amount":10,"purpose":"BOOKS","category":"PARTY"}""".formatted(vendorId, today), 400);
     }
 
     @Test
     void onlyTreasurersAndAdminsSeeExpenses() throws Exception {
         call(get("/api/expenses"), frontDesk, null, 403);
         call(post("/api/expenses"), frontDesk, """
-                {"contactId":"%s","spentOn":"%s","amount":10,"purpose":"BOOKS"}""".formatted(vendorId, today), 403);
+                {"contactId":"%s","spentOn":"%s","amount":10,"purpose":"BOOKS","category":"MISC"}""".formatted(vendorId, today), 403);
     }
 
     private String login(String email) throws Exception {

@@ -71,7 +71,7 @@ class ContactDeleteTests extends PostgresTestBase {
         String last = "Spender" + UUID.randomUUID().toString().substring(0, 8);
         String id = newContact(last);
         call(post("/api/expenses").contentType(MediaType.APPLICATION_JSON).content("""
-                {"contactId":"%s","spentOn":"2026-12-01","amount":25,"purpose":"GROCERY"}""".formatted(id)), admin, 201);
+                {"contactId":"%s","spentOn":"2026-12-01","amount":25,"purpose":"GROCERY","category":"PRASADAM"}""".formatted(id)), admin, 201);
 
         JsonNode links = read(call(get("/api/contacts/" + id + "/links"), admin, 200));
         assertThat(links.get("canDelete").asBoolean()).isFalse();

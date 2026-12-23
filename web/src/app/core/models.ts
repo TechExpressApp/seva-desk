@@ -182,6 +182,9 @@ export interface PasswordIssued {
 export type ExpensePurpose =
   | 'BUILDING_MAINTENANCE' | 'CONSTRUCTION' | 'DEITY_WORSHIP' | 'GROCERY' | 'MONK_DONATION' | 'BOOKS' | 'OTHER';
 
+export type ExpenseCategory =
+  | 'UTILITIES' | 'PRASADAM' | 'FESTIVALS' | 'FLOWERS' | 'GUEST_EXPENSES' | 'TEMPLE_CONSTRUCTION' | 'MISC';
+
 export interface Expense {
   id: string;
   contactId: string | null;
@@ -190,6 +193,8 @@ export interface Expense {
   amount: number;
   purpose: ExpensePurpose;
   purposeLabel: string;
+  category: ExpenseCategory;
+  categoryLabel: string;
   notes: string | null;
 }
 

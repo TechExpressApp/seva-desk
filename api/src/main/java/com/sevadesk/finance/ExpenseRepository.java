@@ -13,16 +13,18 @@ public interface ExpenseRepository extends JpaRepository<Expense, UUID> {
 
     Page<Expense> findAllByOrderBySpentOnDescCreatedAtDesc(Pageable pageable);
 
-    /** Optional filters: purpose, contact, date range. */
+    /** Optional filters: purpose, category, contact, date range. */
     @Query("""
         select e from Expense e
         where (:purpose is null or e.purpose = :purpose)
+          and (:category is null or e.category = :category)
           and (:contactId is null or e.contactId = :contactId)
           and (cast(:from as date) is null or e.spentOn >= :from)
           and (cast(:to as date) is null or e.spentOn <= :to)
         order by e.spentOn desc, e.createdAt desc
         """)
-    Page<Expense> search(@Param("purpose") ExpensePurpose purpose, @Param("contactId") UUID contactId,
+    Page<Expense> search(@Param("purpose") ExpensePurpose purpose, @Param("category") ExpenseCategory category,
+                         @Param("contactId") UUID contactId,
                          @Param("from") LocalDate from, @Param("to") LocalDate to, Pageable pageable);
 
     /** An expense recorded before {@code before} with the same person, purpose, amount and day (import repeats). */
