@@ -136,6 +136,15 @@ class WebsiteController {
         return "site/contact";
     }
 
+    /** How to get the temple's app: Android download (or Google Play), iPhone App Store or Add to Home Screen. */
+    @GetMapping("/get-the-app")
+    String getTheApp(Model model, HttpServletResponse response) {
+        var apps = site(model).apps();
+        if (apps == null) return notFound(response);
+        model.addAttribute("apps", apps);
+        return "site/get-the-app";
+    }
+
     /** "Subscribe for event notifications" on the contact page: becomes a contact in SevaDesk with email consent. */
     @PostMapping("/subscribe")
     @Transactional

@@ -50,16 +50,7 @@ class PwaController {
     @GetMapping(path = "/manifest.webmanifest", produces = "application/manifest+json")
     ResponseEntity<Map<String, Object>> manifest() {
         Tenant t = temple();
-        String folder = iconFolder(t.getSlug());
-        List<Map<String, String>> icons = new ArrayList<>();
-        if (folder != null) {
-            icons.add(Map.of("src", folder + "/icon-192.png", "sizes", "192x192", "type", "image/png", "purpose", "any"));
-            icons.add(Map.of("src", folder + "/icon-512.png", "sizes", "512x512", "type", "image/png", "purpose", "any"));
-            icons.add(Map.of("src", folder + "/icon-maskable-512.png", "sizes", "512x512", "type", "image/png",
-                    "purpose", "maskable"));
-        } else if (t.getLogoUrl() != null) {
-            icons.add(Map.of("src", t.getLogoUrl(), "sizes", "any", "purpose", "any"));
-        }
+        List<Map<String, String>> icons = icons(t);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", "/");
         m.put("name", t.getName());
@@ -75,6 +66,51 @@ class PwaController {
                 Map.of("name", "Upcoming events", "url", "/events"),
                 Map.of("name", "Donate", "url", "/donate")));
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofHours(1))).body(m);
+    }
+
+    /**
+     * The manifest of the SevaDesk app at /app (sign-in, events, giving, orders…), separate from the website's: on an
+     * iPhone, "Add to Home Screen" on /app makes it an app with the temple's name and icon that opens full screen.
+     */
+    @GetMapping(path = "/app.webmanifest", produces = "application/manifest+json")
+    ResponseEntity<Map<String, Object>> appManifest() {
+        Tenant t = temple();
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", "/app/");
+        m.put("name", t.getName());
+        m.put("short_name", appName(t));
+        m.put("description", "Events, your giving, orders and more at " + t.getName() + ".");
+        m.put("start_url", "/app/");
+        m.put("scope", "/app/");
+        m.put("display", "standalone");
+        m.put("background_color", "#ffffff");
+        m.put("theme_color", color(t.getPrimaryColor(), "#B5462B"));
+        m.put("icons", icons(t));
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofHours(1))).body(m);
+    }
+
+    /** The app's home-screen icon on iPhones (the /app page is static, so it asks here for the temple's own). */
+    @GetMapping("/app-icon.png")
+    ResponseEntity<Void> appIcon() {
+        Tenant t = temple();
+        String folder = iconFolder(t.getSlug());
+        String icon = folder != null ? folder + "/apple-touch-icon.png" : t.getLogoUrl() != null ? t.getLogoUrl() : "/site/lotus.svg";
+        return ResponseEntity.status(302).location(java.net.URI.create(icon))
+                .cacheControl(CacheControl.maxAge(Duration.ofHours(1))).build();
+    }
+
+    private static List<Map<String, String>> icons(Tenant t) {
+        String folder = iconFolder(t.getSlug());
+        List<Map<String, String>> icons = new ArrayList<>();
+        if (folder != null) {
+            icons.add(Map.of("src", folder + "/icon-192.png", "sizes", "192x192", "type", "image/png", "purpose", "any"));
+            icons.add(Map.of("src", folder + "/icon-512.png", "sizes", "512x512", "type", "image/png", "purpose", "any"));
+            icons.add(Map.of("src", folder + "/icon-maskable-512.png", "sizes", "512x512", "type", "image/png",
+                    "purpose", "maskable"));
+        } else if (t.getLogoUrl() != null) {
+            icons.add(Map.of("src", t.getLogoUrl(), "sizes", "any", "purpose", "any"));
+        }
+        return icons;
     }
 
     /**

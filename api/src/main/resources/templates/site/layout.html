@@ -88,6 +88,7 @@
       <h3>Visit</h3>
       <p><a href="/events">Upcoming events</a></p>
       <p><a href="/contact-us">Get event updates</a></p>
+      <p th:if="${site.apps}"><a href="/get-the-app">Get the app</a></p>
       <p th:each="s : ${site.social}"><a th:href="${s.url}" th:text="${s.label}" target="_blank" rel="noopener">Social</a></p>
     </div>
   </div>

@@ -31,7 +31,17 @@ public record SiteSettings(
         String calendarUrl,
         Map<String, Page> pages,
         Donate donate,
-        Chat chat) {
+        Chat chat,
+        Apps apps) {
+
+    /**
+     * The temple's phone apps, shown on the /get-the-app page (optional; leave it out and the page is not found).
+     * androidApk: the download address of the signed Android app (.apk), e.g. the GitHub release the Android build
+     * publishes; googlePlay / appStore: the store pages, once the app is listed there. iPhone users without an App
+     * Store link are shown how to add the web app (/app) to their home screen.
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Apps(String androidApk, String googlePlay, String appStore) {}
 
     /**
      * The "Ask Prabhuji" question box on every page (optional; leave it out to switch the box off for this temple).

@@ -38,6 +38,25 @@ class AppInstallTests extends PostgresTestBase {
     }
 
     @Test
+    void theGetTheAppPageOffersTheAndroidDownloadAndTheIphoneHomeScreenSteps() throws Exception {
+        mvc.perform(get("/get-the-app").with(host(SITE)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("releases/download/android-app/iskcon-somerset.apk")))
+                .andExpect(content().string(containsString("Add to Home Screen")));
+        mvc.perform(get("/").with(host(SITE))).andExpect(content().string(containsString("href=\"/get-the-app\"")));
+
+        // the app at /app has its own manifest and home-screen icon, so an iPhone adds it with the temple's name
+        JsonNode m = json.readTree(mvc.perform(get("/app.webmanifest").with(host(SITE)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(m.get("start_url").asText()).isEqualTo("/app/");
+        assertThat(m.get("scope").asText()).isEqualTo("/app/");
+        assertThat(m.get("name").asText()).isEqualTo("ISKCON Somerset");
+        mvc.perform(get("/app-icon.png").with(host(SITE)))
+                .andExpect(status().isFound())
+                .andExpect(header().string("Location", "/site/app/iskconsomerset/apple-touch-icon.png"));
+    }
+
+    @Test
     void theServiceWorkerSavesMenuPagesButNeverPersonalOnes() throws Exception {
         String sw = mvc.perform(get("/sw.js").with(host(SITE)))
                 .andExpect(status().isOk())

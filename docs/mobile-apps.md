@@ -21,6 +21,26 @@ One app for everyone who signs in, built from `web/` (Angular):
 
 ## Building the phone apps
 
+### Getting the apps from the website
+
+The website's **Get the app** page (`/get-the-app`, linked in the footer; `apps` in the site settings) offers:
+
+- **Android:** the signed app, downloaded straight from the website. GitHub builds it and publishes it as
+  `iskcon-somerset.apk` on the release **android-app**
+  (`https://github.com/TechExpressApp/seva-desk/releases/download/android-app/iskcon-somerset.apk`), replacing the
+  previous version each time `web/` changes on main. Each build has a higher version number (`1.0.<run>`), so it
+  installs over the old app and keeps the sign-in.
+- **iPhone / iPad:** Apple only installs apps from the App Store, so the page shows how to add the web app (`/app`)
+  to the home screen in Safari. `/app.webmanifest` and `/app-icon.png` give it the temple's name and icon and make it
+  open full screen. Once the app is in the App Store, set `apps.appStore` and the page links there instead.
+
+**The release key.** The Android app is signed with the temple's own key, created on 2026-12-23 and kept on the
+admin's Mac in `~/.sevadesk/android/` (not in Git). GitHub signs with it from three repository secrets
+(**Settings → Secrets and variables → Actions**): `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and
+`ANDROID_KEY_ALIAS`; their values are in `~/.sevadesk/android/github-secrets.txt`. Keep a backup of the key file and
+its password (e.g. in the temple's password manager). **If the key is lost, installed apps can never be updated**:
+everyone would have to uninstall and install again. Without the secrets, GitHub builds only the test app below.
+
 ### Android test app without Android Studio
 
 GitHub builds an installable test app (`.apk`) whenever `web/` changes on main
@@ -69,4 +89,4 @@ Accounts (in the temple's name): **Apple Developer Program** ($99/year) and **Go
 - [ ] Donations: the apps open Stripe's page in the phone's browser (Safari / Chrome), as Apple requires for
       organisations that aren't approved nonprofits (guideline 3.2.2). If the temple is an approved nonprofit with Apple,
       in-app giving with Apple Pay is possible later.
-- [ ] Android: signing key (Play App Signing) stored safely; iOS: signing in Xcode with the temple's team.
+- [ ] Android: the release key above (for Play, upload it or let Play App Signing manage it) stored safely; iOS: signing in Xcode with the temple's team.

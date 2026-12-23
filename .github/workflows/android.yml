@@ -1,8 +1,12 @@
-name: Android test app
+name: Android app
 
-# Builds an installable Android test app (.apk) from web/ — no Android Studio needed.
-# Download it from the run's "Artifacts" section (Actions tab -> "Android test app" -> latest run).
-# Runs when the app's code changes on main, or by hand with "Run workflow".
+# Builds the Android app (.apk) from web/ — no Android Studio needed. Runs when the app's code changes on main, or by
+# hand with "Run workflow".
+#
+# With the temple's release key in the repository's secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS; see docs/mobile-apps.md), it builds the signed app and publishes it to the GitHub release
+# "android-app" as iskcon-somerset.apk, the file the website's /get-the-app page links to. Without the key it builds
+# a test app signed with a throwaway key, downloadable from the run's "Artifacts" section only.
 on:
   workflow_dispatch:
   push:
@@ -10,12 +14,19 @@ on:
     paths: ["web/**", ".github/workflows/android.yml"]
 
 permissions:
-  contents: read
+  contents: write   # to publish the release
+
+concurrency: { group: android-app, cancel-in-progress: false }
 
 jobs:
   apk:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: web } }
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      # each build a higher number, so a new app installs over the old one
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+      ANDROID_VERSION_NAME: 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,21 +43,44 @@ jobs:
       # Keep the same signing key between builds, so a new test app installs over the old one
       # (a different key makes Android refuse the update until the old app is removed).
       - uses: actions/cache@v4
+        if: env.HAS_KEY != 'true'
         with:
           path: ~/.android/debug.keystore
           key: android-debug-keystore
 
       - run: npm ci
       - run: npm run cap:sync
-      - name: Build the .apk
+      - name: Build the test .apk (no release key)
+        if: env.HAS_KEY != 'true'
         working-directory: web/android
         run: ./gradlew --no-daemon assembleDebug
+
+      - name: Build the signed .apk
+        if: env.HAS_KEY == 'true'
+        working-directory: web/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          ./gradlew --no-daemon assembleRelease
+          rm -f "$ANDROID_KEYSTORE_FILE"
+          # fails the build if the app isn't signed with the release key
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs \
+            app/build/outputs/apk/release/app-release.apk | grep -m1 "certificate DN"
 
       - name: Name the file
         id: apk
         run: |
-          name="iskcon-somerset-test-$(date -u +%Y%m%d)-${GITHUB_SHA::7}.apk"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "$name"
+          if [ "$HAS_KEY" = true ]; then
+            name="iskcon-somerset-$ANDROID_VERSION_NAME.apk"
+            cp android/app/build/outputs/apk/release/app-release.apk "$name"
+          else
+            name="iskcon-somerset-test-$(date -u +%Y%m%d)-${GITHUB_SHA::7}.apk"
+            cp android/app/build/outputs/apk/debug/app-debug.apk "$name"
+          fi
           echo "name=$name" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
@@ -54,3 +88,18 @@ jobs:
           path: web/${{ steps.apk.outputs.name }}
           retention-days: 30
           if-no-files-found: error
+
+      # The website links to https://github.com/<repo>/releases/download/android-app/iskcon-somerset.apk
+      - name: Publish for the website
+        if: env.HAS_KEY == 'true' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NAME: ${{ steps.apk.outputs.name }}
+        run: |
+          cp "$NAME" iskcon-somerset.apk
+          notes="Version $ANDROID_VERSION_NAME of the ISKCON Somerset Android app, built $(date -u +%Y-%m-%d) from ${GITHUB_SHA::7}. Install it from the temple website's Get the app page."
+          gh release view android-app >/dev/null 2>&1 \
+            || gh release create android-app --title "ISKCON Somerset Android app" --notes "$notes" --latest=false
+          gh release upload android-app iskcon-somerset.apk --clobber
+          gh release edit android-app --notes "$notes"

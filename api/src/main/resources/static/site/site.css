@@ -323,6 +323,19 @@ h3 { font-size: 1.2rem; }
 @media (max-width: 800px) { .page-give-grid { grid-template-columns: 1fr; } }
 .ways-card .ways { margin: 0; }
 
+/* Get the app (/get-the-app) */
+.app-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 8px; }
+.app-card { padding: 24px; position: relative; }
+.app-card h2 { display: flex; align-items: center; gap: 10px; margin-top: 0; }
+.app-card.is-mine { border: 2px solid var(--brand); }
+.app-mine { position: absolute; top: 14px; right: 16px; margin: 0; font-size: .75rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--brand); }
+.app-steps { padding-left: 1.3em; }
+.app-steps li { margin-bottom: 10px; }
+.share-icon { vertical-align: -3px; color: #007aff; }
+.get-app .small { font-size: .88rem; }
+.get-app-web { margin-top: 24px; }
+
 /* Gift shop (/gift-shop) */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .link-btn { background: none; border: 0; padding: 0; color: var(--brand); font: inherit; font-size: .88rem; text-decoration: underline; cursor: pointer; }

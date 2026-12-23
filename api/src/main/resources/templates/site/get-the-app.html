@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{site/layout :: head('Get the app', 'Get the ' + ${temple.name} + ' app for Android and iPhone: events, your giving and receipts, gift shop orders, songs and more.')}"></head>
+<body>
+<header th:replace="~{site/layout :: header}"></header>
+<main class="wrap section get-app">
+  <h1>Get the <span th:text="${appName}">temple</span> app</h1>
+  <p class="lead-in">Sign up for events, see your donations and tax receipts, follow your gift shop orders, read the
+    songs and ask Prabhuji, all from your phone. It's free, and you sign in with the same email and password on every device.</p>
+
+  <div class="app-cards" data-app-cards>
+    <!-- Android -->
+    <section class="card app-card" data-platform="android" aria-labelledby="android-title">
+      <p class="app-mine" data-mine hidden>Your phone</p>
+      <h2 id="android-title"><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M17.6 9.48l1.84-3.18a.4.4 0 0 0-.69-.4l-1.86 3.22a11.4 11.4 0 0 0-9.78 0L5.25 5.9a.4.4 0 1 0-.69.4L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg> Android</h2>
+      <p th:if="${apps.googlePlay}"><a class="btn big" th:href="${apps.googlePlay}" rel="noopener">Get it on Google Play</a></p>
+      <th:block th:if="${apps.googlePlay == null and apps.androidApk != null}">
+        <p><a class="btn big" th:href="${apps.androidApk}" download>Download for Android</a></p>
+        <ol class="app-steps">
+          <li>Tap <b>Download for Android</b>. If your phone asks, tap <b>Download anyway</b>.</li>
+          <li>When it has downloaded, tap <b>Open</b> (or find the file in your <b>Downloads</b>).</li>
+          <li>The first time, Android asks you to allow your browser to install apps: tap <b>Settings</b>, turn on
+            <b>Allow from this source</b>, then go back.</li>
+          <li>Tap <b>Install</b>, then <b>Open</b>, and sign in or create your account.</li>
+        </ol>
+        <p class="muted small">Because the app comes from the temple's website rather than the Play Store, Android may
+          say it is from an unknown developer. That is expected. For a new version, download it again from this page:
+          it installs over the old one and keeps you signed in.</p>
+      </th:block>
+      <p th:if="${apps.googlePlay == null and apps.androidApk == null}" class="muted">Coming soon. In the meantime, use
+        the app in your browser: <a href="/app/">open the app</a>.</p>
+    </section>
+
+    <!-- iPhone and iPad -->
+    <section class="card app-card" data-platform="ios" aria-labelledby="ios-title">
+      <p class="app-mine" data-mine hidden>Your phone</p>
+      <h2 id="ios-title"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.97-3.46a4.24 4.24 0 0 0-3.34-1.8c-1.42-.15-2.77.83-3.49.83-.72 0-1.83-.81-3-.79a4.45 4.45 0 0 0-3.76 2.28c-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23a9.9 9.9 0 0 0 1.25-2.57 3.98 3.98 0 0 1-2.35-3.7zM14.1 5.86A4.03 4.03 0 0 0 15.05 3a4.1 4.1 0 0 0-2.67 1.38 3.84 3.84 0 0 0-.97 2.78 3.4 3.4 0 0 0 2.69-1.3z"/></svg> iPhone and iPad</h2>
+      <p th:if="${apps.appStore}"><a class="btn big" th:href="${apps.appStore}" rel="noopener">Download on the App Store</a></p>
+      <th:block th:unless="${apps.appStore}">
+        <p><a class="btn big" href="/app/">Open the app</a></p>
+        <ol class="app-steps">
+          <li>Open this page in <b>Safari</b> and tap <b>Open the app</b>.</li>
+          <li>Tap the <b>Share</b> button
+            <svg class="share-icon" aria-label="Share" role="img" viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7.5 7.5 12 3l4.5 4.5M7 11H5.5A1.5 1.5 0 0 0 4 12.5v7A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H17"/></svg>
+            at the bottom of the screen (at the top on an iPad).</li>
+          <li>Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+          <li>Open <b th:text="${appName}">the app</b> from your home screen and sign in or create your account.</li>
+        </ol>
+        <p class="muted small">It opens full screen like any other app, and always has the latest version: there is
+          nothing to update.</p>
+      </th:block>
+    </section>
+  </div>
+
+  <p class="muted get-app-web">On a computer? <a href="/app/">Use the app in your browser</a>.</p>
+</main>
+<footer th:replace="~{site/layout :: footer}"></footer>
+<script>
+  // Put the visitor's own kind of phone first and mark it.
+  (function () {
+    var ua = navigator.userAgent;
+    var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var mine = ios ? 'ios' : /Android/.test(ua) ? 'android' : null;
+    if (!mine) return;
+    var card = document.querySelector('[data-platform="' + mine + '"]');
+    card.parentNode.insertBefore(card, card.parentNode.firstChild);
+    card.classList.add('is-mine');
+    card.querySelector('[data-mine]').hidden = false;
+  })();
+</script>
+</body>
+</html>

@@ -61,6 +61,9 @@ export class BrandingService {
     root.setProperty('--sd-soft', b.softColor);
     this.primeng.theme.set(sevaTheme(b.primaryColor));
     document.title = b.name;
+    // the name under the icon when the app is added to an iPhone's home screen
+    document.querySelector('meta[name="apple-mobile-web-app-title"]')
+      ?.setAttribute('content', b.name.length <= 15 || !b.shortName ? b.name : b.shortName);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', b.primaryColor);
     if (b.logoUrl) {
       document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.setAttribute('href', b.logoUrl);
