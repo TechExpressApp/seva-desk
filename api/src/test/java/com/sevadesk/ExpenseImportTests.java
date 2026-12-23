@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-/** Admins and treasurers record many expenses at once from the CSV template, each linked to the contact paid. */
+/** Admins and treasurers record many expenses at once from the CSV template, each linked to the contact responsible (who paid). */
 class ExpenseImportTests extends PostgresTestBase {
 
     static final String SITE = "www.iskconsomerset.org";
@@ -57,14 +57,14 @@ class ExpenseImportTests extends PostgresTestBase {
     @Test
     void previewThenImportLinksEachExpenseToAContactAndSkipsRepeats() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 8);
-        String email = "vendor-" + tag + "@example.com";
+        String email = "spender-" + tag + "@example.com";
         String existingPhone = "732555" + String.format("%04d", Math.abs(tag.hashCode()) % 10000);
         somersetSql().update("insert into contact (id, tenant_id, first_name, last_name, phone) "
                 + "select gen_random_uuid(), id, 'Existing', 'Florist" + tag + "', ? from tenant where slug = 'iskconsomerset'",
                 existingPhone);
 
         String csv = String.join("\r\n",
-                "Date *,Amount *,Purpose *,Paid to first name,Paid to last name,Paid to email,Paid to phone,Notes,Batch",
+                "Date *,Amount *,Purpose *,Paid by first name,Paid by last name,Paid by email,Paid by phone,Notes,Batch",
                 "2026-11-29,\"$1,250.00\",Building Maintenance,Ace Roofing " + tag + ",," + email + ",,\"Roof, east side\",A",
                 "11/30/2026,-45.10,grocery,Ace Roofing " + tag + ",," + email + ",,,A",       // bank debit sign; case
                 "11/30/2026,-45.10,grocery,Ace Roofing " + tag + ",," + email + ",,,A",       // a second identical payment
@@ -81,7 +81,7 @@ class ExpenseImportTests extends PostgresTestBase {
         assertThat(preview.get("skipped").asInt()).isEqualTo(3);
         assertThat(preview.get("problems").get(0).get("row").asInt()).isEqualTo(6);
         assertThat(preview.get("problems").get(0).get("message").asText()).contains("Travel").contains("Deity Worship");
-        assertThat(preview.get("problems").get(1).get("message").asText()).contains("Who was paid");
+        assertThat(preview.get("problems").get(1).get("message").asText()).contains("Who paid");
         assertThat(preview.get("problems").get(2).get("message").asText()).contains("future");
         assertThat(preview.get("ignoredColumns").get(0).asText()).isEqualTo("Batch");
         assertThat(expensesPaidTo(email)).isZero();                           // a preview saves nothing
@@ -112,17 +112,17 @@ class ExpenseImportTests extends PostgresTestBase {
 
     @Test
     void onlyAdminsAndTreasurersImportAndBadFilesAreExplained() throws Exception {
-        upload("Date,Amount,Purpose,Paid to\n2026-12-01,5,Other,Ace\n", false, frontDesk, 403);
+        upload("Date,Amount,Purpose,Paid by\n2026-12-01,5,Other,Ace\n", false, frontDesk, 403);
         var template = mvc.perform(get("/api/expenses/import/template").with(host(SITE))
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + treasurer)).andReturn().getResponse();
         assertThat(template.getStatus()).isEqualTo(200);
         assertThat(template.getContentAsString(StandardCharsets.UTF_8))
-                .contains("Date *,Amount *,Purpose *,Paid to first name,Paid to last name,Paid to email,Paid to phone,Notes");
+                .contains("Date *,Amount *,Purpose *,Paid by first name,Paid by last name,Paid by email,Paid by phone,Notes");
         assertThat(upload("Name,Amount\nA,5\n", false, treasurer, 400).get("detail").asText())
                 .contains("Missing: Date, Purpose");
         assertThat(upload("Date,Amount,Purpose\n2026-12-01,5,Other\n", false, treasurer, 400).get("detail").asText())
-                .contains("who was paid");
-        assertThat(upload("Date,Amount,Purpose,Vendor\n", false, treasurer, 400).get("detail").asText())
+                .contains("person responsible");
+        assertThat(upload("Date,Amount,Purpose,Responsible\n", false, treasurer, 400).get("detail").asText())
                 .contains("no expenses");
     }
 

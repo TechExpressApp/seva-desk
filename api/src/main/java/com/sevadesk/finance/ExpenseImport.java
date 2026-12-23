@@ -26,9 +26,9 @@ import java.util.stream.Collectors;
 
 /**
  * Bulk entry of expenses from a CSV file (made from the downloadable template), e.g. a bank statement's payments or
- * expenses kept in a spreadsheet before SevaDesk. Each row becomes an expense paid to a contact, found the same way
- * as for donations (existing contact by email, phone or name, else a new one), so it shows on the contact and on
- * "Expenses by person". A row that matches an expense recorded before this import (same day, person, amount and
+ * expenses kept in a spreadsheet before SevaDesk. Every expense is linked to the contact responsible for it, the
+ * person who paid, found the same way as for donations (existing contact by email, phone or name, else a new one),
+ * so it shows on the contact and on "Expenses by person". A row that matches an expense recorded before this import (same day, person, amount and
  * purpose) is skipped, so a file uploaded twice is not counted twice; identical rows within one file are separate
  * payments. A preview runs the whole import and rolls it back, so its numbers are exactly what "Import" does.
  */
@@ -40,11 +40,11 @@ class ExpenseImport {
     static final int MAX_ERRORS_SHOWN = 200;
     static final BigDecimal MAX_AMOUNT = new BigDecimal("10000000");
 
-    /** The template's columns, in order. The first three are required, and each row needs someone who was paid. */
+    /** The template's columns, in order. The first three are required, and each row needs the person who paid. */
     enum Column {
-        DATE("Date"), AMOUNT("Amount"), PURPOSE("Purpose"), FIRST_NAME("Paid to first name"),
-        LAST_NAME("Paid to last name"), EMAIL("Paid to email"), PHONE("Paid to phone"), NOTES("Notes"),
-        FULL_NAME(null);                                    // "Paid to" / "Vendor": one column with the whole name
+        DATE("Date"), AMOUNT("Amount"), PURPOSE("Purpose"), FIRST_NAME("Paid by first name"),
+        LAST_NAME("Paid by last name"), EMAIL("Paid by email"), PHONE("Paid by phone"), NOTES("Notes"),
+        FULL_NAME(null);                                    // "Paid by" / "Responsible": one column with the whole name
 
         final String header;
         Column(String header) { this.header = header; }
@@ -58,12 +58,13 @@ class ExpenseImport {
                 case "expensedate", "dateofexpense", "paidon", "paymentdate", "spenton", "datepaid" -> DATE;
                 case "expenseamount", "total", "amountusd", "amount($)", "amount$", "amountpaid" -> AMOUNT;
                 case "category", "expensecategory", "type", "expensetype", "head", "account" -> PURPOSE;
-                case "firstname", "first", "givenname", "payeefirstname", "vendorfirstname" -> FIRST_NAME;
-                case "lastname", "last", "surname", "familyname", "payeelastname", "vendorlastname" -> LAST_NAME;
-                case "email", "emailaddress", "e-mail", "payeeemail", "vendoremail" -> EMAIL;
-                case "phone", "mobile", "cell", "phonenumber", "payeephone", "vendorphone" -> PHONE;
+                case "firstname", "first", "givenname", "responsiblefirstname", "spentbyfirstname" -> FIRST_NAME;
+                case "lastname", "last", "surname", "familyname", "responsiblelastname", "spentbylastname" -> LAST_NAME;
+                case "email", "emailaddress", "e-mail", "responsibleemail", "spentbyemail" -> EMAIL;
+                case "phone", "mobile", "cell", "phonenumber", "responsiblephone", "spentbyphone" -> PHONE;
                 case "note", "memo", "description", "details", "comments", "comment" -> NOTES;
-                case "paidto", "payee", "payeename", "vendor", "vendorname", "name", "fullname" -> FULL_NAME;
+                case "paidby", "responsible", "responsibleperson", "responsiblecontact", "spentby", "submittedby", "claimedby",
+                     "name", "fullname" -> FULL_NAME;
                 default -> null;
             };
         }
@@ -130,7 +131,7 @@ class ExpenseImport {
         }
         if (!at.containsKey(Column.FIRST_NAME) && !at.containsKey(Column.LAST_NAME) && !at.containsKey(Column.FULL_NAME)
                 && !at.containsKey(Column.EMAIL) && !at.containsKey(Column.PHONE)) {
-            throw new ImportProblem("Each expense must say who was paid. Add the \"Paid to first name\" column "
+            throw new ImportProblem("Each expense must be linked to the person responsible for it. Add the \"Paid by first name\" column "
                     + "(and last name, email or phone). Please start from the downloaded template.");
         }
         int dataRows = rows.size() - 1;
@@ -147,7 +148,7 @@ class ExpenseImport {
             if (rows.get(r).stream().allMatch(String::isBlank)) continue;   // an empty line at the end
             try {
                 Parsed p = parse(rows.get(r), at);
-                var match = matcher.findOrCreate(p.payee(), "expense import").orElseThrow();
+                var match = matcher.findOrCreate(p.paidBy(), "expense import").orElseThrow();
                 UUID contactId = match.contact().getId();
                 if (expenses.alreadyRecorded(contactId, p.purpose(), p.amount(), p.date(), started)) {
                     duplicates++;
@@ -170,7 +171,7 @@ class ExpenseImport {
 
     // ---- one row ---------------------------------------------------------------------------------------------
 
-    private record Parsed(LocalDate date, BigDecimal amount, ExpensePurpose purpose, ContactMatcher.DonorDetails payee,
+    private record Parsed(LocalDate date, BigDecimal amount, ExpensePurpose purpose, ContactMatcher.DonorDetails paidBy,
                           String notes) {}
 
     private static Parsed parse(List<String> cells, Map<Column, Integer> at) {
@@ -192,14 +193,14 @@ class ExpenseImport {
         }
         String first = text(cells, at, Column.FIRST_NAME, 100);
         String last = text(cells, at, Column.LAST_NAME, 100);
-        if (first == null && last == null) {                      // a single "Paid to" / "Vendor" column
+        if (first == null && last == null) {                      // a single "Paid by" / "Responsible" column
             var whole = ContactMatcher.DonorDetails.fromFullName(text(cells, at, Column.FULL_NAME, 200), email, phone);
             first = blankToNull(whole.firstName());
             last = blankToNull(whole.lastName());
         }
-        var payee = new ContactMatcher.DonorDetails(first, last, email, phone);
-        if (!payee.hasAny()) throw new ImportProblem("Who was paid is missing. Fill in a name, email or phone.");
-        return new Parsed(date(dateText), amount(amountText), purpose(purposeText), payee, text(cells, at, Column.NOTES, 500));
+        var paidBy = new ContactMatcher.DonorDetails(first, last, email, phone);
+        if (!paidBy.hasAny()) throw new ImportProblem("Who paid is missing. Fill in the responsible person's name, email or phone.");
+        return new Parsed(date(dateText), amount(amountText), purpose(purposeText), paidBy, text(cells, at, Column.NOTES, 500));
     }
 
     private static LocalDate date(String v) {
@@ -261,7 +262,7 @@ class ExpenseImport {
         String v = cells.get(i).strip().replaceAll("\\s+", " ");
         if (v.isEmpty()) return null;
         if (v.length() > max) {
-            throw new ImportProblem((col.header == null ? "Paid to" : col.header) + " is longer than " + max + " characters.");
+            throw new ImportProblem((col.header == null ? "Paid by" : col.header) + " is longer than " + max + " characters.");
         }
         return v;
     }
