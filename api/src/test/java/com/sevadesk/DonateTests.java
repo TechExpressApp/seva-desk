@@ -172,6 +172,35 @@ class DonateTests extends PostgresTestBase {
         assertThat(asTemple(() -> donations.findAll().stream().anyMatch(x -> invoice.equals(x.getReference())))).isFalse();
     }
 
+    @Test
+    void monthlyDonationsSetUpOutsideSevaDeskAreRecordedToGeneral() throws Exception {
+        String invoice = "in_ext_" + UUID.randomUUID().toString().replace("-", "");
+        send("""
+            {"id":"evt_4","type":"invoice.paid","created":%d,
+             "data":{"object":{"id":"%s","object":"invoice","amount_paid":5400,"customer_email":"outside@example.com",
+               "customer_name":"Outside Donor","status_transitions":{"paid_at":%d},
+               "parent":{"type":"subscription_details","subscription_details":{"subscription":"sub_ext","metadata":{}}},
+               "lines":{"data":[{"description":"1 × Monthly Donation (at $54.00 / month)",
+                 "pricing":{"price_details":{"price":"price_1"}}}]}}}}
+            """.formatted(Instant.now().getEpochSecond(), invoice, Instant.now().getEpochSecond()));
+
+        var d = asTemple(() -> donations.findAll().stream().filter(x -> invoice.equals(x.getReference())).findFirst().orElseThrow());
+        assertThat(d.getAmount()).isEqualByComparingTo("54.00");
+        assertThat(d.getNotes()).contains("Monthly gift").contains("Monthly Donation");
+    }
+
+    @Test
+    void subscriptionsForOtherProductsAreStillIgnored() throws Exception {
+        String invoice = "in_prod_" + UUID.randomUUID().toString().replace("-", "");
+        send("""
+            {"id":"evt_5","type":"invoice.paid","created":%d,
+             "data":{"object":{"id":"%s","object":"invoice","amount_paid":1500,
+               "parent":{"subscription_details":{"subscription":"sub_x","metadata":{}}},
+               "lines":{"data":[{"description":"1 × Website hosting (at $15.00 / month)"}]}}}}
+            """.formatted(Instant.now().getEpochSecond(), invoice));
+        assertThat(asTemple(() -> donations.findAll().stream().anyMatch(x -> invoice.equals(x.getReference())))).isFalse();
+    }
+
     private void send(String payload) throws Exception {
         mvc.perform(post("/api/public/stripe/webhook").with(host(SITE)).contentType(MediaType.APPLICATION_JSON)
                         .header("Stripe-Signature", sign(payload)).content(payload))

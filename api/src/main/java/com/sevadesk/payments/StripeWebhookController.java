@@ -121,7 +121,17 @@ class StripeWebhookController {
         JsonNode meta = invoice.path("parent").path("subscription_details").path("metadata");
         if (meta.isMissingNode() || meta.isEmpty()) meta = invoice.path("subscription_details").path("metadata");
         if (meta.isMissingNode() || meta.isEmpty() || !meta.hasNonNull("fund")) {
-            log.info("Ignoring invoice {}: not a SevaDesk donation", invoice.path("id").asText());
+            String external = externalDonation(invoice);
+            if (external == null) {
+                log.info("Ignoring invoice {}: not a donation", invoice.path("id").asText());
+                return;
+            }
+            // A recurring donation set up in Stripe outside SevaDesk (e.g. the old website's "Monthly Donation"
+            // product): recorded to the General fund, as there is no fund to read.
+            long paidAt = invoice.path("status_transitions").path("paid_at").asLong(created.getEpochSecond());
+            gifts.record(new OnlineGifts.PaidGift(invoice.path("id").asText(), amount, null,
+                    text(invoice.path("customer_email")), text(invoice.path("customer_name")),
+                    text(invoice.path("customer_phone")), Instant.ofEpochSecond(paidAt), external));
             return;
         }
         long paidAt = invoice.path("status_transitions").path("paid_at").asLong(created.getEpochSecond());
@@ -130,6 +140,28 @@ class StripeWebhookController {
         gifts.record(new OnlineGifts.PaidGift(invoice.path("id").asText(), amount, meta.path("fund").asText(null),
                 text(invoice.path("customer_email")), text(invoice.path("customer_name")),
                 text(invoice.path("customer_phone")), Instant.ofEpochSecond(paidAt), note(meta, kind)));
+    }
+
+    /**
+     * For a subscription invoice from outside SevaDesk whose item is a donation (its line reads e.g.
+     * "1 × Monthly Donation (at $54.00 / month)"), the note to record it with; otherwise null.
+     * Subscriptions for anything else in the same Stripe account are left alone.
+     */
+    static String externalDonation(JsonNode invoice) {
+        for (JsonNode line : invoice.path("lines").path("data")) {
+            String description = line.path("description").asText("");
+            if (!description.toLowerCase(java.util.Locale.ROOT).contains("donation")) continue;
+            String interval = line.path("price").path("recurring").path("interval").asText("");
+            if (interval.isBlank()) interval = line.path("plan").path("interval").asText("");
+            String kind = switch (interval) {
+                case "week" -> "Weekly gift";
+                case "year" -> "Yearly gift";
+                case "month" -> "Monthly gift";
+                default -> description.toLowerCase(java.util.Locale.ROOT).contains("month") ? "Monthly gift" : "Recurring gift";
+            };
+            return kind + " · " + description + " (set up outside SevaDesk)";
+        }
+        return null;
     }
 
     private static String note(JsonNode meta, String kind) {
