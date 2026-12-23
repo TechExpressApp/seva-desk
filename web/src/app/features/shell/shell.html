@@ -14,7 +14,7 @@
 
     <nav aria-label="My temple">
       <span class="group">{{ 'nav.myTemple' | translate }}</span>
-      @for (item of mine; track item.link) {
+      @for (item of mine(); track item.link) {
         <a [routerLink]="item.link" routerLinkActive="on">
           <i [class]="item.icon" aria-hidden="true"></i>
           <span>{{ item.label | translate }}</span>
@@ -53,7 +53,7 @@
 
   <!-- Phone: bottom tabs -->
   <nav class="tabs" aria-label="App">
-    @for (item of tabs; track item.link) {
+    @for (item of tabs(); track item.link) {
       <a [routerLink]="item.link" routerLinkActive="on">
         <i [class]="item.icon" aria-hidden="true"></i>
         <span>{{ item.label | translate }}</span>
@@ -69,7 +69,7 @@
   @if (moreOpen()) {
     <div class="sheet-backdrop" (click)="moreOpen.set(false)" aria-hidden="true"></div>
     <div class="sheet" id="more-sheet" role="dialog" aria-label="More">
-      @for (item of more; track item.link) {
+      @for (item of more(); track item.link) {
         <a [routerLink]="item.link" routerLinkActive="on">
           <i [class]="item.icon" aria-hidden="true"></i>
           <span>{{ item.label | translate }}</span>

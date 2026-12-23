@@ -130,6 +130,22 @@ class ShopTests extends PostgresTestBase {
                 "{\"status\":\"SHIPPED\",\"trackingNumber\":\"1Z999\",\"notifyCustomer\":true}", 200);
         verify(mailer).send(eq(email), contains("Shipped"), contains("1Z999"));
 
+        // in the app, the buyer's own sign-in shows the order under "My orders"; someone else's shows nothing
+        var t = tenants.findBySlugAndActiveTrue("iskconsomerset").orElseThrow();
+        String other = "other-" + tag.toLowerCase() + "@example.com";
+        TenantContext.runAs(t.toRef(), () -> {
+            users.save(new AppUser(email, encoder.encode("test-password-1"), "Radha Devi", List.of()));
+            users.save(new AppUser(other, encoder.encode("test-password-1"), "Someone Else", List.of()));
+        });
+        JsonNode mine = call(get("/api/me/orders"), login(email), null, 200);
+        assertThat(mine.size()).isEqualTo(1);
+        assertThat(mine.get(0).get("orderNumber").asText()).isEqualTo(number);
+        assertThat(mine.get(0).get("statusLabel").asText()).isEqualTo("Shipped");
+        assertThat(mine.get(0).get("trackingNumber").asText()).isEqualTo("1Z999");
+        assertThat(mine.get(0).get("items").get(0).get("name").asText()).isEqualTo(name);
+        assertThat(mine.get(0).get("total").decimalValue()).isEqualByComparingTo("20.00");
+        assertThat(call(get("/api/me/orders"), login(other), null, 200).size()).isZero();
+
         // the customer signs in with an emailed link and sees the order
         clearInvocations(mailer);
         mvc.perform(post("/gift-shop/account/sign-in").with(host(SITE)).param("email", email))

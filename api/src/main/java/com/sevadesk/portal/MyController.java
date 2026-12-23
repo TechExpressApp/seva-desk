@@ -1,5 +1,9 @@
 package com.sevadesk.portal;
 
+import com.sevadesk.shop.PrasadPickup;
+import com.sevadesk.shop.Shop;
+import com.sevadesk.shop.ShopOrder;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sevadesk.contacts.Contact;
 import com.sevadesk.contacts.ContactRepository;
@@ -108,6 +112,14 @@ class MyController {
 
     record Song(String key, String title, String body) {}
 
+    /** One of your paid gift shop orders (orders still waiting for payment are not shown). */
+    record MyOrder(String orderNumber, Instant placedAt, String status, String statusLabel, String delivery,
+                   String pickup, String shippingAddress, String trackingNumber, List<MyOrderItem> items,
+                   BigDecimal subtotal, BigDecimal discount, String couponCode, BigDecimal shipping, BigDecimal total,
+                   String currency) {}
+
+    record MyOrderItem(String name, int quantity, BigDecimal unitPrice, BigDecimal lineTotal) {}
+
     // ---------------------------------------------------------------------------------------------------------------
 
     private final ContactRepository contacts;
@@ -119,10 +131,12 @@ class MyController {
     private final GiftCheckout checkout;
     private final TenantRepository tenants;
     private final ObjectMapper json;
+    private final Shop shop;
 
     MyController(ContactRepository contacts, DonationRepository donations, FundRepository funds,
                  EventRegistrationRepository registrations, EventRegistrationService registrationService,
-                 EventService events, GiftCheckout checkout, TenantRepository tenants, ObjectMapper json) {
+                 EventService events, GiftCheckout checkout, TenantRepository tenants, ObjectMapper json, Shop shop) {
+        this.shop = shop;
         this.contacts = contacts;
         this.donations = donations;
         this.funds = funds;
@@ -191,6 +205,20 @@ class MyController {
     }
 
     // ---- giving ---------------------------------------------------------------------------------------------------
+
+    /** Your gift shop orders, newest first: those placed with your sign-in email and paid. */
+    @GetMapping("/orders")
+    List<MyOrder> orders(@AuthenticationPrincipal Jwt jwt) {
+        String currency = TenantContext.require().currency();
+        return shop.ordersFor(email(jwt)).stream().map(o -> new MyOrder(
+                o.getOrderNumber(), o.getPaidAt() != null ? o.getPaidAt() : o.getCreatedAt(), o.getStatus().name(),
+                o.getStatus().label(), o.getDelivery().name(),
+                o.getPickupDate() == null ? null : PrasadPickup.describe(o.getPickupDate()),
+                o.getDelivery() == ShopOrder.Delivery.SHIP ? o.shippingAddress() : null, o.getTrackingNumber(),
+                o.getItems().stream().map(i -> new MyOrderItem(i.getProductName(), i.getQuantity(), i.getUnitPrice(),
+                        i.getLineTotal())).toList(),
+                o.getSubtotal(), o.getDiscount(), o.getCouponCode(), o.getShipping(), o.getTotal(), currency)).toList();
+    }
 
     /** Your donations (all your contact records), newest first, and a total for each year for tax time. */
     @GetMapping("/donations")

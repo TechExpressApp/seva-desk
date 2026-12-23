@@ -23,6 +23,7 @@ const MINE: NavItem[] = [
   { label: 'nav.myEvents', icon: 'pi pi-calendar', link: '/events' },
   { label: 'nav.giving', icon: 'pi pi-heart', link: '/giving' },
   { label: 'nav.donate', icon: 'pi pi-gift', link: '/donate' },
+  { label: 'nav.orders', icon: 'pi pi-shopping-bag', link: '/orders', module: 'shop' },
   { label: 'nav.ask', icon: 'pi pi-comments', link: '/ask' },
   { label: 'nav.songs', icon: 'pi pi-book', link: '/songs' },
   { label: 'nav.profile', icon: 'pi pi-user', link: '/profile' },
@@ -62,9 +63,10 @@ export class Shell {
   protected readonly branding = inject(BrandingService);
   protected readonly auth = inject(AuthService);
 
-  protected readonly mine = MINE;
-  protected readonly tabs = MINE.slice(0, 4);
-  protected readonly more = MINE.slice(4);
+  /** "My orders" only where the temple has the gift shop turned on. */
+  protected readonly mine = computed(() => MINE.filter((item) => !item.module || this.branding.isEnabled(item.module)));
+  protected readonly tabs = computed(() => this.mine().slice(0, 4));
+  protected readonly more = computed(() => this.mine().slice(4));
   protected readonly admin = computed(() =>
     this.auth.user()?.staff
       ? ADMIN.filter((item) => (!item.module || this.branding.isEnabled(item.module)) && this.auth.can(item.access!))
@@ -80,7 +82,7 @@ export class Shell {
     inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe((e) => {
       this.moreOpen.set(false);
       const url = (e as NavigationEnd).urlAfterRedirects;
-      this.onMore.set(!this.tabs.some((t) => url.startsWith(t.link)));
+      this.onMore.set(!this.tabs().some((t) => url.startsWith(t.link)));
     });
   }
 

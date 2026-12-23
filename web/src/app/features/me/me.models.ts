@@ -100,3 +100,23 @@ export function modeLabel(mode: string, currency: string): string {
   const s = mode.replace('_', ' ').toLowerCase();
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/** One of your paid gift shop orders (GET /api/me/orders). */
+export interface MyOrder {
+  orderNumber: string;
+  placedAt: string;
+  status: 'PAID' | 'PROCESSING' | 'READY_FOR_PICKUP' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED';
+  statusLabel: string;
+  delivery: 'PICKUP' | 'SHIP';
+  /** Maha Prasad pre-orders: the Sunday to collect it */
+  pickup: string | null;
+  shippingAddress: string | null;
+  trackingNumber: string | null;
+  items: { name: string; quantity: number; unitPrice: number; lineTotal: number }[];
+  subtotal: number;
+  discount: number;
+  couponCode: string | null;
+  shipping: number;
+  total: number;
+  currency: string;
+}

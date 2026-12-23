@@ -29,6 +29,7 @@ export const routes: Routes = [
       { path: 'home', loadComponent: () => import('./features/me/home').then((m) => m.Home) },
       { path: 'events', loadComponent: () => import('./features/me/my-events').then((m) => m.MyEvents) },
       { path: 'giving', loadComponent: () => import('./features/me/giving').then((m) => m.Giving) },
+      { path: 'orders', loadComponent: () => import('./features/me/orders').then((m) => m.Orders) },
       { path: 'donate', loadComponent: () => import('./features/me/donate').then((m) => m.Donate) },
       { path: 'profile', loadComponent: () => import('./features/me/profile').then((m) => m.Profile) },
       { path: 'ask', loadComponent: () => import('./features/me/ask').then((m) => m.Ask) },
