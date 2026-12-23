@@ -109,7 +109,34 @@
     }
   </form>
   <ng-template #footer>
+    @if (editing() !== 'new' && auth.hasAnyRole('ADMIN')) {
+      <p-button label="Delete" icon="pi pi-trash" severity="danger" [text]="true" (onClick)="askDelete()"
+                [loading]="deleteBusy() && !deleting()" [style]="{ 'margin-right': 'auto' }" />
+    }
     <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="editing.set(null)" />
     <p-button label="Save" (onClick)="save()" [loading]="saving()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog header="Delete contact" [visible]="!!deleting()" (visibleChange)="!$event && deleting.set(null)" [modal]="true"
+          [style]="{ width: 'min(460px, 94vw)' }">
+  @if (deleting(); as d) {
+    @if (d.links.canDelete) {
+      <p style="margin-top: 0">Delete <b>{{ d.contact.fullName }}</b>? This can't be undone.</p>
+      <p class="sd-muted" style="font-size: 0.88rem; margin-bottom: 0">Use this for duplicates or contacts added by
+        mistake. They have no donations, expenses, gift shop orders or event registrations.</p>
+    } @else {
+      <p style="margin-top: 0" role="alert">{{ d.links.reason }}</p>
+      <p class="sd-muted" style="font-size: 0.88rem; margin-bottom: 0">If this is a duplicate, keep this contact and
+        delete the other one, or ask your SevaDesk administrator to move the records first.</p>
+    }
+  }
+  <ng-template #footer>
+    @if (deleting()?.links?.canDelete) {
+      <p-button label="Keep it" [text]="true" severity="secondary" (onClick)="deleting.set(null)" />
+      <p-button label="Delete contact" icon="pi pi-trash" severity="danger" (onClick)="confirmDelete()" [loading]="deleteBusy()" />
+    } @else {
+      <p-button label="OK" (onClick)="deleting.set(null)" />
+    }
   </ng-template>
 </p-dialog>

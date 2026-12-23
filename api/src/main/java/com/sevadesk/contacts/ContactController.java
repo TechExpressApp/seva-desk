@@ -8,8 +8,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,6 +24,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -49,10 +53,18 @@ class ContactController {
         }
     }
 
-    private final ContactRepository contacts;
+    /**
+     * What a contact is linked to. A contact can be deleted (e.g. a duplicate) only when all are zero: donations
+     * (voided ones too, as receipts stay on record), expenses, gift shop orders and event registrations.
+     */
+    record ContactLinks(long donations, long expenses, long orders, long registrations, boolean canDelete, String reason) {}
 
-    ContactController(ContactRepository contacts) {
+    private final ContactRepository contacts;
+    private final JdbcTemplate jdbc;
+
+    ContactController(ContactRepository contacts, JdbcTemplate jdbc) {
         this.contacts = contacts;
+        this.jdbc = jdbc;
     }
 
     @GetMapping
@@ -84,6 +96,52 @@ class ContactController {
         var c = find(id);
         apply(c, form);
         return ContactView.of(c);
+    }
+
+    @GetMapping("/{id}/links")
+    @Transactional(readOnly = true)
+    ContactLinks links(@PathVariable UUID id) {
+        return linksOf(find(id));
+    }
+
+    /** Deletes a contact with no donations, expenses, orders or registrations. Administrators only. */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    void delete(@PathVariable UUID id) {
+        var c = find(id);
+        var links = linksOf(c);
+        if (!links.canDelete()) throw new ResponseStatusException(HttpStatus.CONFLICT, links.reason());
+        // mailing recipients and website chat visitors keep their history: their link is cleared (on delete set null)
+        contacts.delete(c);
+        contacts.flush();
+    }
+
+    private ContactLinks linksOf(Contact c) {
+        long donations = count("donation", c.getId());
+        long expenses = count("expense", c.getId());
+        long orders = count("shop_order", c.getId());
+        long registrations = count("event_registration", c.getId());
+        List<String> parts = new ArrayList<>();
+        if (donations > 0) parts.add(plural(donations, "donation"));
+        if (expenses > 0) parts.add(plural(expenses, "expense"));
+        if (orders > 0) parts.add(plural(orders, "gift shop order"));
+        if (registrations > 0) parts.add(plural(registrations, "event registration"));
+        String reason = parts.isEmpty() ? null : c.getFullName() + " can't be deleted: they have "
+                + String.join(", ", parts) + ". Only contacts with no donations, expenses, orders or event "
+                + "registrations can be deleted.";
+        return new ContactLinks(donations, expenses, orders, registrations, parts.isEmpty(), reason);
+    }
+
+    /** Fixed table names only (never user input). Row-level security keeps it to this temple. */
+    private long count(String table, UUID contactId) {
+        Long n = jdbc.queryForObject("select count(*) from " + table + " where contact_id = ?", Long.class, contactId);
+        return n == null ? 0 : n;
+    }
+
+    private static String plural(long n, String noun) {
+        return n + " " + noun + (n == 1 ? "" : "s");
     }
 
     private Contact find(UUID id) {

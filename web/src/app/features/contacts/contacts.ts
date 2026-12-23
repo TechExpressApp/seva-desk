@@ -20,6 +20,16 @@ import { DatePipe } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
 import { ContactImport } from './contact-import';
 
+/** What a contact is linked to; only a contact with none of these can be deleted. */
+interface ContactLinks {
+  donations: number;
+  expenses: number;
+  orders: number;
+  registrations: number;
+  canDelete: boolean;
+  reason: string | null;
+}
+
 @Component({
   selector: 'sd-contacts',
   imports: [ReactiveFormsModule, DatePipe, Select, Tag, TableModule, Button, Checkbox, Dialog, IconField, InputIcon, InputText, ContactImport],
@@ -47,6 +57,9 @@ export class Contacts implements OnInit {
   protected readonly auth = inject(AuthService);
   /** Bulk CSV import (administrators only) */
   protected readonly importing = signal(false);
+  /** Delete confirmation (administrators only): the contact and what it is linked to. */
+  protected readonly deleting = signal<{ contact: Contact; links: ContactLinks } | null>(null);
+  protected readonly deleteBusy = signal(false);
 
   private query = '';
   private page = 0;
@@ -139,6 +152,39 @@ export class Contacts implements OnInit {
       });
     }
     this.editing.set(contact);
+  }
+
+  /** Checks what the contact is linked to, then asks to confirm (or explains why it can't be deleted). */
+  async askDelete(): Promise<void> {
+    const c = this.editing();
+    if (!c || c === 'new') return;
+    this.deleteBusy.set(true);
+    try {
+      const links = await firstValueFrom(this.http.get<ContactLinks>(`/api/contacts/${c.id}/links`));
+      this.deleting.set({ contact: c, links });
+    } catch {
+      this.toast.add({ severity: 'error', summary: 'Could not check this contact. Please try again.' });
+    } finally {
+      this.deleteBusy.set(false);
+    }
+  }
+
+  async confirmDelete(): Promise<void> {
+    const d = this.deleting();
+    if (!d) return;
+    this.deleteBusy.set(true);
+    try {
+      await firstValueFrom(this.http.delete(`/api/contacts/${d.contact.id}`));
+      this.toast.add({ severity: 'info', summary: 'Contact deleted', detail: d.contact.fullName });
+      this.deleting.set(null);
+      this.editing.set(null);
+      this.load();
+    } catch (e) {
+      const detail = (e as HttpErrorResponse).error?.detail ?? 'Could not delete the contact.';
+      this.deleting.set({ contact: d.contact, links: { ...d.links, canDelete: false, reason: detail } });
+    } finally {
+      this.deleteBusy.set(false);
+    }
   }
 
   async save(): Promise<void> {
