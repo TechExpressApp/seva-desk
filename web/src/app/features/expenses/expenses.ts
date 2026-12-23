@@ -13,6 +13,7 @@ import { Select } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { BrandingService } from '../../core/branding.service';
 import { Contact, Expense, ExpensePurpose, ExpenseSummary, Page } from '../../core/models';
+import { ExpenseImport } from './expense-import';
 
 /** A contact as chosen in the Name field */
 interface Payee {
@@ -24,7 +25,7 @@ interface Payee {
 /** Expenses: who was paid (a contact), when, how much and for what. Treasurers and admins. */
 @Component({
   selector: 'sd-expenses',
-  imports: [DatePipe, FormsModule, ReactiveFormsModule, AutoComplete, Button, Dialog, InputNumber, InputText, Select, TableModule],
+  imports: [DatePipe, FormsModule, ReactiveFormsModule, AutoComplete, Button, Dialog, InputNumber, InputText, Select, TableModule, ExpenseImport],
   templateUrl: './expenses.html',
   styleUrl: './expenses.scss',
 })
@@ -49,6 +50,7 @@ export class Expenses implements OnInit {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly deleting = signal<Expense | null>(null);
+  protected readonly importing = signal(false);
   protected readonly suggestions = signal<Payee[]>([]);
   protected readonly lastQuery = signal('');
   protected readonly addingContact = signal(false);
@@ -87,6 +89,11 @@ export class Expenses implements OnInit {
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  afterImport(): void {
+    this.load();
+    this.loadSummary();
   }
 
   applyFilters(): void {

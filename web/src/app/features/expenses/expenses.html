@@ -3,8 +3,13 @@
     <h1>Expenses</h1>
     <p>Money paid out: who was paid, when, how much and for what.</p>
   </div>
-  <p-button label="Add expense" icon="pi pi-plus" (onClick)="open('new')" />
+  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+    <p-button label="Import CSV" icon="pi pi-file-import" [outlined]="true" (onClick)="importing.set(true)" />
+    <p-button label="Add expense" icon="pi pi-plus" (onClick)="open('new')" />
+  </div>
 </div>
+
+<sd-expense-import [(visible)]="importing" (imported)="afterImport()" />
 
 @if (summary(); as s) {
   <div class="giving totals">

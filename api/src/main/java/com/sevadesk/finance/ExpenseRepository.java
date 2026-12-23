@@ -24,4 +24,14 @@ public interface ExpenseRepository extends JpaRepository<Expense, UUID> {
         """)
     Page<Expense> search(@Param("purpose") ExpensePurpose purpose, @Param("contactId") UUID contactId,
                          @Param("from") LocalDate from, @Param("to") LocalDate to, Pageable pageable);
+
+    /** An expense recorded before {@code before} with the same person, purpose, amount and day (import repeats). */
+    @Query("""
+        select count(e) > 0 from Expense e
+        where e.contactId = :contactId and e.purpose = :purpose and e.amount = :amount and e.spentOn = :spentOn
+          and e.createdAt < :before
+        """)
+    boolean alreadyRecorded(@Param("contactId") UUID contactId, @Param("purpose") ExpensePurpose purpose,
+                            @Param("amount") java.math.BigDecimal amount, @Param("spentOn") LocalDate spentOn,
+                            @Param("before") java.time.Instant before);
 }
