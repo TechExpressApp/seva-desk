@@ -46,14 +46,19 @@
     "failed": "Email or password is incorrect."
   },
   "dashboard": {
-    "today": "Today's donations",
-    "month": "This month",
-    "expenses": "Expenses this month",
-    "net": "Net this month",
-    "count": "{{count}} donations",
-    "byFund": "This month by fund",
-    "live": "Live donations",
-    "liveEmpty": "New donations appear here the moment they are saved.",
-    "newDonation": "New donation"
+    "newDonation": "New donation",
+    "year": "Year {{year}}",
+    "carryForward": "Carry forward balance from previous year",
+    "notEntered": "Not entered yet",
+    "donations": "Total donations this year",
+    "noDonations": "No donations yet this year.",
+    "expenses": "Total expenses this year",
+    "noExpenses": "No expenses yet this year.",
+    "remaining": "Remaining balance",
+    "remainingHint": "Carry forward + donations − expenses",
+    "fixedAssets": "Fixed assets",
+    "noAssets": "No fixed assets added yet.",
+    "edit": "Edit",
+    "addAsset": "Add asset"
   }
 }

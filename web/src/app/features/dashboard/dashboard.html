@@ -2,63 +2,144 @@
 <div class="sd-page-head">
   <div>
     <h1>{{ 'nav.dashboard' | translate }}</h1>
+    @if (s) {
+      <p>{{ 'dashboard.year' | translate: { year: s.year } }} · {{ s.yearStart | date: 'd MMM y' }} – {{ s.yearEnd | date: 'd MMM y' }}</p>
+    }
   </div>
   <p-button [label]="'dashboard.newDonation' | translate" icon="pi pi-plus" routerLink="/admin/donations" [queryParams]="{ new: 1 }" />
 </div>
 
-<section class="kpis">
-  <div class="kpi hl">
-    <span class="l">
-      {{ 'dashboard.today' | translate }}
-      <span class="live" [class.off]="!connected()">LIVE</span>
-    </span>
-    <span class="v sd-num">{{ branding.money(s?.todayDonations) }}</span>
-    <span class="d">{{ 'dashboard.count' | translate: { count: s?.todayCount ?? 0 } }}</span>
+<section class="boxes">
+  <!-- 1. Carry forward balance from previous year -->
+  <div class="box">
+    <span class="l">{{ 'dashboard.carryForward' | translate }}</span>
+    @if (s?.carryForward != null) {
+      <span class="v sd-num" [class.neg]="s!.carryForward! < 0">{{ branding.money(s!.carryForward) }}</span>
+    } @else {
+      <span class="v sd-muted empty">{{ 'dashboard.notEntered' | translate }}</span>
+    }
+    @if (isAdmin()) {
+      <p-button [label]="'dashboard.edit' | translate" icon="pi pi-pencil" [text]="true" size="small" (onClick)="openCarry()" />
+    }
   </div>
-  <div class="kpi">
-    <span class="l">{{ 'dashboard.month' | translate }}</span>
-    <span class="v sd-num">{{ branding.money(s?.monthDonations) }}</span>
-  </div>
-  <div class="kpi">
-    <span class="l">{{ 'dashboard.expenses' | translate }}</span>
-    <span class="v sd-num">{{ branding.money(s?.monthExpenses) }}</span>
-  </div>
-  <div class="kpi">
-    <span class="l">{{ 'dashboard.net' | translate }}</span>
-    <span class="v sd-num" [class.neg]="(s?.monthNet ?? 0) < 0">{{ branding.money(s?.monthNet) }}</span>
-  </div>
-</section>
 
-<section class="row">
-  <div class="sd-card">
-    <h2>{{ 'dashboard.byFund' | translate }}</h2>
-    <div class="funds">
-      @for (f of s?.monthByFund ?? []; track f.fund) {
-        <div class="fund">
-          <span class="name">{{ f.fund }}</span>
-          <span class="bar"><span [style.width.%]="(f.amount / fundMax()) * 100"></span></span>
+  <!-- 2. Total donations for this year, by fund -->
+  <div class="box">
+    <span class="l">{{ 'dashboard.donations' | translate }}</span>
+    <span class="v sd-num good">{{ branding.money(s?.donations) }}</span>
+    <div class="lines">
+      @for (f of s?.donationsByFund ?? []; track f.name) {
+        <div class="line">
+          <span class="name">{{ f.name }}</span>
+          <span class="bar"><span [style.width.%]="share(f.amount, s!.donationsByFund)"></span></span>
           <span class="amt sd-num">{{ branding.money(f.amount) }}</span>
         </div>
       } @empty {
-        <p class="sd-muted">No donations yet this month.</p>
+        <p class="sd-muted">{{ 'dashboard.noDonations' | translate }}</p>
       }
     </div>
   </div>
 
-  <div class="sd-card">
-    <h2>{{ 'dashboard.live' | translate }}</h2>
-    <ul class="feed">
-      @for (t of feed(); track t.receiptNo) {
-        <li [class.fresh]="t.fresh">
-          <span>
-            <b>{{ t.donor ?? t.fund }}</b>
-            <small class="sd-muted">{{ t.receiptNo }} · {{ modeLabel(t.mode) }}@if (t.donor) { · {{ t.fund }} }</small>
-          </span>
-          <span class="sd-num amt">{{ branding.money(t.amount) }}</span>
-        </li>
+  <!-- 3. Total expenses for this year, by category -->
+  <div class="box">
+    <span class="l">{{ 'dashboard.expenses' | translate }}</span>
+    <span class="v sd-num">{{ branding.money(s?.expenses) }}</span>
+    <div class="lines">
+      @for (c of s?.expensesByCategory ?? []; track c.name) {
+        <div class="line">
+          <span class="name">{{ c.name }}</span>
+          <span class="bar spend"><span [style.width.%]="share(c.amount, s!.expensesByCategory)"></span></span>
+          <span class="amt sd-num">{{ branding.money(c.amount) }}</span>
+        </div>
       } @empty {
-        <li class="sd-muted">{{ 'dashboard.liveEmpty' | translate }}</li>
+        <p class="sd-muted">{{ 'dashboard.noExpenses' | translate }}</p>
       }
-    </ul>
+    </div>
+  </div>
+
+  <!-- 4. Remaining balance -->
+  <div class="box hl">
+    <span class="l">{{ 'dashboard.remaining' | translate }}</span>
+    <span class="v sd-num" [class.neg]="(s?.remainingBalance ?? 0) < 0">{{ branding.money(s?.remainingBalance) }}</span>
+    <span class="hint">{{ 'dashboard.remainingHint' | translate }}</span>
+    @if (s) {
+      <span class="hint sd-num">
+        {{ branding.money(s.carryForward ?? 0) }} + {{ branding.money(s.donations) }} − {{ branding.money(s.expenses) }}
+      </span>
+    }
   </div>
 </section>
+
+<!-- 5. Fixed assets -->
+<section class="sd-card assets">
+  <div class="assets-head">
+    <div>
+      <span class="l">{{ 'dashboard.fixedAssets' | translate }}</span>
+      <span class="v sd-num">{{ branding.money(s?.fixedAssets) }}</span>
+    </div>
+    @if (isAdmin()) {
+      <p-button [label]="'dashboard.addAsset' | translate" icon="pi pi-plus" [outlined]="true" size="small" (onClick)="openAsset('new')" />
+    }
+  </div>
+  <ul class="asset-list">
+    @for (a of s?.assets ?? []; track a.id) {
+      <li>
+        <span><b>{{ a.name }}</b>@if (a.notes) { <small class="sd-muted">{{ a.notes }}</small> }</span>
+        <span class="right">
+          <span class="sd-num amt">{{ branding.money(a.value) }}</span>
+          @if (isAdmin()) {
+            <p-button icon="pi pi-pencil" [text]="true" severity="secondary" size="small" ariaLabel="Edit asset" (onClick)="openAsset(a)" />
+            <p-button icon="pi pi-trash" [text]="true" severity="danger" size="small" ariaLabel="Delete asset" (onClick)="deletingAsset.set(a)" />
+          }
+        </span>
+      </li>
+    } @empty {
+      <li class="sd-muted">{{ 'dashboard.noAssets' | translate }}</li>
+    }
+  </ul>
+</section>
+
+<!-- Carry forward -->
+<p-dialog header="Carry forward balance" [visible]="editingCarry()" (visibleChange)="!$event && editingCarry.set(false)"
+          [modal]="true" [style]="{ width: 'min(440px, 94vw)' }">
+  <p class="sd-muted" style="margin-top: 0">The balance brought forward from the previous year into {{ s?.year }},
+    e.g. the bank balance on {{ s?.yearStart | date: 'd MMM y' }}. Leave it empty to clear it.</p>
+  <label class="sd-form" style="display: block">
+    Amount ({{ s?.currency }})
+    <p-inputnumber [(ngModel)]="carryAmount" [minFractionDigits]="0" [maxFractionDigits]="2" inputId="carry" fluid />
+  </label>
+  @if (error()) { <p class="sd-error" role="alert">{{ error() }}</p> }
+  <ng-template #footer>
+    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="editingCarry.set(false)" />
+    <p-button label="Save" (onClick)="saveCarry()" [loading]="saving()" />
+  </ng-template>
+</p-dialog>
+
+<!-- Add / edit fixed asset -->
+<p-dialog [header]="editingAsset() === 'new' ? 'Add fixed asset' : 'Edit fixed asset'" [visible]="!!editingAsset()"
+          (visibleChange)="!$event && editingAsset.set(null)" [modal]="true" [style]="{ width: 'min(480px, 94vw)' }">
+  <div class="sd-form">
+    <label class="full">Name <input pInputText [(ngModel)]="assetName" maxlength="120" placeholder="e.g. Temple building" fluid /></label>
+    <label class="full">
+      Value ({{ s?.currency }})
+      <p-inputnumber [(ngModel)]="assetValue" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="2" inputId="asset-value" fluid />
+    </label>
+    <label class="full">Notes (optional) <input pInputText [(ngModel)]="assetNotes" maxlength="500"
+           placeholder="e.g. purchased 2019, appraised value" fluid /></label>
+  </div>
+  @if (error()) { <p class="sd-error" role="alert">{{ error() }}</p> }
+  <ng-template #footer>
+    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="editingAsset.set(null)" />
+    <p-button [label]="editingAsset() === 'new' ? 'Add asset' : 'Save'" (onClick)="saveAsset()" [loading]="saving()" />
+  </ng-template>
+</p-dialog>
+
+<!-- Delete fixed asset -->
+<p-dialog header="Delete fixed asset" [visible]="!!deletingAsset()" (visibleChange)="!$event && deletingAsset.set(null)"
+          [modal]="true" [style]="{ width: 'min(420px, 94vw)' }">
+  <p>Delete <b>{{ deletingAsset()?.name }}</b> ({{ branding.money(deletingAsset()?.value) }}) from fixed assets?</p>
+  <ng-template #footer>
+    <p-button label="Keep it" [text]="true" severity="secondary" (onClick)="deletingAsset.set(null)" />
+    <p-button label="Delete asset" severity="danger" (onClick)="confirmDeleteAsset()" [loading]="saving()" />
+  </ng-template>
+</p-dialog>

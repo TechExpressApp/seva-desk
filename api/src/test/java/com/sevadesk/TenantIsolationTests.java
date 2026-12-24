@@ -100,7 +100,8 @@ class TenantIsolationTests extends PostgresTestBase {
 
         mvc.perform(authed(get("/api/dashboard/summary"), RG, rgToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.todayCount").value(2));
+                .andExpect(jsonPath("$.year").value(org.hamcrest.Matchers.matchesPattern("\\d{4}-\\d{2}")))
+                .andExpect(jsonPath("$.donations").value(org.hamcrest.Matchers.greaterThanOrEqualTo(5002.0)));
 
         // A Radha Govinda token is useless on the Gurdwara's address.
         mvc.perform(authed(get("/api/donations"), GN, rgToken)).andExpect(status().isUnauthorized());

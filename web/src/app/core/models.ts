@@ -93,23 +93,30 @@ export interface Fund {
   taxDeductible: boolean;
 }
 
+/** The dashboard's year at a glance (the temple's fiscal year). */
 export interface DashboardSummary {
   currency: string;
-  todayDonations: number;
-  todayCount: number;
-  monthDonations: number;
-  monthExpenses: number;
-  monthNet: number;
-  monthByFund: { fund: string; amount: number }[];
+  /** "2026", or "2026-27" for temples whose year starts in April */
+  year: string;
+  yearStart: string;
+  yearEnd: string;
+  /** null until an administrator enters it for this year */
+  carryForward: number | null;
+  donations: number;
+  donationsByFund: { name: string; amount: number }[];
+  expenses: number;
+  expensesByCategory: { name: string; amount: number }[];
+  /** carry forward + donations − expenses (fixed assets are separate) */
+  remainingBalance: number;
+  fixedAssets: number;
+  assets: FixedAsset[];
 }
 
-export interface DonationTick {
-  receiptNo: string;
-  amount: number;
-  fund: string | null;
-  donor: string | null;
-  mode: string;
-  voided: boolean;
+export interface FixedAsset {
+  id: string;
+  name: string;
+  value: number;
+  notes: string | null;
 }
 
 export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED';

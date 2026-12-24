@@ -13,7 +13,7 @@ public enum Role {
     TREASURER("Treasurer", "Donations (including voiding), donors, expenses and finance reports",
             List.of("dashboard", "contacts", "donations", "donors", "finance", "members")),
     FRONT_DESK("Front desk", "Contacts, donation entry and event registrations",
-            List.of("dashboard", "contacts", "donations", "donors", "registrations")),
+            List.of("contacts", "donations", "donors", "registrations")),
     EVENT_COORDINATOR("Event coordinator", "Events, registrations and the public website's event listings",
             List.of("contacts", "events", "registrations")),
     PRIEST("Priest services", "Seva bookings and priest schedules", List.of("seva")),
