@@ -269,6 +269,14 @@ class ExpenseImport {
             case "guest", "guests", "guestexpense", "guestexpences", "guestexpence", "hospitality" -> ExpenseCategory.GUEST_EXPENSES;
             case "construction", "newtemple", "building", "templebuilding" -> ExpenseCategory.TEMPLE_CONSTRUCTION;
             case "miscellaneous", "other", "others", "general" -> ExpenseCategory.MISC;
+            case "maintenance", "repairs", "repair", "maintenancerepair", "maintenanceandrepairs", "repairsandmaintenance",
+                 "repairsmaintenance" -> ExpenseCategory.MAINTENANCE_REPAIRS;
+            case "donation", "charity", "dakshina", "gift", "gifts" -> ExpenseCategory.DONATIONS;
+            case "lease", "rental", "rentals", "hallrent" -> ExpenseCategory.RENT;
+            case "supply", "materials", "material", "stationery", "officesupplies", "cleaning", "cleaningsupplies" ->
+                    ExpenseCategory.SUPPLIES;
+            case "tax", "taxes", "fee", "fees", "taxesandfees", "taxfee", "bankfees", "bankcharges", "servicecharges",
+                 "processingfees", "licence", "license", "permits" -> ExpenseCategory.TAXES_FEES;
             default -> throw new ImportProblem("Category \"" + v + "\" is not one of: "
                     + Arrays.stream(ExpenseCategory.values()).map(ExpenseCategory::label).collect(Collectors.joining(", ")) + ".");
         };

@@ -1,14 +1,19 @@
 package com.sevadesk.finance;
 
-/** The category of an expense, chosen alongside its purpose. */
+/** The category of an expense, chosen alongside its purpose. Listed in the order the screens show them. */
 public enum ExpenseCategory {
-    UTILITIES("Utilities"),
-    PRASADAM("Prasadam"),
+    MISC("Misc"),
     FESTIVALS("Festivals"),
     FLOWERS("Flowers"),
     GUEST_EXPENSES("Guest Expenses"),
+    MAINTENANCE_REPAIRS("Maintenance & Repairs"),
+    DONATIONS("Donations"),
+    RENT("Rent"),
     TEMPLE_CONSTRUCTION("Temple Construction"),
-    MISC("Misc");
+    PRASADAM("Prasadam"),
+    SUPPLIES("Supplies"),
+    TAXES_FEES("Taxes & Fees"),
+    UTILITIES("Utilities");
 
     private final String label;
 

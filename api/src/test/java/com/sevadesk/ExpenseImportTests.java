@@ -68,7 +68,7 @@ class ExpenseImportTests extends PostgresTestBase {
                 "2026-11-29,\"$1,250.00\",Building Maintenance,Utilities,Ace Roofing " + tag + ",," + email + ",,\"Roof, east side\",A",
                 "11/30/2026,-45.10,grocery,prasadam,Ace Roofing " + tag + ",," + email + ",,,A",       // bank debit sign; case
                 "11/30/2026,-45.10,grocery,prasadam,Ace Roofing " + tag + ",," + email + ",,,A",       // a second identical payment
-                "2026-12-01,60,Flowers,Flowers,Someone,Else," + "," + existingPhone + ",,A",            // matched by phone; alias
+                "2026-12-01,60,Flowers,Maintenance and Repairs,Someone,Else," + "," + existingPhone + ",,A",            // matched by phone; alias
                 "2026-12-02,10,Travel,Misc,Ace,,,,,A",                                              // unknown purpose
                 "2026-12-02,10,Other,Misc,,,,,,A",                                             // nobody paid
                 "2026-12-02,10,Other,Party,Ace,,,,,A",                                         // unknown category
@@ -102,9 +102,10 @@ class ExpenseImportTests extends PostgresTestBase {
         assertThat(roof.get("first_name")).isEqualTo("Ace Roofing " + tag);
         assertThat(roof.get("category")).isEqualTo("UTILITIES");
         var flowers = somersetSql().queryForMap("""
-                select e.purpose, c.first_name from expense e join contact c on c.id = e.contact_id
+                select e.purpose, e.category, c.first_name from expense e join contact c on c.id = e.contact_id
                 where c.phone = ?""", existingPhone);
         assertThat(flowers.get("purpose")).isEqualTo("DEITY_WORSHIP");
+        assertThat(flowers.get("category")).isEqualTo("MAINTENANCE_REPAIRS");
         assertThat(flowers.get("first_name")).isEqualTo("Existing");          // linked to the existing contact
 
         // uploading the same file again records nothing new

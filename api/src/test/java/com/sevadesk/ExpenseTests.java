@@ -70,10 +70,10 @@ class ExpenseTests extends PostgresTestBase {
         String id = created.get("id").asText();
 
         JsonNode updated = call(put("/api/expenses/" + id), treasurer, """
-                {"contactId":"%s","spentOn":"%s","amount":1300,"purpose":"DEITY_WORSHIP","category":"GUEST_EXPENSES"}
+                {"contactId":"%s","spentOn":"%s","amount":1300,"purpose":"DEITY_WORSHIP","category":"TAXES_FEES"}
                 """.formatted(vendorId, today), 200);
         assertThat(updated.get("purposeLabel").asText()).isEqualTo("Deity Worship");
-        assertThat(updated.get("categoryLabel").asText()).isEqualTo("Guest Expenses");
+        assertThat(updated.get("categoryLabel").asText()).isEqualTo("Taxes & Fees");
         assertThat(updated.get("notes").isNull()).isTrue();
 
         // filters: by purpose and by person
@@ -81,12 +81,13 @@ class ExpenseTests extends PostgresTestBase {
         assertThat(byPurpose.at("/page/totalElements").asLong()).isEqualTo(1);
         JsonNode otherPurpose = call(get("/api/expenses").param("purpose", "BOOKS").param("contactId", vendorId), treasurer, null, 200);
         assertThat(otherPurpose.at("/page/totalElements").asLong()).isZero();
-        JsonNode byCategory = call(get("/api/expenses").param("category", "GUEST_EXPENSES").param("contactId", vendorId), treasurer, null, 200);
+        JsonNode byCategory = call(get("/api/expenses").param("category", "TAXES_FEES").param("contactId", vendorId), treasurer, null, 200);
         assertThat(byCategory.at("/page/totalElements").asLong()).isEqualTo(1);
         JsonNode otherCategory = call(get("/api/expenses").param("category", "FLOWERS").param("contactId", vendorId), treasurer, null, 200);
         assertThat(otherCategory.at("/page/totalElements").asLong()).isZero();
         assertThat(call(get("/api/expenses/categories"), treasurer, null, 200).toString())
-                .contains("Utilities", "Prasadam", "Festivals", "Flowers", "Guest Expenses", "Temple Construction", "Misc");
+                .contains("Misc", "Festivals", "Flowers", "Guest Expenses", "Maintenance & Repairs", "Donations", "Rent",
+                        "Temple Construction", "Prasadam", "Supplies", "Taxes & Fees", "Utilities");
         JsonNode inRange = call(get("/api/expenses").param("contactId", vendorId)
                 .param("from", today.minusDays(1).toString()).param("to", today.toString()), treasurer, null, 200);
         assertThat(inRange.at("/page/totalElements").asLong()).isEqualTo(1);
