@@ -188,7 +188,7 @@ export interface PasswordIssued {
 
 export type ExpenseCategory =
   | 'MISC' | 'FESTIVALS' | 'FLOWERS' | 'GUEST_EXPENSES' | 'MAINTENANCE_REPAIRS' | 'DONATIONS' | 'RENT'
-  | 'TEMPLE_CONSTRUCTION' | 'PRASADAM' | 'SUPPLIES' | 'TAXES_FEES' | 'UTILITIES';
+  | 'TEMPLE_CONSTRUCTION' | 'PRASADAM' | 'GIFT_SHOP' | 'TAXES_FEES' | 'UTILITIES';
 
 export interface Expense {
   id: string;

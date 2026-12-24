@@ -251,8 +251,7 @@ class ExpenseImport {
                  "repairsmaintenance" -> ExpenseCategory.MAINTENANCE_REPAIRS;
             case "donation", "charity", "dakshina", "gift", "gifts" -> ExpenseCategory.DONATIONS;
             case "lease", "rental", "rentals", "hallrent" -> ExpenseCategory.RENT;
-            case "supply", "materials", "material", "stationery", "officesupplies", "cleaning", "cleaningsupplies" ->
-                    ExpenseCategory.SUPPLIES;
+            case "giftshp", "shop", "store", "templestore", "templeshop", "bookstore", "boutique" -> ExpenseCategory.GIFT_SHOP;
             case "tax", "taxes", "fee", "fees", "taxesandfees", "taxfee", "bankfees", "bankcharges", "servicecharges",
                  "processingfees", "licence", "license", "permits" -> ExpenseCategory.TAXES_FEES;
             default -> throw new ImportProblem("Category \"" + v + "\" is not one of: "

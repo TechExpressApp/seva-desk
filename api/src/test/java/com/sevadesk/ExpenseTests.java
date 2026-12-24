@@ -81,7 +81,7 @@ class ExpenseTests extends PostgresTestBase {
         assertThat(otherCategory.at("/page/totalElements").asLong()).isZero();
         assertThat(call(get("/api/expenses/categories"), treasurer, null, 200).toString())
                 .contains("Misc", "Festivals", "Flowers", "Guest Expenses", "Maintenance & Repairs", "Donations", "Rent",
-                        "Temple Construction", "Prasadam", "Supplies", "Taxes & Fees", "Utilities");
+                        "Temple Construction", "Prasadam", "Gift Shop", "Taxes & Fees", "Utilities");
         JsonNode inRange = call(get("/api/expenses").param("contactId", vendorId)
                 .param("from", today.minusDays(1).toString()).param("to", today.toString()), treasurer, null, 200);
         assertThat(inRange.at("/page/totalElements").asLong()).isEqualTo(1);
@@ -131,7 +131,7 @@ class ExpenseTests extends PostgresTestBase {
         List<String> labels = new java.util.ArrayList<>();
         categories.forEach(c -> labels.add(c.get("label").asText()));
         assertThat(labels).containsExactly("Misc", "Festivals", "Flowers", "Guest Expenses", "Maintenance & Repairs",
-                "Donations", "Rent", "Temple Construction", "Prasadam", "Supplies", "Taxes & Fees", "Utilities");
+                "Donations", "Rent", "Temple Construction", "Prasadam", "Gift Shop", "Taxes & Fees", "Utilities");
     }
 
     @Test

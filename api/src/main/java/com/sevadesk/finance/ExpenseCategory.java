@@ -11,7 +11,7 @@ public enum ExpenseCategory {
     RENT("Rent"),
     TEMPLE_CONSTRUCTION("Temple Construction"),
     PRASADAM("Prasadam"),
-    SUPPLIES("Supplies"),
+    GIFT_SHOP("Gift Shop"),
     TAXES_FEES("Taxes & Fees"),
     UTILITIES("Utilities");
 
