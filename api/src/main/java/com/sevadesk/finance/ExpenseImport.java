@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
  * expenses kept in a spreadsheet before SevaDesk. Every expense is linked to the contact responsible for it, the
  * person who paid, found the same way as for donations (existing contact by email, phone or name, else a new one),
  * so it shows on the contact and on "Expenses by person". A row that matches an expense recorded before this import (same day, person, amount and
- * purpose) is skipped, so a file uploaded twice is not counted twice; identical rows within one file are separate
+ * category) is skipped, so a file uploaded twice is not counted twice; identical rows within one file are separate
  * payments. A preview runs the whole import and rolls it back, so its numbers are exactly what "Import" does.
  */
 @Service
@@ -40,9 +40,9 @@ class ExpenseImport {
     static final int MAX_ERRORS_SHOWN = 200;
     static final BigDecimal MAX_AMOUNT = new BigDecimal("10000000");
 
-    /** The template's columns, in order. The first four are required, and each row needs the person who paid. */
+    /** The template's columns, in order. The first three are required, and each row needs the person who paid. */
     enum Column {
-        DATE("Date"), AMOUNT("Amount"), PURPOSE("Purpose"), CATEGORY("Category"), FIRST_NAME("Paid by first name"),
+        DATE("Date"), AMOUNT("Amount"), CATEGORY("Category"), FIRST_NAME("Paid by first name"),
         LAST_NAME("Paid by last name"), EMAIL("Paid by email"), PHONE("Paid by phone"), NOTES("Notes"),
         FULL_NAME(null);                                    // "Paid by" / "Responsible": one column with the whole name
 
@@ -57,8 +57,7 @@ class ExpenseImport {
             return switch (key) {                      // common names from other spreadsheets and bank exports
                 case "expensedate", "dateofexpense", "paidon", "paymentdate", "spenton", "datepaid" -> DATE;
                 case "expenseamount", "total", "amountusd", "amount($)", "amount$", "amountpaid" -> AMOUNT;
-                case "type", "expensetype", "expensepurpose", "for" -> PURPOSE;
-                case "expensecategory", "categoryname", "head", "account", "class" -> CATEGORY;
+                case "expensecategory", "categoryname", "type", "expensetype", "head", "account", "class" -> CATEGORY;
                 case "firstname", "first", "givenname", "responsiblefirstname", "spentbyfirstname" -> FIRST_NAME;
                 case "lastname", "last", "surname", "familyname", "responsiblelastname", "spentbylastname" -> LAST_NAME;
                 case "email", "emailaddress", "e-mail", "responsibleemail", "spentbyemail" -> EMAIL;
@@ -151,12 +150,12 @@ class ExpenseImport {
                 Parsed p = parse(rows.get(r), at);
                 var match = matcher.findOrCreate(p.paidBy(), "expense import").orElseThrow();
                 UUID contactId = match.contact().getId();
-                if (expenses.alreadyRecorded(contactId, p.purpose(), p.amount(), p.date(), started)) {
+                if (expenses.alreadyRecorded(contactId, p.category(), p.amount(), p.date(), started)) {
                     duplicates++;
                     continue;
                 }
                 if (match.matchedBy() == ContactMatcher.MatchedBy.CREATED) newContacts++;
-                service.record(new Expense(contactId, p.purpose(), p.category(), p.amount(), p.date(), p.notes()));
+                service.record(new Expense(contactId, p.category(), p.amount(), p.date(), p.notes()));
                 recorded++;
                 total = total.add(p.amount());
             } catch (ImportProblem e) {
@@ -172,7 +171,7 @@ class ExpenseImport {
 
     // ---- one row ---------------------------------------------------------------------------------------------
 
-    private record Parsed(LocalDate date, BigDecimal amount, ExpensePurpose purpose, ExpenseCategory category,
+    private record Parsed(LocalDate date, BigDecimal amount, ExpenseCategory category,
                           ContactMatcher.DonorDetails paidBy, String notes) {}
 
     private static Parsed parse(List<String> cells, Map<Column, Integer> at) {
@@ -180,8 +179,6 @@ class ExpenseImport {
         if (dateText == null) throw new ImportProblem("Date is missing.");
         String amountText = text(cells, at, Column.AMOUNT, 30);
         if (amountText == null) throw new ImportProblem("Amount is missing.");
-        String purposeText = text(cells, at, Column.PURPOSE, 60);
-        if (purposeText == null) throw new ImportProblem("Purpose is missing.");
         String categoryText = text(cells, at, Column.CATEGORY, 60);
         if (categoryText == null) throw new ImportProblem("Category is missing.");
 
@@ -203,7 +200,7 @@ class ExpenseImport {
         }
         var paidBy = new ContactMatcher.DonorDetails(first, last, email, phone);
         if (!paidBy.hasAny()) throw new ImportProblem("Who paid is missing. Fill in the responsible person's name, email or phone.");
-        return new Parsed(date(dateText), amount(amountText), purpose(purposeText), category(categoryText), paidBy, text(cells, at, Column.NOTES, 500));
+        return new Parsed(date(dateText), amount(amountText), category(categoryText), paidBy, text(cells, at, Column.NOTES, 500));
     }
 
     private static LocalDate date(String v) {
@@ -234,25 +231,6 @@ class ExpenseImport {
         if (a.signum() <= 0) throw new ImportProblem("Amount must be more than 0.");
         if (a.compareTo(MAX_AMOUNT) > 0) throw new ImportProblem("Amount \"" + v + "\" is over 10,000,000. Please check it.");
         return a;
-    }
-
-    /** The purpose's name as SevaDesk shows it ("Building Maintenance"), ignoring case, spaces and punctuation. */
-    static ExpensePurpose purpose(String v) {
-        String k = key(v);
-        for (ExpensePurpose p : ExpensePurpose.values()) {
-            if (key(p.label()).equals(k) || key(p.name()).equals(k)) return p;
-        }
-        return switch (k) {
-            case "maintenance", "repairs", "repair", "buildingrepairs", "utilities" -> ExpensePurpose.BUILDING_MAINTENANCE;
-            case "deity", "deityseva", "worship", "puja", "pooja", "altar", "flowers" -> ExpensePurpose.DEITY_WORSHIP;
-            case "groceries", "food", "kitchen", "prasadam" -> ExpensePurpose.GROCERY;
-            case "book", "bookdistribution" -> ExpensePurpose.BOOKS;
-            case "monk", "monks", "dakshina", "sannyasi" -> ExpensePurpose.MONK_DONATION;
-            case "building", "newtemple", "templeconstruction" -> ExpensePurpose.CONSTRUCTION;
-            case "misc", "miscellaneous", "general" -> ExpensePurpose.OTHER;
-            default -> throw new ImportProblem("Purpose \"" + v + "\" is not one of: "
-                    + Arrays.stream(ExpensePurpose.values()).map(ExpensePurpose::label).collect(Collectors.joining(", ")) + ".");
-        };
     }
 
     /** The category's name as SevaDesk shows it ("Guest Expenses"), ignoring case, spaces and punctuation. */

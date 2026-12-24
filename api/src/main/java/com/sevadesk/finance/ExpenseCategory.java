@@ -1,6 +1,6 @@
 package com.sevadesk.finance;
 
-/** The category of an expense, chosen alongside its purpose. Listed in the order the screens show them. */
+/** What an expense was for. Listed in the order the screens show them. */
 public enum ExpenseCategory {
     MISC("Misc"),
     FESTIVALS("Festivals"),

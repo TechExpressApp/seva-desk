@@ -179,9 +179,6 @@ export interface PasswordIssued {
   existingAppLogin?: boolean;
 }
 
-export type ExpensePurpose =
-  | 'BUILDING_MAINTENANCE' | 'CONSTRUCTION' | 'DEITY_WORSHIP' | 'GROCERY' | 'MONK_DONATION' | 'BOOKS' | 'OTHER';
-
 export type ExpenseCategory =
   | 'MISC' | 'FESTIVALS' | 'FLOWERS' | 'GUEST_EXPENSES' | 'MAINTENANCE_REPAIRS' | 'DONATIONS' | 'RENT'
   | 'TEMPLE_CONSTRUCTION' | 'PRASADAM' | 'SUPPLIES' | 'TAXES_FEES' | 'UTILITIES';
@@ -192,8 +189,6 @@ export interface Expense {
   name: string;
   spentOn: string;
   amount: number;
-  purpose: ExpensePurpose;
-  purposeLabel: string;
   category: ExpenseCategory;
   categoryLabel: string;
   notes: string | null;
@@ -202,7 +197,7 @@ export interface Expense {
 export interface ExpenseSummary {
   thisMonth: number;
   thisYear: number;
-  thisMonthByPurpose: { purpose: ExpensePurpose; label: string; amount: number }[];
+  thisMonthByCategory: { category: ExpenseCategory; label: string; amount: number }[];
 }
 
 export interface PayeeTotal {

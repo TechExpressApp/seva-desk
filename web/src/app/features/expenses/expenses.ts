@@ -12,7 +12,7 @@ import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { BrandingService } from '../../core/branding.service';
-import { Contact, Expense, ExpenseCategory, ExpensePurpose, ExpenseSummary, Page } from '../../core/models';
+import { Contact, Expense, ExpenseCategory, ExpenseSummary, Page } from '../../core/models';
 import { ExpenseImport } from './expense-import';
 
 /** A contact as chosen in the Name field */
@@ -38,11 +38,9 @@ export class Expenses implements OnInit {
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
   protected readonly summary = signal<ExpenseSummary | null>(null);
-  protected readonly purposes = signal<{ value: ExpensePurpose; label: string }[]>([]);
   protected readonly categories = signal<{ value: ExpenseCategory; label: string }[]>([]);
 
   // filters
-  protected filterPurpose: ExpensePurpose | null = null;
   protected filterCategory: ExpenseCategory | null = null;
   protected filterFrom = '';
   protected filterTo = '';
@@ -61,7 +59,6 @@ export class Expenses implements OnInit {
     payee: [null as Payee | null, Validators.required],
     spentOn: ['', Validators.required],
     amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
-    purpose: [null as ExpensePurpose | null, Validators.required],
     category: [null as ExpenseCategory | null, Validators.required],
     notes: ['', Validators.maxLength(500)],
   });
@@ -70,7 +67,6 @@ export class Expenses implements OnInit {
   private pageSize = 25;
 
   ngOnInit(): void {
-    this.http.get<{ value: ExpensePurpose; label: string }[]>('/api/expenses/purposes').subscribe((p) => this.purposes.set(p));
     this.http.get<{ value: ExpenseCategory; label: string }[]>('/api/expenses/categories').subscribe((c) => this.categories.set(c));
     this.loadSummary();
   }
@@ -81,7 +77,6 @@ export class Expenses implements OnInit {
       this.page = Math.floor((event.first ?? 0) / this.pageSize);
     }
     const params = new URLSearchParams({ page: String(this.page), size: String(this.pageSize) });
-    if (this.filterPurpose) params.set('purpose', this.filterPurpose);
     if (this.filterCategory) params.set('category', this.filterCategory);
     if (this.filterFrom) params.set('from', this.filterFrom);
     if (this.filterTo) params.set('to', this.filterTo);
@@ -107,7 +102,6 @@ export class Expenses implements OnInit {
   }
 
   clearFilters(): void {
-    this.filterPurpose = null;
     this.filterCategory = null;
     this.filterFrom = '';
     this.filterTo = '';
@@ -164,13 +158,12 @@ export class Expenses implements OnInit {
     this.error.set(null);
     this.lastQuery.set('');
     if (e === 'new') {
-      this.form.reset({ payee: null, spentOn: this.todayIso(), amount: null, purpose: null, category: null, notes: '' });
+      this.form.reset({ payee: null, spentOn: this.todayIso(), amount: null, category: null, notes: '' });
     } else {
       this.form.reset({
         payee: e.contactId ? { id: e.contactId, fullName: e.name } : null,
         spentOn: e.spentOn,
         amount: e.amount,
-        purpose: e.purpose,
         category: e.category,
         notes: e.notes ?? '',
       });
@@ -183,10 +176,9 @@ export class Expenses implements OnInit {
     if (!v.payee?.id) return this.error.set('Choose who was paid from your contacts (or add them as a new contact).');
     if (!v.spentOn) return this.error.set('Choose the expense date.');
     if (!v.amount || v.amount <= 0) return this.error.set('Enter the amount.');
-    if (!v.purpose) return this.error.set('Choose a purpose.');
     if (!v.category) return this.error.set('Choose a category.');
     const body = {
-      contactId: v.payee.id, spentOn: v.spentOn, amount: v.amount, purpose: v.purpose, category: v.category,
+      contactId: v.payee.id, spentOn: v.spentOn, amount: v.amount, category: v.category,
       notes: v.notes?.trim() || null,
     };
     const target = this.editing();

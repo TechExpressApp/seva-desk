@@ -101,7 +101,7 @@
       <ng-template #header>
         <tr>
           <th>Expense date</th>
-          <th>Purpose</th>
+          <th>Category</th>
           <th>Notes</th>
           <th class="num">Amount</th>
         </tr>
@@ -109,7 +109,7 @@
       <ng-template #body let-e>
         <tr>
           <td style="white-space: nowrap">{{ e.spentOn | date: 'd MMM y' }}</td>
-          <td>{{ e.purposeLabel }}</td>
+          <td>{{ e.categoryLabel }}</td>
           <td class="notes">{{ e.notes || '' }}</td>
           <td class="sd-num num" style="font-weight: 600; white-space: nowrap">{{ branding.money(e.amount) }}</td>
         </tr>

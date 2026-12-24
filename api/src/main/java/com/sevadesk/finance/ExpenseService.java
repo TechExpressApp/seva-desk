@@ -25,6 +25,6 @@ public class ExpenseService {
 
     /** Call after changing an expense inside a transaction, so live totals refresh. */
     void changed(Expense e) {
-        events.publishEvent(new ExpenseRecorded(TenantContext.require().id(), e.getId(), e.getPurpose(), e.getAmount()));
+        events.publishEvent(new ExpenseRecorded(TenantContext.require().id(), e.getId(), e.getCategory(), e.getAmount()));
     }
 }

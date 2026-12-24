@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
-/** Expenses: linked to a contact, on a date, with a purpose and a category from fixed lists. */
+/** Expenses: linked to a contact, on a date, with a category from a fixed list. */
 class ExpenseTests extends PostgresTestBase {
 
     static final String SITE = "www.iskconsomerset.org";
@@ -62,25 +62,19 @@ class ExpenseTests extends PostgresTestBase {
     @Test
     void addEditListAndDeleteAnExpense() throws Exception {
         JsonNode created = call(post("/api/expenses"), treasurer, """
-                {"contactId":"%s","spentOn":"%s","amount":1250.50,"purpose":"GROCERY","category":"PRASADAM","notes":"Sunday feast vegetables"}
+                {"contactId":"%s","spentOn":"%s","amount":1250.50,"category":"PRASADAM","notes":"Sunday feast vegetables"}
                 """.formatted(vendorId, today), 201);
         assertThat(created.get("name").asText()).startsWith("Govinda Grocers");
-        assertThat(created.get("purposeLabel").asText()).isEqualTo("Grocery");
         assertThat(created.get("categoryLabel").asText()).isEqualTo("Prasadam");
         String id = created.get("id").asText();
 
         JsonNode updated = call(put("/api/expenses/" + id), treasurer, """
-                {"contactId":"%s","spentOn":"%s","amount":1300,"purpose":"DEITY_WORSHIP","category":"TAXES_FEES"}
+                {"contactId":"%s","spentOn":"%s","amount":1300,"category":"TAXES_FEES"}
                 """.formatted(vendorId, today), 200);
-        assertThat(updated.get("purposeLabel").asText()).isEqualTo("Deity Worship");
         assertThat(updated.get("categoryLabel").asText()).isEqualTo("Taxes & Fees");
         assertThat(updated.get("notes").isNull()).isTrue();
 
-        // filters: by purpose and by person
-        JsonNode byPurpose = call(get("/api/expenses").param("purpose", "DEITY_WORSHIP").param("contactId", vendorId), treasurer, null, 200);
-        assertThat(byPurpose.at("/page/totalElements").asLong()).isEqualTo(1);
-        JsonNode otherPurpose = call(get("/api/expenses").param("purpose", "BOOKS").param("contactId", vendorId), treasurer, null, 200);
-        assertThat(otherPurpose.at("/page/totalElements").asLong()).isZero();
+        // filters: by category and by person
         JsonNode byCategory = call(get("/api/expenses").param("category", "TAXES_FEES").param("contactId", vendorId), treasurer, null, 200);
         assertThat(byCategory.at("/page/totalElements").asLong()).isEqualTo(1);
         JsonNode otherCategory = call(get("/api/expenses").param("category", "FLOWERS").param("contactId", vendorId), treasurer, null, 200);
@@ -94,7 +88,7 @@ class ExpenseTests extends PostgresTestBase {
 
         JsonNode summary = call(get("/api/expenses/summary"), treasurer, null, 200);
         assertThat(summary.get("thisMonth").decimalValue()).isGreaterThanOrEqualTo(new java.math.BigDecimal("1300"));
-        assertThat(summary.get("thisMonthByPurpose").toString()).contains("Deity Worship");
+        assertThat(summary.get("thisMonthByCategory").toString()).contains("Taxes & Fees");
 
         call(delete("/api/expenses/" + id), treasurer, null, 204);
         assertThat(call(get("/api/expenses").param("contactId", vendorId), treasurer, null, 200)
@@ -107,9 +101,9 @@ class ExpenseTests extends PostgresTestBase {
         String big = call(post("/api/contacts"), treasurer, "{\"firstName\":\"Anant\",\"lastName\":\"Builders " + tag + "\"}", 201).get("id").asText();
         String small = call(post("/api/contacts"), treasurer, "{\"firstName\":\"Bhima\",\"lastName\":\"Books " + tag + "\"}", 201).get("id").asText();
         for (String body : List.of(
-                "{\"contactId\":\"%s\",\"spentOn\":\"%s\",\"amount\":5000,\"purpose\":\"CONSTRUCTION\",\"category\":\"MISC\"}".formatted(big, today),
-                "{\"contactId\":\"%s\",\"spentOn\":\"%s\",\"amount\":2500,\"purpose\":\"CONSTRUCTION\",\"category\":\"MISC\"}".formatted(big, today.minusDays(3)),
-                "{\"contactId\":\"%s\",\"spentOn\":\"%s\",\"amount\":120.50,\"purpose\":\"BOOKS\",\"category\":\"MISC\"}".formatted(small, today))) {
+                "{\"contactId\":\"%s\",\"spentOn\":\"%s\",\"amount\":5000,\"category\":\"MISC\"}".formatted(big, today),
+                "{\"contactId\":\"%s\",\"spentOn\":\"%s\",\"amount\":2500,\"category\":\"MISC\"}".formatted(big, today.minusDays(3)),
+                "{\"contactId\":\"%s\",\"spentOn\":\"%s\",\"amount\":120.50,\"category\":\"MISC\"}".formatted(small, today))) {
             call(post("/api/expenses"), treasurer, body, 201);
         }
 
@@ -132,36 +126,34 @@ class ExpenseTests extends PostgresTestBase {
     }
 
     @Test
-    void theSevenPurposesAreOffered() throws Exception {
-        JsonNode purposes = call(get("/api/expenses/purposes"), treasurer, null, 200);
+    void theCategoriesAreOfferedInOrder() throws Exception {
+        JsonNode categories = call(get("/api/expenses/categories"), treasurer, null, 200);
         List<String> labels = new java.util.ArrayList<>();
-        purposes.forEach(p -> labels.add(p.get("label").asText()));
-        assertThat(labels).containsExactly("Building Maintenance", "Construction", "Deity Worship", "Grocery",
-                "Monk Donation", "Books", "Other");
+        categories.forEach(c -> labels.add(c.get("label").asText()));
+        assertThat(labels).containsExactly("Misc", "Festivals", "Flowers", "Guest Expenses", "Maintenance & Repairs",
+                "Donations", "Rent", "Temple Construction", "Prasadam", "Supplies", "Taxes & Fees", "Utilities");
     }
 
     @Test
-    void nameMustBeAContactAndPurposeFromTheList() throws Exception {
+    void nameMustBeAContactAndCategoryFromTheList() throws Exception {
         call(post("/api/expenses"), treasurer, """
-                {"spentOn":"%s","amount":10,"purpose":"BOOKS","category":"MISC"}""".formatted(today), 400);
+                {"spentOn":"%s","amount":10,"category":"MISC"}""".formatted(today), 400);
         call(post("/api/expenses"), treasurer, """
-                {"contactId":"%s","spentOn":"%s","amount":10,"purpose":"BOOKS","category":"MISC"}""".formatted(UUID.randomUUID(), today), 400);
+                {"contactId":"%s","spentOn":"%s","amount":10,"category":"MISC"}""".formatted(UUID.randomUUID(), today), 400);
         call(post("/api/expenses"), treasurer, """
-                {"contactId":"%s","spentOn":"%s","amount":10,"purpose":"PARTY","category":"MISC"}""".formatted(vendorId, today), 400);
-        call(post("/api/expenses"), treasurer, """
-                {"contactId":"%s","spentOn":"%s","amount":-5,"purpose":"BOOKS","category":"MISC"}""".formatted(vendorId, today), 400);
+                {"contactId":"%s","spentOn":"%s","amount":-5,"category":"MISC"}""".formatted(vendorId, today), 400);
         // the category is required and must come from the list
         call(post("/api/expenses"), treasurer, """
-                {"contactId":"%s","spentOn":"%s","amount":10,"purpose":"BOOKS"}""".formatted(vendorId, today), 400);
+                {"contactId":"%s","spentOn":"%s","amount":10}""".formatted(vendorId, today), 400);
         call(post("/api/expenses"), treasurer, """
-                {"contactId":"%s","spentOn":"%s","amount":10,"purpose":"BOOKS","category":"PARTY"}""".formatted(vendorId, today), 400);
+                {"contactId":"%s","spentOn":"%s","amount":10,"category":"PARTY"}""".formatted(vendorId, today), 400);
     }
 
     @Test
     void onlyTreasurersAndAdminsSeeExpenses() throws Exception {
         call(get("/api/expenses"), frontDesk, null, 403);
         call(post("/api/expenses"), frontDesk, """
-                {"contactId":"%s","spentOn":"%s","amount":10,"purpose":"BOOKS","category":"MISC"}""".formatted(vendorId, today), 403);
+                {"contactId":"%s","spentOn":"%s","amount":10,"category":"MISC"}""".formatted(vendorId, today), 403);
     }
 
     private String login(String email) throws Exception {

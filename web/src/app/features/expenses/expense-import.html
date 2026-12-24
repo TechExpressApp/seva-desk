@@ -2,7 +2,7 @@
           [modal]="true" [style]="{ width: 'min(780px, 96vw)' }">
   <ol style="margin: 0 0 16px; padding-left: 1.2em; display: flex; flex-direction: column; gap: 10px">
     <li>
-      <b>Download the template</b> and fill in one expense per row. <b>Date, Amount, Purpose, Category</b> and <b>who paid</b>
+      <b>Download the template</b> and fill in one expense per row. <b>Date, Amount, Category</b> and <b>who paid</b>
       are required. Every expense is linked to the person responsible for it.
       <div style="margin-top: 6px">
         <p-button label="Download CSV template" icon="pi pi-download" [outlined]="true" size="small" (onClick)="downloadTemplate()" />
@@ -30,14 +30,13 @@
     <ul class="sd-muted" style="font-size: 0.85rem; margin: 8px 0 0; padding-left: 1.2em">
       <li><b>Date</b>: the day it was paid, 2026-12-06 or 12/06/2026. Not in the future.</li>
       <li><b>Amount</b>: 51, 1001.50 or $1,001.50. A minus sign from a bank statement (-51) is fine.</li>
-      <li><b>Purpose</b>: Building Maintenance, Construction, Deity Worship, Grocery, Monk Donation, Books or Other.</li>
       <li><b>Category</b>: Misc, Festivals, Flowers, Guest Expenses, Maintenance &amp; Repairs, Donations, Rent,
         Temple Construction, Prasadam, Supplies, Taxes &amp; Fees or Utilities.</li>
       <li><b>Paid by first name, last name, email, phone</b>: the person responsible for the expense, who paid it.
         Linked to an existing contact with the same email, phone or name, or added as a new contact, so it shows on
         Expenses by person. Put the shop or company that was paid in Notes.</li>
       <li><b>Notes</b>: what it was for, who it was paid to, check number… (optional).</li>
-      <li>A row that matches an expense already in SevaDesk (same day, person, amount and purpose) is skipped, so
+      <li>A row that matches an expense already in SevaDesk (same day, person, amount and category) is skipped, so
         uploading a file twice doesn't record it twice.</li>
       <li>Up to 5,000 rows per file.</li>
     </ul>

@@ -103,9 +103,9 @@ class DevDataSeeder implements ApplicationRunner {
                 LocalDate today = LocalDate.now(tenant.toRef().zone());
                 var florist = contacts.save(new Contact("Malli", "Florists"));
                 var grocer = contacts.save(new Contact("Sri Balaji", "Stores"));
-                expenses.record(new Expense(florist.getId(), com.sevadesk.finance.ExpensePurpose.DEITY_WORSHIP,
+                expenses.record(new Expense(florist.getId(), 
                         com.sevadesk.finance.ExpenseCategory.FLOWERS, new BigDecimal("4200"), today, "Flowers & decoration"));
-                expenses.record(new Expense(grocer.getId(), com.sevadesk.finance.ExpensePurpose.GROCERY,
+                expenses.record(new Expense(grocer.getId(), 
                         com.sevadesk.finance.ExpenseCategory.PRASADAM, new BigDecimal("12850"), today.withDayOfMonth(1), null));
 
                 var zone = tenant.toRef().zone();

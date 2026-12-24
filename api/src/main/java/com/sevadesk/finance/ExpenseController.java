@@ -35,7 +35,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/** Expenses: who was paid (a contact), when, how much and for what purpose. Treasurers and admins only. */
+/** Expenses: the contact responsible, when, how much and in which category. Treasurers and admins only. */
 @RestController
 @RequestMapping("/api/expenses")
 @PreAuthorize("hasAnyRole('ADMIN','TREASURER')")
@@ -44,21 +44,17 @@ class ExpenseController {
     record ExpenseForm(@NotNull(message = "Choose who was paid") UUID contactId,
                        @NotNull(message = "Choose the date") LocalDate spentOn,
                        @NotNull @Positive @Digits(integer = 10, fraction = 2) BigDecimal amount,
-                       @NotNull(message = "Choose a purpose") ExpensePurpose purpose,
                        @NotNull(message = "Choose a category") ExpenseCategory category,
                        @Size(max = 500) String notes) {}
 
     record ExpenseView(UUID id, UUID contactId, String name, LocalDate spentOn, BigDecimal amount,
-                       ExpensePurpose purpose, String purposeLabel, ExpenseCategory category, String categoryLabel,
-                       String notes) {}
-
-    record PurposeOption(ExpensePurpose value, String label) {}
+                       ExpenseCategory category, String categoryLabel, String notes) {}
 
     record CategoryOption(ExpenseCategory value, String label) {}
 
-    record PurposeTotal(ExpensePurpose purpose, String label, BigDecimal amount) {}
+    record CategoryTotal(ExpenseCategory category, String label, BigDecimal amount) {}
 
-    record Summary(BigDecimal thisMonth, BigDecimal thisYear, List<PurposeTotal> thisMonthByPurpose) {}
+    record Summary(BigDecimal thisMonth, BigDecimal thisYear, List<CategoryTotal> thisMonthByCategory) {}
 
     private final ExpenseRepository expenses;
     private final ExpenseService service;
@@ -74,21 +70,15 @@ class ExpenseController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    Page<ExpenseView> list(@RequestParam(required = false) ExpensePurpose purpose,
-                           @RequestParam(required = false) ExpenseCategory category,
+    Page<ExpenseView> list(@RequestParam(required = false) ExpenseCategory category,
                            @RequestParam(required = false) UUID contactId,
                            @RequestParam(required = false) LocalDate from,
                            @RequestParam(required = false) LocalDate to,
                            @RequestParam(defaultValue = "0") int page,
                            @RequestParam(defaultValue = "25") int size) {
-        var result = expenses.search(purpose, category, contactId, from, to, PageRequest.of(Math.max(page, 0), Math.min(size, 100)));
+        var result = expenses.search(category, contactId, from, to, PageRequest.of(Math.max(page, 0), Math.min(size, 100)));
         var names = names(result.getContent());
         return result.map(e -> view(e, names));
-    }
-
-    @GetMapping("/purposes")
-    List<PurposeOption> purposes() {
-        return Arrays.stream(ExpensePurpose.values()).map(p -> new PurposeOption(p, p.label())).toList();
     }
 
     @GetMapping("/categories")
@@ -96,7 +86,7 @@ class ExpenseController {
         return Arrays.stream(ExpenseCategory.values()).map(c -> new CategoryOption(c, c.label())).toList();
     }
 
-    /** This month and this year (calendar, in the temple's time zone), and this month by purpose. */
+    /** This month and this year (calendar, in the temple's time zone), and this month by category. */
     @GetMapping("/summary")
     @Transactional(readOnly = true)
     Summary summary() {
@@ -106,13 +96,13 @@ class ExpenseController {
                 BigDecimal.class, monthStart);
         BigDecimal year = jdbc.queryForObject("select coalesce(sum(amount), 0) from expense where spent_on >= ?",
                 BigDecimal.class, today.withDayOfYear(1));
-        var byPurpose = jdbc.query("""
-                select purpose, sum(amount) from expense where spent_on >= ? group by purpose order by 2 desc
+        var byCategory = jdbc.query("""
+                select category, sum(amount) from expense where spent_on >= ? group by category order by 2 desc
                 """, (rs, i) -> {
-                    var p = ExpensePurpose.valueOf(rs.getString(1));
-                    return new PurposeTotal(p, p.label(), rs.getBigDecimal(2));
+                    var c = ExpenseCategory.valueOf(rs.getString(1));
+                    return new CategoryTotal(c, c.label(), rs.getBigDecimal(2));
                 }, monthStart);
-        return new Summary(month, year, byPurpose);
+        return new Summary(month, year, byCategory);
     }
 
     @PostMapping
@@ -120,7 +110,7 @@ class ExpenseController {
     @Transactional
     ExpenseView create(@Valid @RequestBody ExpenseForm f) {
         var contact = contact(f.contactId());
-        var e = service.record(new Expense(contact.getId(), f.purpose(), f.category(), f.amount(), f.spentOn(), f.notes()));
+        var e = service.record(new Expense(contact.getId(), f.category(), f.amount(), f.spentOn(), f.notes()));
         return view(e, Map.of(contact.getId(), contact.getFullName()));
     }
 
@@ -129,7 +119,7 @@ class ExpenseController {
     ExpenseView update(@PathVariable UUID id, @Valid @RequestBody ExpenseForm f) {
         var contact = contact(f.contactId());
         var e = find(id);
-        e.update(contact.getId(), f.purpose(), f.category(), f.amount(), f.spentOn(), f.notes());
+        e.update(contact.getId(), f.category(), f.amount(), f.spentOn(), f.notes());
         service.changed(e);
         return view(e, Map.of(contact.getId(), contact.getFullName()));
     }
@@ -160,7 +150,7 @@ class ExpenseController {
 
     private static ExpenseView view(Expense e, Map<UUID, String> names) {
         String name = e.getContactId() == null ? "—" : names.getOrDefault(e.getContactId(), "—");
-        return new ExpenseView(e.getId(), e.getContactId(), name, e.getSpentOn(), e.getAmount(), e.getPurpose(),
-                e.getPurpose().label(), e.getCategory(), e.getCategory() == null ? null : e.getCategory().label(), e.getNotes());
+        return new ExpenseView(e.getId(), e.getContactId(), name, e.getSpentOn(), e.getAmount(),
+                e.getCategory(), e.getCategory() == null ? null : e.getCategory().label(), e.getNotes());
     }
 }
