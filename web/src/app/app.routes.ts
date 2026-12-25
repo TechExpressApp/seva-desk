@@ -34,6 +34,7 @@ export const routes: Routes = [
       { path: 'ask', loadComponent: () => import('./features/me/ask').then((m) => m.Ask) },
       { path: 'songs', loadComponent: () => import('./features/me/songs').then((m) => m.Songs) },
       { path: 'services', loadComponent: () => import('./features/me/services').then((m) => m.MyServices) },
+      { path: 'guesthouse', loadComponent: () => import('./features/me/guesthouse').then((m) => m.GuestHouse) },
       {
         path: 'account/password',
         loadComponent: () => import('./features/password/change-password').then((m) => m.ChangePassword),
@@ -85,6 +86,11 @@ export const routes: Routes = [
             path: 'volunteers',
             data: { module: 'volunteers' },
             loadComponent: () => import('./features/volunteers/volunteers').then((m) => m.Volunteers),
+          },
+          {
+            path: 'guesthouse',
+            data: { module: 'guesthouse' },
+            loadComponent: () => import('./features/guesthouse/guesthouse-admin').then((m) => m.GuestHouseAdmin),
           },
           {
             path: 'payees',

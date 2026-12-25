@@ -4,6 +4,7 @@ import com.sevadesk.platform.TenantContext;
 import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
 import com.stripe.param.CouponCreateParams;
+import com.stripe.param.RefundCreateParams;
 import com.stripe.param.checkout.SessionCreateParams;
 import com.stripe.param.checkout.SessionCreateParams.LineItem.PriceData;
 import org.slf4j.Logger;
@@ -48,6 +49,26 @@ public class OrderCheckout {
 
     public boolean testMode() {
         return accounts.current().map(StripeAccounts.Account::testMode).orElse(false);
+    }
+
+    /**
+     * Refunds part or all of a payment made through {@link #start}. @return Stripe's refund id
+     * @throws GiftCheckout.PaymentsUnavailable with Stripe's reason if the refund is refused
+     */
+    public String refund(String paymentIntent, BigDecimal amount) {
+        var account = accounts.current()
+                .orElseThrow(() -> new GiftCheckout.PaymentsUnavailable("Online payments are not set up"));
+        try {
+            var refund = new StripeClient(account.secretKey()).v1().refunds().create(RefundCreateParams.builder()
+                    .setPaymentIntent(paymentIntent).setAmount(cents(amount)).build());
+            log.info("Refunded {} of {} ({})", amount, paymentIntent, refund.getId());
+            return refund.getId();
+        } catch (StripeException e) {
+            log.warn("Stripe refund of {} failed: {}", paymentIntent, e.getMessage());
+            String reason = e.getStripeError() != null && e.getStripeError().getMessage() != null
+                    ? e.getStripeError().getMessage() : e.getMessage();
+            throw new GiftCheckout.PaymentsUnavailable("Stripe did not make the refund: " + reason);
+        }
     }
 
     public Started start(Payment p) {

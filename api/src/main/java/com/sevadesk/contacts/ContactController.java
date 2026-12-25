@@ -68,7 +68,7 @@ class ContactController {
     /** Every table that links to a contact. Fixed names only (never user input). */
     private static final List<String> LINKED_TABLES = List.of("donation", "expense", "shop_order", "event_registration",
             "event_mailing_recipient", "chat_visitor", "tax_letter_email",
-            "volunteer_assignment", "birthday_greeting");
+            "volunteer_assignment", "birthday_greeting", "guest_booking");
 
     private final ContactRepository contacts;
     private final JdbcTemplate jdbc;
@@ -186,14 +186,16 @@ class ContactController {
         long expenses = count("expense", c.getId());
         long orders = count("shop_order", c.getId());
         long registrations = count("event_registration", c.getId());
+        long bookings = count("guest_booking", c.getId());
         List<String> parts = new ArrayList<>();
         if (donations > 0) parts.add(plural(donations, "donation"));
         if (expenses > 0) parts.add(plural(expenses, "expense"));
         if (orders > 0) parts.add(plural(orders, "gift shop order"));
         if (registrations > 0) parts.add(plural(registrations, "event registration"));
+        if (bookings > 0) parts.add(plural(bookings, "guest house booking"));
         String reason = parts.isEmpty() ? null : c.getFullName() + " can't be deleted: they have "
                 + String.join(", ", parts) + ". Only contacts with no donations, expenses, orders or event "
-                + "registrations can be deleted.";
+                + "registrations or guest house bookings can be deleted.";
         return new ContactLinks(donations, expenses, orders, registrations, parts.isEmpty(), reason);
     }
 
