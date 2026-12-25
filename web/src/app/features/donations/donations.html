@@ -130,7 +130,7 @@
   </form>
   <ng-template #footer>
     <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="dialogOpen.set(false)" />
-    <p-button [label]="editing() ? 'Save changes' : 'Save & issue receipt'" (onClick)="save()" [loading]="saving()" />
+    <p-button [label]="editing() ? 'Save changes' : 'Save donation'" (onClick)="save()" [loading]="saving()" />
   </ng-template>
 </p-dialog>
 
