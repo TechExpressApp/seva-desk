@@ -82,7 +82,8 @@ class ContactController {
                            @RequestParam(defaultValue = "0") int page,
                            @RequestParam(defaultValue = "25") int size) {
         var pageable = PageRequest.of(page, Math.min(size, 100), Sort.by("firstName", "lastName"));
-        var result = q.isBlank() ? contacts.findAll(pageable) : contacts.search(q.trim(), pageable);
+        // "Ramesh  Samarasam" finds "Ramesh Samarasam": the full name is searched too, with spaces tidied
+        var result = q.isBlank() ? contacts.findAll(pageable) : contacts.search(q.strip().replaceAll("\\s+", " "), pageable);
         return result.map(ContactView::of);
     }
 

@@ -123,6 +123,15 @@ class ContactDeleteTests extends PostgresTestBase {
         assertThat(links.get("expenses").asInt()).isEqualTo(1);
     }
 
+    @Test
+    void contactsAreFoundByFullName() throws Exception {
+        String last = "Fullname" + UUID.randomUUID().toString().substring(0, 8);
+        String id = newContact(last);
+        // newContact uses the first name "Test"; extra spaces and any case still find it
+        JsonNode page = read(call(get("/api/contacts").param("q", "  test   " + last.toUpperCase() + " "), admin, 200));
+        assertThat(page.get("content").toString()).contains(id);
+    }
+
     private String newContact(String lastName) throws Exception {
         var res = call(post("/api/contacts").contentType(MediaType.APPLICATION_JSON).content("""
                 {"firstName":"Test","lastName":"%s","consentEmail":false,"consentWhatsapp":false}""".formatted(lastName)),

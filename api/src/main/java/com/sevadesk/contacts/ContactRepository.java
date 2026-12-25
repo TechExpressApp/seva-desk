@@ -35,6 +35,7 @@ public interface ContactRepository extends JpaRepository<Contact, UUID> {
         select c from Contact c
         where lower(c.firstName) like lower(concat('%', :q, '%'))
            or lower(c.lastName)  like lower(concat('%', :q, '%'))
+           or lower(concat(c.firstName, ' ', coalesce(c.lastName, ''))) like lower(concat('%', :q, '%'))
            or c.phone like concat('%', :q, '%')
            or lower(c.email) like lower(concat('%', :q, '%'))
            or lower(c.initiatedName) like lower(concat('%', :q, '%'))

@@ -77,7 +77,7 @@
     <label class="full">
       Existing donor
       <p-select formControlName="contactId" [options]="contacts()" optionLabel="fullName" optionValue="id"
-                [filter]="true" filterBy="fullName,phone,email" [showClear]="true" placeholder="Search contacts…" appendTo="body" fluid />
+                [filter]="true" filterBy="fullName,phone,email" (onFilter)="onContactFilter($event)" [showClear]="true" placeholder="Search contacts…" appendTo="body" fluid />
     </label>
     @if (!form.controls.contactId.value) {
       <fieldset class="full family">

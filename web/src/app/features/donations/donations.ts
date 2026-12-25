@@ -5,13 +5,13 @@ import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Subject, debounceTime, firstValueFrom } from 'rxjs';
+import { Subject, debounceTime, firstValueFrom, switchMap } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
-import { Select } from 'primeng/select';
+import { Select, SelectFilterEvent } from 'primeng/select';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { AuthService } from '../../core/auth.service';
@@ -98,7 +98,21 @@ export class Donations implements OnInit {
   private readonly search$ = new Subject<string>();
   private readonly table = viewChild<Table>('dt');
 
+  /** The donor dropdown searches all contacts on the server as you type (it only starts with the first 100). */
+  private readonly contactSearch$ = new Subject<string>();
+
   constructor() {
+    this.contactSearch$
+      .pipe(
+        debounceTime(250),
+        switchMap((q) => this.http.get<Page<Contact>>(`/api/contacts?q=${encodeURIComponent(q)}&size=50`)),
+        takeUntilDestroyed(),
+      )
+      .subscribe((p) => {
+        // keep the chosen donor in the list, or the dropdown would show it blank
+        const chosen = this.contacts().find((c) => c.id === this.form.controls.contactId.value);
+        this.contacts.set(chosen && !p.content.some((c) => c.id === chosen.id) ? [chosen, ...p.content] : p.content);
+      });
     this.search$.pipe(debounceTime(300), takeUntilDestroyed()).subscribe((q) => {
       this.query.set(q);
       this.lastPage = 0;
@@ -106,6 +120,10 @@ export class Donations implements OnInit {
       if (t) t.first = 0;
       this.load();
     });
+  }
+
+  onContactFilter(e: SelectFilterEvent): void {
+    this.contactSearch$.next((e.filter ?? '').trim());
   }
 
   onSearch(value: string): void {
