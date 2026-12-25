@@ -14,17 +14,14 @@ import org.springframework.stereotype.Component;
 
 import java.sql.Date;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.MonthDay;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Birthday wishes: from 6 AM (temple time) each day, an email with blessings to every contact who has a birthday
+ * Birthday wishes: every day at 6 AM (temple time), an email with blessings to every contact who has a birthday
  * that day, and to contacts whose spouse or child has one (birth dates from the contact profile). Only contacts who
  * are OK to email and have an address. Each person is greeted once a day, even if the same email is on more than one
  * contact. Someone born on 29 February is greeted on 28 February in other years.
@@ -33,7 +30,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class BirthdayGreetings {
 
     private static final Logger log = LoggerFactory.getLogger(BirthdayGreetings.class);
-    static final LocalTime SEND_FROM = LocalTime.of(6, 0);
 
     /** Who is greeted, and the contact whose email gets it. family: a spouse or child, not the devotee. */
     record Greeting(UUID contactId, String email, String firstName, String person, boolean family) {}
@@ -42,8 +38,6 @@ public class BirthdayGreetings {
     private final TenantRepository tenants;
     private final JdbcTemplate jdbc;
     private final Mailer mailer;
-    /** The day each temple's greetings were last done, so the check every 10 minutes is cheap */
-    private final Map<UUID, LocalDate> done = new ConcurrentHashMap<>();
 
     BirthdayGreetings(ContactRepository contacts, TenantRepository tenants, JdbcTemplate jdbc, Mailer mailer) {
         this.contacts = contacts;
@@ -52,18 +46,18 @@ public class BirthdayGreetings {
         this.mailer = mailer;
     }
 
-    @Scheduled(cron = "0 */10 * * * *")
-    void tick() {
-        if (!mailer.enabled()) return;
+    /** Every day at 6 AM (the temple's time zone, sevadesk.greetings.zone): today's birthdays get their email. */
+    @Scheduled(cron = "0 0 6 * * *", zone = "${sevadesk.greetings.zone:America/New_York}")
+    void sendTodaysGreetings() {
+        if (!mailer.enabled()) {
+            log.warn("Birthday greetings skipped: email is not set up");
+            return;
+        }
         for (var t : tenants.findByActiveTrue()) {
             try {
                 TenantContext.runAs(t.toRef(), () -> {
-                    var zone = TenantContext.require().zone();
-                    LocalDate today = LocalDate.now(zone);
-                    if (LocalTime.now(zone).isBefore(SEND_FROM) || today.equals(done.get(t.getId()))) return;
-                    int sent = sendFor(today);
-                    done.put(t.getId(), today);
-                    if (sent > 0) log.info("Sent {} birthday greetings for {}", sent, t.getSlug());
+                    int sent = sendFor(LocalDate.now(TenantContext.require().zone()));
+                    log.info("Sent {} birthday greetings for {}", sent, t.getSlug());
                 });
             } catch (RuntimeException e) {
                 log.error("Birthday greetings failed for {}: {}", t.getSlug(), e.getMessage());
