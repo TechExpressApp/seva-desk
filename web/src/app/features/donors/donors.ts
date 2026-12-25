@@ -1,5 +1,8 @@
-import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { MessageService } from 'primeng/api';
+import { AuthService } from '../../core/auth.service';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime } from 'rxjs';
@@ -23,10 +26,36 @@ import { Tag } from 'primeng/tag';
   selector: 'sd-donors',
   imports: [DatePipe, TableModule, IconField, InputIcon, InputText, Dialog, Tag, Button, ContactDetails],
   templateUrl: './donors.html',
+  styles: `
+    .merge-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 10px; flex-wrap: wrap; }
+    tr.picked > td { background: var(--sd-soft); }
+    .merge-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+    @media (max-width: 560px) { .merge-choices { grid-template-columns: 1fr; } }
+    .merge-choice { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--sd-line);
+      border-radius: 10px; cursor: pointer;
+      > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+      small { overflow-wrap: anywhere; }
+      .role { font-weight: 600; color: var(--sd-muted, #777); }
+      &.kept { border-color: var(--sd-primary); background: var(--sd-soft); .role { color: var(--sd-primary); } } }
+  `,
 })
 export class Donors {
   private readonly http = inject(HttpClient);
   protected readonly branding = inject(BrandingService);
+  protected readonly auth = inject(AuthService);
+  private readonly toast = inject(MessageService);
+
+  /** Admins tick two rows (the same person under slightly different names) and merge them. */
+  protected readonly picked = signal<DonorTotal[]>([]);
+  /** The merge dialog: the two rows, and which one is kept */
+  protected readonly merging = signal<{ a: DonorTotal; b: DonorTotal } | null>(null);
+  protected readonly keepId = signal<string | null>(null);
+  protected readonly mergeBusy = signal(false);
+  protected readonly mergeError = signal<string | null>(null);
+  protected readonly removed = computed(() => {
+    const m = this.merging();
+    return m ? (m.a.contactId === this.keepId() ? m.b : m.a) : null;
+  });
 
   protected readonly rows = signal<DonorTotal[]>([]);
   protected readonly total = signal(0);
@@ -115,6 +144,47 @@ export class Donors {
       },
       error: () => this.donationsLoading.set(false),
     });
+  }
+
+  protected isPicked(d: DonorTotal): boolean {
+    return this.picked().some((p) => p.contactId === d.contactId);
+  }
+
+  /** Ticks or unticks a row; at most two at a time. */
+  togglePick(d: DonorTotal): void {
+    if (this.isPicked(d)) this.picked.update((l) => l.filter((p) => p.contactId !== d.contactId));
+    else if (this.picked().length < 2) this.picked.update((l) => [...l, d]);
+  }
+
+  /** Opens the merge dialog; keeps, by default, the record with more donations. */
+  openMerge(): void {
+    const [a, b] = this.picked();
+    if (!a || !b) return;
+    this.merging.set({ a, b });
+    this.keepId.set(b.gifts > a.gifts || (b.gifts === a.gifts && b.total > a.total) ? b.contactId : a.contactId);
+    this.mergeError.set(null);
+  }
+
+  async merge(): Promise<void> {
+    const keep = this.keepId();
+    const other = this.removed();
+    if (!keep || !other) return;
+    this.mergeBusy.set(true);
+    this.mergeError.set(null);
+    try {
+      const r = await firstValueFrom(
+        this.http.post<{ contact: { fullName: string }; donations: number }>(`/api/contacts/${keep}/merge`, { otherId: other.contactId }),
+      );
+      this.toast.add({ severity: 'success', summary: 'Donors merged',
+        detail: `${r.donations} ${r.donations === 1 ? 'donation' : 'donations'} moved to ${r.contact.fullName}.` });
+      this.merging.set(null);
+      this.picked.set([]);
+      this.load();
+    } catch (e) {
+      this.mergeError.set((e as HttpErrorResponse).error?.detail ?? 'Could not merge these donors. Please try again.');
+    } finally {
+      this.mergeBusy.set(false);
+    }
   }
 
   protected modeLabel(mode: string): string {

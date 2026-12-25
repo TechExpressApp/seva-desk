@@ -59,6 +59,16 @@ class ContactController {
      */
     record ContactLinks(long donations, long expenses, long orders, long registrations, boolean canDelete, String reason) {}
 
+    /** otherId: the duplicate that is folded into the contact in the path, then deleted. */
+    record MergeRequest(@jakarta.validation.constraints.NotNull UUID otherId) {}
+
+    /** The contact that was kept, and how many records moved to it from the duplicate. */
+    record MergeResult(ContactView contact, long donations, long expenses, long orders, long registrations) {}
+
+    /** Every table that links to a contact. Fixed names only (never user input). */
+    private static final List<String> LINKED_TABLES = List.of("donation", "expense", "shop_order", "event_registration",
+            "event_mailing_recipient", "chat_visitor");
+
     private final ContactRepository contacts;
     private final JdbcTemplate jdbc;
 
@@ -116,6 +126,51 @@ class ContactController {
         // mailing recipients and website chat visitors keep their history: their link is cleared (on delete set null)
         contacts.delete(c);
         contacts.flush();
+    }
+
+    /**
+     * Merges a duplicate into this contact: its donations, expenses, gift shop orders, event registrations, mailings
+     * and chats move here; details this contact is missing (email, phone, city, address, family, ...) are taken from
+     * the duplicate; then the duplicate is deleted. If either record opted out of email or WhatsApp, the merged one
+     * stays opted out. Administrators only.
+     */
+    @PostMapping("/{id}/merge")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    MergeResult merge(@PathVariable UUID id, @Valid @RequestBody MergeRequest req) {
+        if (id.equals(req.otherId())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose two different contacts.");
+        var keep = find(id);
+        var other = find(req.otherId());
+        var moved = linksOf(other);
+        for (String table : LINKED_TABLES) {
+            jdbc.update("update " + table + " set contact_id = ? where contact_id = ?", keep.getId(), other.getId());
+        }
+        if (blank(keep.getLastName())) keep.setLastName(other.getLastName());
+        if (blank(keep.getEmail())) keep.setEmail(other.getEmail());
+        if (blank(keep.getPhone())) keep.setPhone(other.getPhone());
+        if (blank(keep.getCity())) keep.setCity(other.getCity());
+        if (blank(keep.getGotra())) keep.setGotra(other.getGotra());
+        if (blank(keep.getNakshatra())) keep.setNakshatra(other.getNakshatra());
+        if (keep.getBirthDate() == null) keep.setBirthDate(other.getBirthDate());
+        if (keep.getInitiatedName() == null) keep.setInitiatedName(other.getInitiatedName());
+        if (keep.getSpiritualMaster() == null) keep.setSpiritualMaster(other.getSpiritualMaster());
+        if (keep.getDevoteeStatus() == null) keep.setDevoteeStatus(other.getDevoteeStatus());
+        // address, family and other details kept in custom fields: add the ones this contact doesn't have
+        var fields = new java.util.HashMap<>(keep.getCustomFields());
+        other.getCustomFields().forEach((k, v) -> {
+            if (v != null && (fields.get(k) == null || "".equals(fields.get(k)))) fields.put(k, v);
+        });
+        keep.setCustomFields(fields);
+        keep.setConsentEmail(keep.isConsentEmail() && other.isConsentEmail());
+        keep.setConsentWhatsapp(keep.isConsentWhatsapp() && other.isConsentWhatsapp());
+        contacts.delete(other);
+        contacts.flush();
+        return new MergeResult(ContactView.of(keep), moved.donations(), moved.expenses(), moved.orders(),
+                moved.registrations());
+    }
+
+    private static boolean blank(String s) {
+        return s == null || s.isBlank();
     }
 
     private ContactLinks linksOf(Contact c) {

@@ -83,6 +83,46 @@ class ContactDeleteTests extends PostgresTestBase {
         call(get("/api/contacts/" + id), admin, 200);
     }
 
+    @Test
+    void aDuplicateIsMergedIntoTheKeptContact() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        String fund = read(call(get("/api/funds"), admin, 200)).get(0).get("id").asText();
+        // the kept record has an email; the duplicate (a slightly different name) has a phone and two donations
+        String keep = read(call(post("/api/contacts").contentType(MediaType.APPLICATION_JSON).content("""
+                {"firstName":"Merge","lastName":"Keep%s","email":"keep-%s@test.local","consentEmail":true,"consentWhatsapp":true}"""
+                .formatted(tag, tag)), admin, 201)).get("id").asText();
+        String dup = read(call(post("/api/contacts").contentType(MediaType.APPLICATION_JSON).content("""
+                {"firstName":"Merg","lastName":"Keep%s","phone":"+1 732 555 0199","city":"Edison","consentEmail":true,"consentWhatsapp":false}"""
+                .formatted(tag)), admin, 201)).get("id").asText();
+        for (int amount : new int[]{11, 21}) {
+            call(post("/api/donations").contentType(MediaType.APPLICATION_JSON).content("""
+                    {"contactId":"%s","fundId":"%s","amount":%d,"paymentMode":"CASH"}""".formatted(dup, fund, amount)), admin, 201);
+        }
+        call(post("/api/expenses").contentType(MediaType.APPLICATION_JSON).content("""
+                {"contactId":"%s","spentOn":"2026-12-01","amount":5,"category":"PRASADAM"}""".formatted(dup)), admin, 201);
+
+        String body = "{\"otherId\":\"%s\"}".formatted(dup);
+        call(post("/api/contacts/" + keep + "/merge").contentType(MediaType.APPLICATION_JSON).content(body), treasurer, 403);
+        call(post("/api/contacts/" + keep + "/merge").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"otherId\":\"%s\"}".formatted(keep)), admin, 400);
+
+        JsonNode merged = read(call(post("/api/contacts/" + keep + "/merge").contentType(MediaType.APPLICATION_JSON)
+                .content(body), admin, 200));
+        assertThat(merged.get("donations").asInt()).isEqualTo(2);
+        assertThat(merged.get("expenses").asInt()).isEqualTo(1);
+        JsonNode c = merged.get("contact");
+        assertThat(c.get("firstName").asText()).isEqualTo("Merge");               // the kept record's name wins
+        assertThat(c.get("email").asText()).isEqualTo("keep-" + tag + "@test.local");
+        assertThat(c.get("phone").asText()).isEqualTo("+1 732 555 0199");          // blanks filled from the duplicate
+        assertThat(c.get("city").asText()).isEqualTo("Edison");
+        assertThat(c.get("consentWhatsapp").asBoolean()).isFalse();               // an opt-out is kept
+
+        call(get("/api/contacts/" + dup), admin, 404);
+        JsonNode links = read(call(get("/api/contacts/" + keep + "/links"), admin, 200));
+        assertThat(links.get("donations").asInt()).isEqualTo(2);
+        assertThat(links.get("expenses").asInt()).isEqualTo(1);
+    }
+
     private String newContact(String lastName) throws Exception {
         var res = call(post("/api/contacts").contentType(MediaType.APPLICATION_JSON).content("""
                 {"firstName":"Test","lastName":"%s","consentEmail":false,"consentWhatsapp":false}""".formatted(lastName)),

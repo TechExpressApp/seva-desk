@@ -18,12 +18,27 @@
   <button type="button" class="link" (click)="resetSort(dt)">Reset</button>
 </p>
 
+@if (auth.hasAnyRole('ADMIN')) {
+  <div class="merge-bar">
+    <span class="sd-muted">
+      @if (picked().length) {
+        Selected: <b>{{ picked()[0].name }}</b>@if (picked()[1]; as p) { and <b>{{ p.name }}</b> }
+        <button type="button" class="link" (click)="picked.set([])">Clear</button>
+      } @else {
+        Same person listed twice? Tick both rows, then Merge.
+      }
+    </span>
+    <p-button label="Merge" icon="pi pi-link" size="small" [disabled]="picked().length !== 2" (onClick)="openMerge()" />
+  </div>
+}
+
 <div class="sd-card" style="padding: 0; overflow: hidden">
   <p-table #dt [value]="rows()" [lazy]="true" (onLazyLoad)="load($event)" [paginator]="true" [rows]="25"
            [totalRecords]="total()" [loading]="loading()" dataKey="contactId"
            sortField="total" [sortOrder]="-1" [tableStyle]="{ 'min-width': '820px' }">
     <ng-template #header>
       <tr>
+        @if (auth.hasAnyRole('ADMIN')) { <th style="width: 2.5rem" aria-label="Select to merge"></th> }
         <th pSortableColumn="name">Donor <p-sortIcon field="name" /></th>
         <th pSortableColumn="email">Email / phone <p-sortIcon field="email" /></th>
         <th pSortableColumn="gifts" class="num">Donations <p-sortIcon field="gifts" /></th>
@@ -33,7 +48,13 @@
       </tr>
     </ng-template>
     <ng-template #body let-d>
-      <tr>
+      <tr [class.picked]="isPicked(d)">
+        @if (auth.hasAnyRole('ADMIN')) {
+          <td>
+            <input type="checkbox" [checked]="isPicked(d)" [disabled]="!isPicked(d) && picked().length >= 2"
+                   (change)="togglePick(d)" [attr.aria-label]="'Select ' + d.name + ' to merge'" />
+          </td>
+        }
         <td>
           <button type="button" class="name-link" (click)="openProfile(d)" [attr.aria-label]="'Contact details of ' + d.name"
                   title="Show contact details">{{ d.name }}</button>
@@ -55,7 +76,7 @@
       </tr>
     </ng-template>
     <ng-template #emptymessage>
-      <tr><td colspan="6" class="sd-muted">No donors found. Donations linked to a person appear here.</td></tr>
+      <tr><td [attr.colspan]="auth.hasAnyRole('ADMIN') ? 7 : 6" class="sd-muted">No donors found. Donations linked to a person appear here.</td></tr>
     </ng-template>
   </p-table>
 </div>
@@ -138,5 +159,36 @@
       <p-button [label]="'View ' + d.gifts + (d.gifts === 1 ? ' donation' : ' donations')" icon="pi pi-list"
                 (onClick)="showDonationsOf(d)" />
     }
+  </ng-template>
+</p-dialog>
+
+<!-- Merge two donor records into one -->
+<p-dialog header="Merge donors" [visible]="!!merging()" (visibleChange)="!$event && merging.set(null)" [modal]="true"
+          [style]="{ width: 'min(720px, 96vw)' }">
+  @if (merging(); as m) {
+    <p>Choose the record to keep. The other one's donations, expenses, orders and registrations move to it, and the
+      details it is missing (email, phone, city, address, family) are filled in from the other one. The other record is
+      then deleted. This can't be undone.</p>
+    <div class="merge-choices">
+      @for (d of [m.a, m.b]; track d.contactId) {
+        <label class="merge-choice" [class.kept]="keepId() === d.contactId">
+          <input type="radio" name="keep" [checked]="keepId() === d.contactId" (change)="keepId.set(d.contactId)" />
+          <span>
+            <b>{{ d.name }}</b>
+            <small class="sd-muted">{{ d.email || 'No email' }} · {{ d.phone || 'No phone' }}</small>
+            <small>{{ d.gifts }} {{ d.gifts === 1 ? 'donation' : 'donations' }} · {{ branding.money(d.total) }}</small>
+            <small class="role">{{ keepId() === d.contactId ? 'Keep' : 'Merge into the other, then delete' }}</small>
+          </span>
+        </label>
+      }
+    </div>
+    <p class="sd-muted">The kept record's name is used. To change it, edit the contact after merging.</p>
+    @if (mergeError()) {
+      <p class="sd-error" role="alert">{{ mergeError() }}</p>
+    }
+  }
+  <ng-template #footer>
+    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="merging.set(null)" />
+    <p-button label="Merge" icon="pi pi-link" severity="danger" [loading]="mergeBusy()" (onClick)="merge()" />
   </ng-template>
 </p-dialog>
