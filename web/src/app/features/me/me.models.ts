@@ -22,35 +22,6 @@ export interface MyProfile {
   okToWhatsapp: boolean;
 }
 
-export interface MyDonation {
-  receiptNo: string;
-  donatedAt: string;
-  amount: number;
-  currency: string;
-  fund: string | null;
-  paymentMode: string;
-  reference: string | null;
-  notes: string | null;
-  taxDeductible: boolean;
-}
-
-export interface YearTotal {
-  year: number;
-  total: number;
-  taxDeductible: number;
-  gifts: number;
-}
-
-export interface Giving {
-  donations: MyDonation[];
-  years: YearTotal[];
-  currency: string;
-  /** For the printable statement */
-  temple: string;
-  taxRegistration: string | null;
-  address: string | null;
-}
-
 export interface UpcomingEvent {
   id: string;
   slug: string;
@@ -91,14 +62,6 @@ export interface Song {
 /** "One time", "Monthly", … */
 export function frequencyLabel(f: string): string {
   return f === 'ONE_TIME' ? 'One time' : f.charAt(0) + f.slice(1).toLowerCase();
-}
-
-/** CASH → Cash, CHEQUE → Check (US), BANK_TRANSFER → Bank transfer */
-export function modeLabel(mode: string, currency: string): string {
-  if (mode === 'CHEQUE') return currency === 'USD' ? 'Check' : 'Cheque';
-  if (mode === 'UPI' || mode === 'ONLINE') return mode === 'UPI' ? 'UPI' : 'Online';
-  const s = mode.replace('_', ' ').toLowerCase();
-  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 /** One of your paid gift shop orders (GET /api/me/orders). */

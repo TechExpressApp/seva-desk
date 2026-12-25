@@ -21,10 +21,9 @@ interface NavItem {
 const MINE: NavItem[] = [
   { label: 'nav.home', icon: 'pi pi-home', link: '/home' },
   { label: 'nav.myEvents', icon: 'pi pi-calendar', link: '/events' },
-  { label: 'nav.giving', icon: 'pi pi-heart', link: '/giving' },
   { label: 'nav.donate', icon: 'pi pi-gift', link: '/donate' },
-  { label: 'nav.orders', icon: 'pi pi-shopping-bag', link: '/orders', module: 'shop' },
   { label: 'nav.ask', icon: 'pi pi-comments', link: '/ask' },
+  { label: 'nav.orders', icon: 'pi pi-shopping-bag', link: '/orders', module: 'shop' },
   { label: 'nav.songs', icon: 'pi pi-book', link: '/songs' },
   { label: 'nav.profile', icon: 'pi pi-user', link: '/profile' },
 ];
@@ -51,7 +50,7 @@ const ADMIN: NavItem[] = [
 
 /**
  * The app's frame. Desktop: a sidebar with "My temple" for everyone and "Admin" for staff. Phone: a bottom tab bar
- * (Home, Events, Giving, Donate, More); "More" opens the rest, including the Admin areas for staff.
+ * (Home, Events, Donate, Ask Prabhuji, More); "More" opens the rest, including the Admin areas for staff.
  */
 @Component({
   selector: 'sd-shell',

@@ -3,7 +3,7 @@ import { authGuard, homeRedirect, moduleGuard, staffGuard } from './core/auth.gu
 
 /**
  * The SevaDesk app, served at /app on the temple's address (and inside the Android and iOS apps).
- * Everyone who signs in gets the devotee screens (home, events, giving, donate, profile, Ask Prabhuji, songs).
+ * Everyone who signs in gets the devotee screens (home, events, donate, profile, Ask Prabhuji, songs).
  * Staff also get the Admin section, /admin/..., showing only the areas their roles open (see Role.java).
  */
 export const routes: Routes = [
@@ -28,7 +28,6 @@ export const routes: Routes = [
       // ---- for everyone who signs in ----
       { path: 'home', loadComponent: () => import('./features/me/home').then((m) => m.Home) },
       { path: 'events', loadComponent: () => import('./features/me/my-events').then((m) => m.MyEvents) },
-      { path: 'giving', loadComponent: () => import('./features/me/giving').then((m) => m.Giving) },
       { path: 'orders', loadComponent: () => import('./features/me/orders').then((m) => m.Orders) },
       { path: 'donate', loadComponent: () => import('./features/me/donate').then((m) => m.Donate) },
       { path: 'profile', loadComponent: () => import('./features/me/profile').then((m) => m.Profile) },

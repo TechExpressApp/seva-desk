@@ -8,10 +8,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sevadesk.contacts.Contact;
 import com.sevadesk.contacts.ContactRepository;
 import com.sevadesk.contacts.Family;
-import com.sevadesk.donors.Donation;
-import com.sevadesk.donors.DonationRepository;
-import com.sevadesk.donors.Fund;
-import com.sevadesk.donors.FundRepository;
 import com.sevadesk.events.Event;
 import com.sevadesk.events.EventRegistrationRepository;
 import com.sevadesk.events.EventRegistrationService;
@@ -51,8 +47,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.TreeMap;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -78,16 +72,6 @@ class MyController {
                          @Size(max = 100) String city, @Size(max = 100) String state, @Size(max = 20) String zip,
                          LocalDate birthDate, @Size(max = 100) String initiatedName, @Valid Family family,
                          boolean okToEmail, boolean okToWhatsapp) {}
-
-    record MyDonation(String receiptNo, Instant donatedAt, BigDecimal amount, String currency, String fund,
-                      String paymentMode, String reference, String notes, boolean taxDeductible) {}
-
-    /** year: calendar year; total and taxDeductible add up the gifts of that year (voided gifts are not shown). */
-    record YearTotal(int year, BigDecimal total, BigDecimal taxDeductible, int gifts) {}
-
-    /** temple, taxRegistration and address: for the printable yearly statement. */
-    record Giving(List<MyDonation> donations, List<YearTotal> years, String currency, String temple,
-                  String taxRegistration, String address) {}
 
     record MyRegistration(String eventName, UUID eventId, Instant registeredAt, Instant eventStartsAt) {}
 
@@ -123,8 +107,6 @@ class MyController {
     // ---------------------------------------------------------------------------------------------------------------
 
     private final ContactRepository contacts;
-    private final DonationRepository donations;
-    private final FundRepository funds;
     private final EventRegistrationRepository registrations;
     private final EventRegistrationService registrationService;
     private final EventService events;
@@ -133,13 +115,11 @@ class MyController {
     private final ObjectMapper json;
     private final Shop shop;
 
-    MyController(ContactRepository contacts, DonationRepository donations, FundRepository funds,
-                 EventRegistrationRepository registrations, EventRegistrationService registrationService,
+    MyController(ContactRepository contacts, EventRegistrationRepository registrations,
+                 EventRegistrationService registrationService,
                  EventService events, GiftCheckout checkout, TenantRepository tenants, ObjectMapper json, Shop shop) {
         this.shop = shop;
         this.contacts = contacts;
-        this.donations = donations;
-        this.funds = funds;
         this.registrations = registrations;
         this.registrationService = registrationService;
         this.events = events;
@@ -218,38 +198,6 @@ class MyController {
                 o.getItems().stream().map(i -> new MyOrderItem(i.getProductName(), i.getQuantity(), i.getUnitPrice(),
                         i.getLineTotal())).toList(),
                 o.getSubtotal(), o.getDiscount(), o.getCouponCode(), o.getShipping(), o.getTotal(), currency)).toList();
-    }
-
-    /** Your donations (all your contact records), newest first, and a total for each year for tax time. */
-    @GetMapping("/donations")
-    @Transactional(readOnly = true)
-    Giving donations(@AuthenticationPrincipal Jwt jwt) {
-        var tenant = TenantContext.require();
-        List<UUID> mine = contactIds(email(jwt));
-        Map<UUID, Fund> fundById = funds.findAll().stream().collect(Collectors.toMap(Fund::getId, Function.identity()));
-        List<MyDonation> list = new ArrayList<>();
-        Map<Integer, BigDecimal[]> byYear = new TreeMap<>(java.util.Comparator.reverseOrder());
-        Map<Integer, Integer> counts = new HashMap<>();
-        if (!mine.isEmpty()) {
-            for (Donation d : donations.findByContactIdInOrderByDonatedAtDesc(mine)) {
-                if (d.getStatus() != Donation.Status.RECORDED) continue;
-                Fund fund = fundById.get(d.getFundId());
-                boolean deductible = fund == null || fund.isTaxDeductible();
-                list.add(new MyDonation(d.getReceiptNo(), d.getDonatedAt(), d.getAmount(), d.getCurrency(),
-                        fund == null ? null : fund.getName(), d.getPaymentMode().name(), d.getReference(), d.getNotes(),
-                        deductible));
-                int year = d.getDonatedAt().atZone(tenant.zone()).getYear();
-                var t = byYear.computeIfAbsent(year, y -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
-                t[0] = t[0].add(d.getAmount());
-                if (deductible) t[1] = t[1].add(d.getAmount());
-                counts.merge(year, 1, Integer::sum);
-            }
-        }
-        List<YearTotal> years = byYear.entrySet().stream()
-                .map(e -> new YearTotal(e.getKey(), e.getValue()[0], e.getValue()[1], counts.get(e.getKey()))).toList();
-        Tenant temple = tenants.findById(tenant.id()).orElseThrow();
-        return new Giving(list, years, tenant.currency(), temple.getName(), temple.getTaxRegistration(),
-                site().contact().address());
     }
 
     // ---- events ---------------------------------------------------------------------------------------------------

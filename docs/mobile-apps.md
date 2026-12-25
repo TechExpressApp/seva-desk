@@ -10,7 +10,7 @@ One app for everyone who signs in, built from `web/` (Angular):
 
 | Signed in as | Sees |
 |---|---|
-| Anyone (devotee) | Home, Events (register), My giving (receipts, yearly statement), Donate, Ask Prabhuji, Songs, Profile |
+| Anyone (devotee) | Home, Events (register), Donate, Ask Prabhuji, Songs, Profile |
 | Staff (any role on Admin → Users) | All of the above, plus **Admin** with the areas their roles open |
 
 - Anyone can sign up with email and password (8+ characters). They must click the emailed link before they can sign in.

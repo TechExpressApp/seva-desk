@@ -106,25 +106,19 @@ class DevoteeAccountTests extends PostgresTestBase {
     }
 
     @Test
-    void myDonationsAreOnlyMine() throws Exception {
+    void myProfileIsMyContactRecord() throws Exception {
         String email = unique("giver");
         String token = readyDevotee(email);
-        assertThat(call(get("/api/me/donations"), token, null, 200).get("donations").size()).isZero();
-
         String fund = call(get("/api/funds"), admin, null, 200).get(0).get("id").asText();
-        // a gift recorded by the front desk under my email, and someone else's
+        // a gift recorded by the front desk under my email makes the contact record
         call(post("/api/donations"), admin, """
                 {"fundId":"%s","amount":108,"paymentMode":"CASH","donorFirstName":"Giver","donorLastName":"Mine","donorEmail":"%s"}"""
                 .formatted(fund, email), 201);
-        call(post("/api/donations"), admin, """
-                {"fundId":"%s","amount":5000,"paymentMode":"CASH","donorFirstName":"Other","donorLastName":"Person","donorEmail":"%s"}"""
-                .formatted(fund, unique("other")), 201);
 
-        JsonNode giving = call(get("/api/me/donations"), token, null, 200);
-        assertThat(giving.get("donations").size()).isEqualTo(1);
-        assertThat(giving.get("donations").get(0).get("amount").decimalValue()).isEqualByComparingTo("108");
-        assertThat(giving.get("years").get(0).get("total").decimalValue()).isEqualByComparingTo("108");
-        assertThat(giving.toString()).doesNotContain("5000");
+        // the app has no giving history page any more
+        var gone = mvc.perform(get("/api/me/donations").with(host(SITE)).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andReturn().getResponse();
+        assertThat(gone.getStatus()).isIn(404, 405);
 
         // the profile is my contact record; saving it updates that record
         JsonNode profile = call(get("/api/me/profile"), token, null, 200);
@@ -203,7 +197,7 @@ class DevoteeAccountTests extends PostgresTestBase {
         // a long-lived sign-in (60 days), unlike the website's 8 hours
         var claims = json.readTree(java.util.Base64.getUrlDecoder().decode(token.split("\\.")[1]));
         assertThat(claims.get("exp").asLong() - claims.get("iat").asLong()).isEqualTo(60L * 24 * 3600);
-        assertThat(call(get("/api/me/donations"), token, null, 200).get("donations")).isNotNull();
+        assertThat(call(get("/api/me/profile"), token, null, 200).get("email").asText()).isNotBlank();
 
         // the browser preflight: the apps are allowed, other websites are not
         var ok = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/api/me/profile")
