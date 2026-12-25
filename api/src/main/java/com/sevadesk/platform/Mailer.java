@@ -78,6 +78,27 @@ public class Mailer {
         }
     }
 
+    /**
+     * Sends a plain-text email with one attachment (e.g. a PDF letter).
+     * @throws MailSendFailed with the mail server's reason
+     */
+    public void sendWithAttachment(String to, String subject, String text, String fileName, byte[] file, String contentType) {
+        if (logLinks) log.info("[dev] Email to {} with {}: {}\n{}", to, fileName, subject, text);
+        if (!enabled()) throw new MailSendFailed("Email is not set up on the server");
+        try {
+            var message = sender.getObject().createMimeMessage();
+            var helper = new org.springframework.mail.javamail.MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(from);
+            helper.setTo(to);
+            helper.setSubject(subject);
+            helper.setText(text, false);
+            helper.addAttachment(fileName, new org.springframework.core.io.ByteArrayResource(file), contentType);
+            sender.getObject().send(message);
+        } catch (MailException | jakarta.mail.MessagingException e) {
+            throw new MailSendFailed(e.getMessage());
+        }
+    }
+
     /** An email the mail server did not accept. */
     public static class MailSendFailed extends RuntimeException {
         public MailSendFailed(String message) { super(message); }

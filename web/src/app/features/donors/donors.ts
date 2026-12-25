@@ -17,6 +17,7 @@ import { Router } from '@angular/router';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { Tag } from 'primeng/tag';
+import { TaxLetters } from './tax-letters';
 
 /**
  * Total giving per person. Donations are linked to people by email, phone or name when they are recorded.
@@ -24,7 +25,7 @@ import { Tag } from 'primeng/tag';
  */
 @Component({
   selector: 'sd-donors',
-  imports: [DatePipe, TableModule, IconField, InputIcon, InputText, Dialog, Tag, Button, ContactDetails],
+  imports: [DatePipe, TableModule, IconField, InputIcon, InputText, Dialog, Tag, Button, ContactDetails, TaxLetters],
   templateUrl: './donors.html',
   styles: `
     .merge-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 10px; flex-wrap: wrap; }
@@ -44,6 +45,9 @@ export class Donors {
   protected readonly branding = inject(BrandingService);
   protected readonly auth = inject(AuthService);
   private readonly toast = inject(MessageService);
+
+  /** The year-end donation letters dialog */
+  protected readonly lettersOpen = signal(false);
 
   /** Admins tick two rows (the same person under slightly different names) and merge them. */
   protected readonly picked = signal<DonorTotal[]>([]);

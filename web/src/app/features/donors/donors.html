@@ -6,12 +6,19 @@
       Voided and anonymous donations are not counted.
     </p>
   </div>
-  <p-iconfield>
-    <p-inputicon styleClass="pi pi-search" />
-    <input pInputText type="search" placeholder="Search name, email or phone" aria-label="Search donors"
-           (input)="onSearch($any($event.target).value)" />
-  </p-iconfield>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+    <p-iconfield>
+      <p-inputicon styleClass="pi pi-search" />
+      <input pInputText type="search" placeholder="Search name, email or phone" aria-label="Search donors"
+             (input)="onSearch($any($event.target).value)" />
+    </p-iconfield>
+    @if (auth.hasAnyRole('ADMIN', 'TREASURER')) {
+      <p-button label="Year-end letters" icon="pi pi-file-pdf" [outlined]="true" (onClick)="lettersOpen.set(true)" />
+    }
+  </div>
 </div>
+
+<sd-tax-letters [(visible)]="lettersOpen" />
 
 <p class="sd-muted sort-hint">
   Sorted by {{ sortedBy() }}. Click a column heading to sort by it; click again to reverse.

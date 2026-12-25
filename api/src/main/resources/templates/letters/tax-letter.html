@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title th:text="${year} + ' donation letter'">Donation letter</title>
+  <style>
+    @page { size: letter; margin: 0.75in 0.85in; }
+    body { font-family: serif; font-size: 11pt; color: #222222; line-height: 1.4; }
+    .letter { page-break-after: always; }
+    .letter.last { page-break-after: auto; }
+    .head { border-bottom: 2px solid #8a3a12; padding-bottom: 8px; margin-bottom: 22px; }
+    .head h1 { font-size: 19pt; margin: 0 0 3px 0; color: #8a3a12; font-weight: bold; }
+    .head p { margin: 0; font-size: 9.5pt; color: #555555; }
+    .date { margin: 0 0 16px 0; }
+    .to { margin: 0 0 18px 0; }
+    .to p { margin: 0; }
+    p { margin: 0 0 10px 0; }
+    table { width: 100%; border-collapse: collapse; margin: 6px 0 14px 0; font-size: 10pt; }
+    th { text-align: left; border-bottom: 1px solid #888888; padding: 4px 5px; font-weight: bold; }
+    td { padding: 3px 5px; border-bottom: 1px solid #e2e2e2; vertical-align: top; }
+    tr { page-break-inside: avoid; }
+    .num { text-align: right; }
+    .total td { font-weight: bold; border-top: 1px solid #888888; border-bottom: none; }
+    .sig { margin-top: 18px; page-break-inside: avoid; }
+    .sig img { height: 52px; margin: 4px 0; }
+    .sig p { margin: 0; }
+    .small { font-size: 9pt; color: #555555; }
+  </style>
+</head>
+<body>
+<div th:each="l, it : ${letters}" class="letter" th:classappend="${it.last} ? 'last' : ''">
+  <div class="head">
+    <h1 th:text="${s.legalName}">Temple</h1>
+    <p th:each="a : ${addressLines}" th:text="${a}">Address</p>
+    <p th:text="'EIN: ' + ${s.ein}">EIN</p>
+  </div>
+
+  <p class="date" th:text="${date}">Date</p>
+
+  <div class="to">
+    <p th:text="${l.name}">Donor</p>
+    <p th:each="a : ${l.addressLines}" th:text="${a}">Address</p>
+  </div>
+
+  <p th:text="${l.greeting}">Dear Friend,</p>
+  <p th:text="${l.intro}">Thank you.</p>
+
+  <p th:text="'Contributions received in ' + ${year} + ':'">Contributions</p>
+  <table>
+    <thead>
+      <tr><th>Date</th><th>Receipt no.</th><th>Fund</th><th>Method</th><th class="num">Amount</th></tr>
+    </thead>
+    <tbody>
+      <tr th:each="g : ${l.lines}">
+        <td th:text="${g.date}">Date</td>
+        <td th:text="${g.receiptNo}">Receipt</td>
+        <td th:text="${g.fund}">Fund</td>
+        <td th:text="${g.mode}">Mode</td>
+        <td class="num" th:text="${g.amount != null} ? ${g.amount} : ('Non-cash gift' + (${g.notes != null} ? ': ' + ${g.notes} : ''))">0</td>
+      </tr>
+      <tr class="total">
+        <td colspan="4" th:text="'Total contributions in ' + ${year}">Total</td>
+        <td class="num" th:text="${l.total}">0</td>
+      </tr>
+    </tbody>
+  </table>
+  <p th:if="${l.anyInKind}" class="small">Non-cash gifts are listed without a value; the total includes cash
+    contributions only.</p>
+
+  <p th:text="${taxStatus}">Tax status.</p>
+  <p th:text="${goods}">No goods or services.</p>
+  <p>Please keep this letter with your tax records.</p>
+
+  <div class="sig">
+    <p>With gratitude,</p>
+    <img th:if="${signature != null}" th:src="${signature}" alt="Signature" />
+    <p th:text="${s.signerName}">Signer</p>
+    <p th:if="${s.signerTitle != null}" th:text="${s.signerTitle}">Title</p>
+    <p th:text="${s.legalName}">Temple</p>
+  </div>
+</div>
+</body>
+</html>
