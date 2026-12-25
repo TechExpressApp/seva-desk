@@ -2,6 +2,8 @@ package com.sevadesk.donors;
 
 import com.sevadesk.contacts.ContactRepository;
 import com.sevadesk.platform.TenantContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +14,8 @@ import java.util.UUID;
 
 @Service
 public class DonationService {
+
+    private static final Logger log = LoggerFactory.getLogger(DonationService.class);
 
     public record NewDonation(UUID contactId, UUID fundId, BigDecimal amount, Donation.PaymentMode paymentMode,
                               String reference, Instant donatedAt, String notes) {}
@@ -52,6 +56,33 @@ public class DonationService {
             events.publishEvent(new DonationRecorded(tenant.id(), donation.getId(), donation.getReceiptNo(),
                     donation.getAmount(), fund.getName(), donorName, d.paymentMode().name(), false));
         }
+        return donation;
+    }
+
+    /**
+     * Corrects a recorded donation (an administrator's fix: wrong amount, fund, donor, date, ...). The receipt number
+     * stays, so the date must stay in the same fiscal year; donatedAt null keeps the date as it was.
+     */
+    @Transactional
+    public Donation update(UUID id, NewDonation d, String by) {
+        var tenant = TenantContext.require();
+        var donation = donations.findById(id).orElseThrow(() -> new IllegalArgumentException("Unknown donation"));
+        Fund fund = funds.findById(d.fundId()).orElseThrow(() -> new IllegalArgumentException("Unknown fund"));
+        String donorName = d.contactId() == null ? "Anonymous"
+                : contacts.findById(d.contactId()).orElseThrow(() -> new IllegalArgumentException("Unknown contact")).getFullName();
+        Instant when = d.donatedAt() == null ? donation.getDonatedAt() : d.donatedAt();
+        String was = ReceiptNumbers.fiscalYear(java.time.LocalDate.ofInstant(donation.getDonatedAt(), tenant.zone()), tenant.fiscalYearStart());
+        String now = ReceiptNumbers.fiscalYear(java.time.LocalDate.ofInstant(when, tenant.zone()), tenant.fiscalYearStart());
+        if (!was.equals(now)) {
+            throw new IllegalArgumentException("Receipt " + donation.getReceiptNo() + " belongs to " + was
+                    + ", so its date must stay in " + was + ". To move it to " + now + ", void it and record it again.");
+        }
+        log.info("Donation {} corrected by {}: amount {} -> {}, fund {} -> {}, contact {} -> {}, mode {} -> {}, date {} -> {}",
+                donation.getReceiptNo(), by, donation.getAmount(), d.amount(), donation.getFundId(), fund.getId(),
+                donation.getContactId(), d.contactId(), donation.getPaymentMode(), d.paymentMode(), donation.getDonatedAt(), when);
+        donation.correct(d.contactId(), fund.getId(), d.amount(), d.paymentMode(), d.reference(), when, d.notes());
+        events.publishEvent(new DonationRecorded(tenant.id(), donation.getId(), donation.getReceiptNo(),
+                donation.getAmount(), fund.getName(), donorName, d.paymentMode().name(), false));
         return donation;
     }
 

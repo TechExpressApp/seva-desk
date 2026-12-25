@@ -55,6 +55,19 @@ public class Donation extends TenantScopedEntity {
         voidReason = reason;
     }
 
+    /** An administrator's correction. The receipt number stays; a voided donation can't be changed. */
+    void correct(UUID contactId, UUID fundId, BigDecimal amount, PaymentMode paymentMode, String reference,
+                 Instant donatedAt, String notes) {
+        if (status == Status.VOIDED) throw new IllegalStateException("A voided donation can't be changed.");
+        this.contactId = contactId;
+        this.fundId = fundId;
+        this.amount = amount;
+        this.paymentMode = paymentMode;
+        this.reference = reference;
+        this.donatedAt = donatedAt;
+        this.notes = notes;
+    }
+
     public UUID getContactId() { return contactId; }
     public UUID getFundId() { return fundId; }
     public BigDecimal getAmount() { return amount; }

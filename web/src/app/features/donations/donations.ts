@@ -36,6 +36,8 @@ export class Donations implements OnInit {
   protected readonly funds = signal<Fund[]>([]);
   protected readonly contacts = signal<Contact[]>([]);
   protected readonly dialogOpen = signal(false);
+  /** The donation being corrected (administrators), or null for a new one */
+  protected readonly editing = signal<Donation | null>(null);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly voiding = signal<Donation | null>(null);
@@ -113,7 +115,26 @@ export class Donations implements OnInit {
   }
 
   openNew(): void {
+    this.editing.set(null);
     this.form.reset({ paymentMode: 'CASH', fundId: this.funds()[0]?.id ?? null, donatedOn: this.todayIso() });
+    this.error.set(null);
+    this.dialogOpen.set(true);
+  }
+
+  /** Opens the same form filled in with this donation, to correct it. The receipt number stays. */
+  openEdit(d: Donation): void {
+    // the donor and fund may not be in the dropdowns (first 100 contacts; active funds only): add them
+    if (d.contactId && !this.contacts().some((c) => c.id === d.contactId)) {
+      this.contacts.update((l) => [{ id: d.contactId, fullName: d.donorName } as Contact, ...l]);
+    }
+    if (!this.funds().some((f) => f.id === d.fundId)) {
+      this.funds.update((l) => [...l, { id: d.fundId, name: d.fundName } as Fund]);
+    }
+    this.editing.set(d);
+    this.form.reset({
+      contactId: d.contactId, fundId: d.fundId, amount: d.amount, paymentMode: d.paymentMode,
+      donatedOn: this.localDay(d.donatedAt), reference: d.reference ?? '', notes: d.notes ?? '',
+    });
     this.error.set(null);
     this.dialogOpen.set(true);
   }
@@ -147,14 +168,19 @@ export class Donations implements OnInit {
     this.error.set(null);
     try {
       const blankToNull = (x: string | null) => (x && x.trim() ? x.trim() : null);
-      const donatedAt = this.donatedAt(donatedOn!);
+      const editing = this.editing();
+      // editing: an unchanged day keeps the exact time it was recorded at
+      const donatedAt = editing && donatedOn === this.localDay(editing.donatedAt) ? editing.donatedAt
+        : editing ? this.noon(donatedOn!) : this.donatedAt(donatedOn!);
       const body = v.contactId
         ? { ...v, donatedAt, donorFirstName: null, donorLastName: null, donorEmail: null, donorPhone: null }
         : { ...v, donatedAt, donorFirstName: blankToNull(v.donorFirstName), donorLastName: blankToNull(v.donorLastName),
             donorEmail: blankToNull(v.donorEmail), donorPhone: blankToNull(v.donorPhone) };
-      const d = await firstValueFrom(this.http.post<Donation>('/api/donations', body));
+      const d = await firstValueFrom(editing
+        ? this.http.put<Donation>(`/api/donations/${editing.id}`, body)
+        : this.http.post<Donation>('/api/donations', body));
       this.dialogOpen.set(false);
-      this.toast.add({ severity: 'success', summary: 'Donation saved', detail: `Receipt ${d.receiptNo} · ${this.branding.money(d.amount)}` });
+      this.toast.add({ severity: 'success', summary: editing ? 'Donation updated' : 'Donation saved', detail: `Receipt ${d.receiptNo} · ${this.branding.money(d.amount)}` });
       if (d.donorLink) {
         const how: Record<string, string> = { EMAIL: 'same email', PHONE: 'same phone number', NAME: 'same name' };
         this.toast.add({
@@ -194,9 +220,18 @@ export class Donations implements OnInit {
 
   /** Today: left to the server, which records the time now. An earlier day: noon that day, as the CSV import does. */
   private donatedAt(day: string): string | null {
-    if (day === this.todayIso()) return null;
+    return day === this.todayIso() ? null : this.noon(day);
+  }
+
+  private noon(day: string): string {
     const [y, m, d] = day.split('-').map(Number);
     return new Date(y, m - 1, d, 12).toISOString();
+  }
+
+  /** An instant as the browser's local yyyy-mm-dd. */
+  private localDay(instant: string): string {
+    const d = new Date(instant);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
 }

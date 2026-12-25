@@ -18,6 +18,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -95,19 +98,33 @@ class DonationController {
     @PreAuthorize("hasAnyRole('ADMIN','TREASURER','FRONT_DESK')")
     @Transactional
     DonationView create(@Valid @RequestBody DonationForm f) {
-        UUID contactId = f.contactId();
-        DonorLink link = null;
-        if (contactId == null) {
-            var match = matcher.findOrCreate(new ContactMatcher.DonorDetails(f.donorFirstName(), f.donorLastName(),
-                    f.donorEmail(), f.donorPhone()), "donation entry");
-            if (match.isPresent()) {
-                contactId = match.get().contact().getId();
-                link = new DonorLink(contactId, match.get().contact().getFullName(), match.get().matchedBy());
-            }
-        }
+        DonorLink link = donor(f);
+        UUID contactId = link == null ? f.contactId() : link.contactId();
         var d = service.record(new DonationService.NewDonation(contactId, f.fundId(), f.amount(), f.paymentMode(),
                 f.reference(), f.donatedAt(), f.notes()));
         return view(d, fundNames(), donorNames(List.of(d)), link);
+    }
+
+    /** Corrects a donation (same form as a new one; donatedAt null keeps the date). Administrators only. */
+    @PutMapping("/donations/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    DonationView update(@PathVariable UUID id, @Valid @RequestBody DonationForm f,
+                        @AuthenticationPrincipal Jwt jwt) {
+        DonorLink link = donor(f);
+        UUID contactId = link == null ? f.contactId() : link.contactId();
+        var d = service.update(id, new DonationService.NewDonation(contactId, f.fundId(), f.amount(), f.paymentMode(),
+                f.reference(), f.donatedAt(), f.notes()), jwt.getClaimAsString("email") == null ? jwt.getSubject() : jwt.getClaimAsString("email"));
+        return view(d, fundNames(), donorNames(List.of(d)), link);
+    }
+
+    /** No contact picked: the donor details are matched to a contact (or a new one is made); none = anonymous. */
+    private DonorLink donor(DonationForm f) {
+        if (f.contactId() != null) return null;
+        return matcher.findOrCreate(new ContactMatcher.DonorDetails(f.donorFirstName(), f.donorLastName(),
+                        f.donorEmail(), f.donorPhone()), "donation entry")
+                .map(m -> new DonorLink(m.contact().getId(), m.contact().getFullName(), m.matchedBy()))
+                .orElse(null);
     }
 
     @PostMapping("/donations/{id}/void")

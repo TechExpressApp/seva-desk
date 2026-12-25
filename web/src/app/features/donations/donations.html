@@ -44,6 +44,10 @@
           }
         </td>
         <td style="text-align: right">
+          @if (d.status === 'RECORDED' && auth.hasAnyRole('ADMIN')) {
+            <p-button icon="pi pi-pencil" [text]="true" severity="secondary" ariaLabel="Edit donation" title="Edit donation"
+                      (onClick)="openEdit(d)" />
+          }
           @if (d.status === 'RECORDED' && auth.hasAnyRole('ADMIN', 'TREASURER')) {
             <p-button icon="pi pi-ban" [text]="true" severity="secondary" ariaLabel="Void donation" (onClick)="voiding.set(d)" />
           }
@@ -56,7 +60,7 @@
   </p-table>
 </div>
 
-<p-dialog header="New donation" [visible]="dialogOpen()" (visibleChange)="dialogOpen.set($event)" [modal]="true"
+<p-dialog [header]="editing() ? 'Edit donation ' + editing()!.receiptNo : 'New donation'" [visible]="dialogOpen()" (visibleChange)="dialogOpen.set($event)" [modal]="true"
           [style]="{ width: 'min(640px, 96vw)' }">
   <form [formGroup]="form" (ngSubmit)="save()" class="sd-form" id="donation-form">
     <label class="full">
@@ -104,13 +108,18 @@
       Notes / occasion
       <input pInputText formControlName="notes" placeholder="e.g. Son's birthday, Rohini nakshatra" fluid />
     </label>
+    @if (editing()) {
+      <p class="sd-muted full" style="margin: 0; font-size: 0.85rem">
+        The receipt number stays {{ editing()!.receiptNo }}, so the date must stay in the same fiscal year.
+      </p>
+    }
     @if (error()) {
       <p class="sd-error full" role="alert">{{ error() }}</p>
     }
   </form>
   <ng-template #footer>
     <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="dialogOpen.set(false)" />
-    <p-button label="Save & issue receipt" (onClick)="save()" [loading]="saving()" />
+    <p-button [label]="editing() ? 'Save changes' : 'Save & issue receipt'" (onClick)="save()" [loading]="saving()" />
   </ng-template>
 </p-dialog>
 
