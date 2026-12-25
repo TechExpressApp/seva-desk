@@ -76,6 +76,7 @@ export class Contacts implements OnInit {
     birthDate: [null as string | null],
     consentEmail: [true],
     consentWhatsapp: [true],
+    coreDevotee: [false],
     initiatedName: ['', Validators.maxLength(100)],
     spiritualMaster: ['', Validators.maxLength(100)],
     devoteeStatus: [null as DevoteeStatus | null],
@@ -133,7 +134,7 @@ export class Contacts implements OnInit {
       this.http.get<DonorTotal>(`/api/donors/${contact.id}`).subscribe({ next: (g) => this.giving.set(g), error: () => {} });
     }
     if (contact === 'new') {
-      this.form.reset({ consentEmail: true, consentWhatsapp: true, devoteeStatus: null });
+      this.form.reset({ consentEmail: true, consentWhatsapp: true, devoteeStatus: null, coreDevotee: false });
     } else {
       const kids = contact.family?.children ?? [];
       this.form.reset({
@@ -141,6 +142,7 @@ export class Contacts implements OnInit {
         initiatedName: contact.initiatedName ?? '',
         spiritualMaster: contact.spiritualMaster ?? '',
         devoteeStatus: contact.devoteeStatus ?? null,
+        coreDevotee: contact.coreDevotee ?? false,
         spouseName: contact.family?.spouse?.name ?? '',
         spouseBirthDate: contact.family?.spouse?.birthDate ?? null,
         child1Name: kids[0]?.name ?? '',

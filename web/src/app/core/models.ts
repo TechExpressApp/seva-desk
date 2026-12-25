@@ -63,6 +63,8 @@ export interface Contact {
   customFields?: Record<string, unknown>;
   consentEmail: boolean;
   consentWhatsapp: boolean;
+  /** A label for regular, trusted volunteers */
+  coreDevotee?: boolean;
 }
 
 export type PaymentMode = 'CASH' | 'CHEQUE' | 'UPI' | 'ZELLE' | 'CARD' | 'BANK_TRANSFER' | 'ONLINE' | 'IN_KIND';

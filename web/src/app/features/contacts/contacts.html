@@ -44,6 +44,7 @@
             <p-tag [value]="statusLabel(c.devoteeStatus)"
                    [severity]="c.devoteeStatus === 'VISITOR' ? 'secondary' : c.devoteeStatus === 'PRACTICING' ? 'info' : 'success'" />
           }
+          @if (c.coreDevotee) { <p-tag value="Core" severity="info" /> }
         </td>
         <td class="sd-num">{{ c.phone }}</td>
         <td>{{ c.city }}</td>
@@ -102,6 +103,9 @@
       </label>
       <label style="flex-direction: row; align-items: center; gap: 8px">
         <p-checkbox formControlName="consentWhatsapp" [binary]="true" /> OK to message on WhatsApp
+      </label>
+      <label style="flex-direction: row; align-items: center; gap: 8px" title="A label for regular, trusted volunteers">
+        <p-checkbox formControlName="coreDevotee" [binary]="true" /> Core devotee
       </label>
     </div>
     @if (error()) {

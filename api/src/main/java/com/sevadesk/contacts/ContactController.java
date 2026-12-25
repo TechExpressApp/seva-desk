@@ -38,17 +38,17 @@ class ContactController {
                        @Email String email, @Size(max = 30) String phone, String city,
                        String gotra, String nakshatra, LocalDate birthDate, @Valid Family family,
                        @Size(max = 100) String initiatedName, @Size(max = 100) String spiritualMaster,
-                       DevoteeStatus devoteeStatus,
+                       DevoteeStatus devoteeStatus, Boolean coreDevotee,
                        Map<String, Object> customFields, boolean consentEmail, boolean consentWhatsapp) {}
 
     record ContactView(UUID id, String firstName, String lastName, String fullName, String email, String phone,
                        String city, String gotra, String nakshatra, LocalDate birthDate, Family family,
-                       String initiatedName, String spiritualMaster, DevoteeStatus devoteeStatus,
+                       String initiatedName, String spiritualMaster, DevoteeStatus devoteeStatus, boolean coreDevotee,
                        Map<String, Object> customFields, boolean consentEmail, boolean consentWhatsapp) {
         static ContactView of(Contact c) {
             return new ContactView(c.getId(), c.getFirstName(), c.getLastName(), c.getFullName(), c.getEmail(),
                     c.getPhone(), c.getCity(), c.getGotra(), c.getNakshatra(), c.getBirthDate(), c.getFamily(),
-                    c.getInitiatedName(), c.getSpiritualMaster(), c.getDevoteeStatus(),
+                    c.getInitiatedName(), c.getSpiritualMaster(), c.getDevoteeStatus(), c.isCoreDevotee(),
                     c.getCustomFields(), c.isConsentEmail(), c.isConsentWhatsapp());
         }
     }
@@ -67,7 +67,8 @@ class ContactController {
 
     /** Every table that links to a contact. Fixed names only (never user input). */
     private static final List<String> LINKED_TABLES = List.of("donation", "expense", "shop_order", "event_registration",
-            "event_mailing_recipient", "chat_visitor", "tax_letter_email");
+            "event_mailing_recipient", "chat_visitor", "tax_letter_email",
+            "volunteer_assignment");
 
     private final ContactRepository contacts;
     private final JdbcTemplate jdbc;
@@ -143,6 +144,11 @@ class ContactController {
         var keep = find(id);
         var other = find(req.otherId());
         var moved = linksOf(other);
+        // both on the same volunteer service: keep one assignment (a devotee is on a service once)
+        jdbc.update("""
+                delete from volunteer_assignment a where a.contact_id = ?
+                   and exists (select 1 from volunteer_assignment b where b.service_id = a.service_id and b.contact_id = ?)""",
+                other.getId(), keep.getId());
         for (String table : LINKED_TABLES) {
             jdbc.update("update " + table + " set contact_id = ? where contact_id = ?", keep.getId(), other.getId());
         }
@@ -156,6 +162,7 @@ class ContactController {
         if (keep.getInitiatedName() == null) keep.setInitiatedName(other.getInitiatedName());
         if (keep.getSpiritualMaster() == null) keep.setSpiritualMaster(other.getSpiritualMaster());
         if (keep.getDevoteeStatus() == null) keep.setDevoteeStatus(other.getDevoteeStatus());
+        if (other.isCoreDevotee()) keep.setCoreDevotee(true);
         // address, family and other details kept in custom fields: add the ones this contact doesn't have
         var fields = new java.util.HashMap<>(keep.getCustomFields());
         other.getCustomFields().forEach((k, v) -> {
@@ -222,5 +229,6 @@ class ContactController {
         c.setInitiatedName(f.initiatedName());
         c.setSpiritualMaster(f.spiritualMaster());
         c.setDevoteeStatus(f.devoteeStatus());
+        if (f.coreDevotee() != null) c.setCoreDevotee(f.coreDevotee());
     }
 }

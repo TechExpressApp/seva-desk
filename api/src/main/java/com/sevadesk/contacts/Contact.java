@@ -32,6 +32,8 @@ public class Contact extends TenantScopedEntity {
     @Column(name = "spiritual_master") private String spiritualMaster;
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
     @Column(name = "devotee_status") private DevoteeStatus devoteeStatus;
+    /** A label for regular, trusted volunteers; it doesn't change which services they can do. */
+    @Column(name = "core_devotee") private boolean coreDevotee;
 
     protected Contact() {}
 
@@ -68,6 +70,8 @@ public class Contact extends TenantScopedEntity {
     public void setSpiritualMaster(String v) { spiritualMaster = v == null || v.isBlank() ? null : v.strip(); }
     public DevoteeStatus getDevoteeStatus() { return devoteeStatus; }
     public void setDevoteeStatus(DevoteeStatus v) { devoteeStatus = v; }
+    public boolean isCoreDevotee() { return coreDevotee; }
+    public void setCoreDevotee(boolean v) { coreDevotee = v; }
 
     /** Spouse and children with birthdays, kept in custom_fields["family"]. */
     public Family getFamily() {
