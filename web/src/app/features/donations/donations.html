@@ -84,6 +84,10 @@
       <p-inputnumber formControlName="amount" [min]="1" [maxFractionDigits]="2" inputId="amount" fluid />
     </label>
     <label>
+      Donation date
+      <input pInputText type="date" formControlName="donatedOn" [max]="todayIso()" fluid />
+    </label>
+    <label>
       Fund
       <p-select formControlName="fundId" [options]="funds()" optionLabel="name" optionValue="id" appendTo="body"
                 placeholder="Choose a fund" emptyMessage="No funds yet" fluid />

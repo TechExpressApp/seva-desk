@@ -74,6 +74,8 @@ export class Donations implements OnInit {
     fundId: [null as string | null, Validators.required],
     amount: [null as number | null, [Validators.required, Validators.min(1)]],
     paymentMode: ['CASH' as PaymentMode, Validators.required],
+    /** yyyy-mm-dd; today unless the gift came in earlier */
+    donatedOn: ['', Validators.required],
     reference: [''],
     notes: [''],
     // Used when no existing donor is picked: matched by email, phone or name, else a new contact.
@@ -111,7 +113,7 @@ export class Donations implements OnInit {
   }
 
   openNew(): void {
-    this.form.reset({ paymentMode: 'CASH', fundId: this.funds()[0]?.id ?? null });
+    this.form.reset({ paymentMode: 'CASH', fundId: this.funds()[0]?.id ?? null, donatedOn: this.todayIso() });
     this.error.set(null);
     this.dialogOpen.set(true);
   }
@@ -125,6 +127,8 @@ export class Donations implements OnInit {
         this.error.set(this.funds().length ? 'Choose a fund.' : 'There are no funds yet. Ask an admin to add one, then try again.');
       } else if (c.amount.invalid) {
         this.error.set('Enter an amount of at least 1.');
+      } else if (c.donatedOn.invalid) {
+        this.error.set('Choose the donation date.');
       } else if (c.paymentMode.invalid) {
         this.error.set('Choose a payment mode.');
       } else if (c.donorEmail.invalid) {
@@ -134,14 +138,19 @@ export class Donations implements OnInit {
       }
       return;
     }
+    const { donatedOn, ...v } = this.form.getRawValue();
+    if (donatedOn! > this.todayIso()) {
+      this.error.set('The donation date cannot be in the future.');
+      return;
+    }
     this.saving.set(true);
     this.error.set(null);
     try {
-      const v = this.form.getRawValue();
       const blankToNull = (x: string | null) => (x && x.trim() ? x.trim() : null);
+      const donatedAt = this.donatedAt(donatedOn!);
       const body = v.contactId
-        ? { ...v, donorFirstName: null, donorLastName: null, donorEmail: null, donorPhone: null }
-        : { ...v, donorFirstName: blankToNull(v.donorFirstName), donorLastName: blankToNull(v.donorLastName),
+        ? { ...v, donatedAt, donorFirstName: null, donorLastName: null, donorEmail: null, donorPhone: null }
+        : { ...v, donatedAt, donorFirstName: blankToNull(v.donorFirstName), donorLastName: blankToNull(v.donorLastName),
             donorEmail: blankToNull(v.donorEmail), donorPhone: blankToNull(v.donorPhone) };
       const d = await firstValueFrom(this.http.post<Donation>('/api/donations', body));
       this.dialogOpen.set(false);
@@ -176,4 +185,18 @@ export class Donations implements OnInit {
   protected modeLabel(mode: PaymentMode): string {
     return this.modes().find((m) => m.value === mode)?.label ?? mode;
   }
+
+  /** The browser's local date as yyyy-mm-dd. */
+  protected todayIso(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  /** Today: left to the server, which records the time now. An earlier day: noon that day, as the CSV import does. */
+  private donatedAt(day: string): string | null {
+    if (day === this.todayIso()) return null;
+    const [y, m, d] = day.split('-').map(Number);
+    return new Date(y, m - 1, d, 12).toISOString();
+  }
+
 }
