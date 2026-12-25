@@ -92,6 +92,24 @@ class DonationEditTests extends PostgresTestBase {
         call(json(put("/api/donations/" + id), body), admin, 400);
     }
 
+    @Test
+    void donationsAreFoundByDonorReceiptReferenceOrAmount() throws Exception {
+        String fund = read(call(get("/api/funds"), admin, 200)).get(0).get("id").asText();
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        JsonNode d = read(call(json(post("/api/donations"), """
+                {"fundId":"%s","amount":1234.56,"paymentMode":"ZELLE","reference":"REF-%s",
+                 "donorFirstName":"Search","donorLastName":"Find%s","donorEmail":"find-%s@test.local"}"""
+                .formatted(fund, tag, tag, tag)), admin, 201));
+        String receipt = d.get("receiptNo").asText();
+
+        for (String q : List.of("search find" + tag, "FIND-" + tag + "@test", "ref-" + tag, receipt, "$1,234.56")) {
+            JsonNode page = read(call(get("/api/donations").param("q", q), admin, 200));
+            assertThat(page.toString()).as(q).contains(receipt);
+        }
+        JsonNode none = read(call(get("/api/donations").param("q", "no-such-donor-" + tag), admin, 200));
+        assertThat(none.get("content").size()).isZero();
+    }
+
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder req, String body) {
         return req.contentType(MediaType.APPLICATION_JSON).content(body);
     }

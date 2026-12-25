@@ -1,15 +1,18 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { IconField } from 'primeng/iconfield';
+import { InputIcon } from 'primeng/inputicon';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import { Subject, debounceTime, firstValueFrom } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
-import { TableLazyLoadEvent, TableModule } from 'primeng/table';
+import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { AuthService } from '../../core/auth.service';
 import { BrandingService } from '../../core/branding.service';
@@ -18,8 +21,9 @@ import { DonationImport } from './donation-import';
 
 @Component({
   selector: 'sd-donations',
-  imports: [ReactiveFormsModule, DatePipe, TableModule, Button, Dialog, InputNumber, InputText, Select, Tag, DonationImport],
+  imports: [ReactiveFormsModule, DatePipe, TableModule, IconField, InputIcon, Button, Dialog, InputNumber, InputText, Select, Tag, DonationImport],
   templateUrl: './donations.html',
+  styles: `.search-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }`,
 })
 export class Donations implements OnInit {
   private readonly http = inject(HttpClient);
@@ -89,6 +93,24 @@ export class Donations implements OnInit {
   protected readonly voidReason = this.fb.nonNullable.control('', Validators.required);
 
   private lastPage = 0;
+  /** Search: donor name, email or phone, receipt number, reference, notes or an exact amount */
+  protected readonly query = signal('');
+  private readonly search$ = new Subject<string>();
+  private readonly table = viewChild<Table>('dt');
+
+  constructor() {
+    this.search$.pipe(debounceTime(300), takeUntilDestroyed()).subscribe((q) => {
+      this.query.set(q);
+      this.lastPage = 0;
+      const t = this.table();
+      if (t) t.first = 0;
+      this.load();
+    });
+  }
+
+  onSearch(value: string): void {
+    this.search$.next(value.trim());
+  }
 
   ngOnInit(): void {
     this.http.get<Fund[]>('/api/funds').subscribe((f) => {
@@ -104,7 +126,7 @@ export class Donations implements OnInit {
     const rowsPerPage = event?.rows ?? 25;
     this.lastPage = Math.floor((event?.first ?? this.lastPage * rowsPerPage) / rowsPerPage);
     this.loading.set(true);
-    this.http.get<Page<Donation>>(`/api/donations?page=${this.lastPage}&size=${rowsPerPage}`).subscribe({
+    this.http.get<Page<Donation>>(`/api/donations?q=${encodeURIComponent(this.query())}&page=${this.lastPage}&size=${rowsPerPage}`).subscribe({
       next: (p) => {
         this.rows.set(p.content);
         this.total.set(p.page.totalElements);

@@ -83,11 +83,14 @@ class DonationController {
     @GetMapping("/donations")
     @Transactional(readOnly = true)
     Page<DonationView> list(@RequestParam(required = false) UUID contactId,
+                            @RequestParam(defaultValue = "") String q,
                             @RequestParam(defaultValue = "0") int page,
                             @RequestParam(defaultValue = "25") int size) {
         var pageable = PageRequest.of(page, Math.min(size, 100));
-        var result = contactId == null ? donations.findAllByOrderByDonatedAtDesc(pageable)
-                : donations.findByContactIdOrderByDonatedAtDesc(contactId, pageable);
+        String query = q.strip();
+        var result = contactId != null ? donations.findByContactIdOrderByDonatedAtDesc(contactId, pageable)
+                : query.isEmpty() ? donations.findAllByOrderByDonatedAtDesc(pageable)
+                : donations.search(query, amountIn(query), pageable);
         Map<UUID, String> fundNames = fundNames();
         Map<UUID, String> donorNames = donorNames(result.getContent());
         return result.map(d -> view(d, fundNames, donorNames, null));
@@ -150,6 +153,15 @@ class DonationController {
     @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
     ProblemDetail badRequest(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    /** "108", "$108.00" or "1,008" → that amount; anything else → -1, which matches no donation. */
+    private static BigDecimal amountIn(String q) {
+        try {
+            return new BigDecimal(q.replaceAll("[$₹,\\s]", ""));
+        } catch (NumberFormatException e) {
+            return BigDecimal.ONE.negate();
+        }
     }
 
     private Map<UUID, String> fundNames() {
