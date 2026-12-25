@@ -68,7 +68,7 @@ class ContactController {
     /** Every table that links to a contact. Fixed names only (never user input). */
     private static final List<String> LINKED_TABLES = List.of("donation", "expense", "shop_order", "event_registration",
             "event_mailing_recipient", "chat_visitor", "tax_letter_email",
-            "volunteer_assignment");
+            "volunteer_assignment", "birthday_greeting");
 
     private final ContactRepository contacts;
     private final JdbcTemplate jdbc;
