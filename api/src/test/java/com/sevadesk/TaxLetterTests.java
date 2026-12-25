@@ -94,7 +94,7 @@ class TaxLetterTests extends PostgresTestBase {
         var res = call(get("/api/tax-letters/2025/" + contact + "/pdf"), treasurer, 200);
         assertThat(res.getContentType()).isEqualTo("application/pdf");
         String text = pdfText(res.getContentAsByteArray());
-        assertThat(text).contains("Letter Donor" + tag).contains("12-3456789").contains("$1,001.00").contains("Check")
+        assertThat(text).contains("Letter Donor" + tag).contains("12-3456789").contains("$1,001.00").doesNotContain("ISK/2025")
                 .contains("Rice bags").contains("No goods or services were provided").contains("Test President")
                 .doesNotContain("$7.00");
 

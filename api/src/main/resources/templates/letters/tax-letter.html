@@ -15,12 +15,9 @@
     .to { margin: 0 0 18px 0; }
     .to p { margin: 0; }
     p { margin: 0 0 10px 0; }
-    table { width: 100%; border-collapse: collapse; margin: 6px 0 14px 0; font-size: 10pt; }
-    th { text-align: left; border-bottom: 1px solid #888888; padding: 4px 5px; font-weight: bold; }
-    td { padding: 3px 5px; border-bottom: 1px solid #e2e2e2; vertical-align: top; }
-    tr { page-break-inside: avoid; }
-    .num { text-align: right; }
-    .total td { font-weight: bold; border-top: 1px solid #888888; border-bottom: none; }
+    .total { border: 1px solid #d9c3b4; background: #fbf6f2; padding: 10px 14px; margin: 6px 0 16px 0; }
+    .total .label { margin: 0; font-size: 10pt; color: #555555; }
+    .total .amount { margin: 2px 0 0 0; font-size: 18pt; font-weight: bold; color: #8a3a12; }
     .sig { margin-top: 18px; page-break-inside: avoid; }
     .sig img { height: 52px; margin: 4px 0; }
     .sig p { margin: 0; }
@@ -45,27 +42,11 @@
   <p th:text="${l.greeting}">Dear Friend,</p>
   <p th:text="${l.intro}">Thank you.</p>
 
-  <p th:text="'Contributions received in ' + ${year} + ':'">Contributions</p>
-  <table>
-    <thead>
-      <tr><th>Date</th><th>Receipt no.</th><th>Fund</th><th>Method</th><th class="num">Amount</th></tr>
-    </thead>
-    <tbody>
-      <tr th:each="g : ${l.lines}">
-        <td th:text="${g.date}">Date</td>
-        <td th:text="${g.receiptNo}">Receipt</td>
-        <td th:text="${g.fund}">Fund</td>
-        <td th:text="${g.mode}">Mode</td>
-        <td class="num" th:text="${g.amount != null} ? ${g.amount} : ('Non-cash gift' + (${g.notes != null} ? ': ' + ${g.notes} : ''))">0</td>
-      </tr>
-      <tr class="total">
-        <td colspan="4" th:text="'Total contributions in ' + ${year}">Total</td>
-        <td class="num" th:text="${l.total}">0</td>
-      </tr>
-    </tbody>
-  </table>
-  <p th:if="${l.anyInKind}" class="small">Non-cash gifts are listed without a value; the total includes cash
-    contributions only.</p>
+  <div class="total">
+    <p class="label" th:text="'Total contributions received from January 1 to December 31, ' + ${year}">Total</p>
+    <p class="amount" th:text="${l.total}">$0.00</p>
+  </div>
+  <p th:if="${l.inKindNote != null}" th:text="${l.inKindNote}">In kind</p>
 
   <p th:text="${taxStatus}">Tax status.</p>
   <p th:text="${goods}">No goods or services.</p>

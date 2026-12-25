@@ -30,10 +30,10 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 /**
- * Year-end donation letters: one letter per donor listing their donations in a calendar year (tax years are calendar
- * years), with the total, the temple's tax statements and the signer's signature. Downloaded as PDF, or emailed to
+ * Year-end donation letters: one single-page letter per donor with the total of their donations in a calendar year
+ * (tax years are calendar years), the temple's tax statements and the signer's signature. Downloaded as PDF, or emailed to
  * donors who have an email address. Only recorded (not voided) donations to tax-deductible funds are included.
- * In-kind gifts are listed without a value, and left out of the total: the temple doesn't put a value on them.
+ * In-kind gifts are mentioned without a value, and left out of the total: the temple doesn't put a value on them.
  */
 @Service
 public class TaxLetters {
@@ -57,11 +57,9 @@ public class TaxLetters {
 
     public record Sent(int sent, int skipped, List<String> failed) {}
 
-    /** One donation on a letter. amount null: an in-kind gift, listed without a value. */
-    public record Line(String date, String receiptNo, String fund, String mode, String amount, String notes) {}
-
-    public record Letter(String name, List<String> addressLines, String greeting, String intro, List<Line> lines,
-                         String total, boolean anyInKind) {}
+    /** total: cash contributions of the year; inKindNote: a sentence on in-kind gifts (no value), or null. */
+    public record Letter(String name, List<String> addressLines, String greeting, String intro, String total,
+                         String inKindNote) {}
 
     private final JdbcTemplate jdbc;
     private final ContactRepository contacts;
@@ -236,30 +234,37 @@ public class TaxLetters {
         var tenant = TenantContext.require();
         NumberFormat money = NumberFormat.getCurrencyInstance(Locale.US);
         money.setCurrency(Currency.getInstance(tenant.currency()));
-        DateTimeFormatter day = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US);
-        boolean usa = "USD".equals(tenant.currency());
         BigDecimal[] total = {BigDecimal.ZERO};
-        boolean[] inKind = {false};
-        List<Line> lines = jdbc.query("""
-                select d.donated_at, d.receipt_no, f.name as fund, d.payment_mode, d.amount, d.notes
+        List<String> inKind = new ArrayList<>();
+        int[] gifts = {0};
+        jdbc.query("""
+                select d.payment_mode, d.amount, d.notes
                 from donation d join fund f on f.id = d.fund_id
                 where d.contact_id = ? and d.status = 'RECORDED' and f.tax_deductible
                   and d.donated_at >= ? and d.donated_at < ?
-                order by d.donated_at, d.receipt_no""",
-                (rs, i) -> {
-                    String mode = rs.getString("payment_mode");
-                    boolean kind = "IN_KIND".equals(mode);
-                    BigDecimal amount = rs.getBigDecimal("amount");
-                    if (kind) inKind[0] = true;
-                    else total[0] = total[0].add(amount);
-                    return new Line(day.format(rs.getTimestamp("donated_at").toInstant().atZone(tenant.zone())),
-                            rs.getString("receipt_no"), rs.getString("fund"), modeLabel(mode, usa),
-                            kind ? null : money.format(amount), kind ? str(rs.getString("notes")) : null);
+                order by d.donated_at""",
+                rs -> {
+                    gifts[0]++;
+                    if ("IN_KIND".equals(rs.getString("payment_mode"))) {
+                        String what = str(rs.getString("notes"));
+                        inKind.add(what == null ? "" : what);
+                    } else {
+                        total[0] = total[0].add(rs.getBigDecimal("amount"));
+                    }
                 },
                 c.getId(), Timestamp.from(range[0]), Timestamp.from(range[1]));
-        if (lines.isEmpty()) return null;
+        if (gifts[0] == 0) return null;
         return new Letter(c.getFullName(), addressLines(c), "Dear " + firstName(c) + ",",
-                fill(s.intro(), s, year), lines, money.format(total[0]), inKind[0]);
+                fill(s.intro(), s, year), money.format(total[0]), inKindNote(inKind));
+    }
+
+    /** "We also gratefully received your non-cash gifts (rice bags; flowers). ..." or null when there were none. */
+    private static String inKindNote(List<String> inKind) {
+        if (inKind.isEmpty()) return null;
+        List<String> what = inKind.stream().filter(w -> !w.isEmpty()).toList();
+        return "We also gratefully received your non-cash gift" + (inKind.size() > 1 ? "s" : "")
+                + (what.isEmpty() ? "" : " (" + String.join("; ", what) + ")")
+                + ". Non-cash gifts are not included in the total above; the temple does not assign them a value.";
     }
 
     private byte[] render(int year, List<Letter> letters) {
@@ -315,16 +320,6 @@ public class TaxLetters {
     private static String firstName(Contact c) {
         String first = str(c.getFirstName());
         return first == null ? "Friend" : first;
-    }
-
-    private static String modeLabel(String mode, boolean usa) {
-        return switch (mode) {
-            case "CHEQUE" -> usa ? "Check" : "Cheque";
-            case "UPI" -> "UPI";
-            case "BANK_TRANSFER" -> "Bank transfer";
-            case "IN_KIND" -> "In kind";
-            default -> mode.charAt(0) + mode.substring(1).toLowerCase(Locale.ROOT);
-        };
     }
 
     private Tenant tenant() {
