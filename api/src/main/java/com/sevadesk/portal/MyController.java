@@ -63,14 +63,14 @@ class MyController {
 
     /** Your details as the temple has them (from your contact record, if there is one yet). */
     record Profile(String email, String firstName, String lastName, String phone, String addressLine1,
-                   String addressLine2, String city, String state, String zip, LocalDate birthDate,
+                   String addressLine2, String city, String state, String zip, String country, LocalDate birthDate,
                    String initiatedName, Family family, boolean okToEmail, boolean okToWhatsapp) {}
 
     record ProfileUpdate(@Size(min = 1, max = 100) String firstName, @Size(max = 100) String lastName,
                          @Size(max = 30) @Pattern(regexp = "^$|^\\+?[0-9 ()\\-.]{7,30}$", message = "must be a phone number") String phone,
                          @Size(max = 200) String addressLine1, @Size(max = 200) String addressLine2,
                          @Size(max = 100) String city, @Size(max = 100) String state, @Size(max = 20) String zip,
-                         LocalDate birthDate, @Size(max = 100) String initiatedName, @Valid Family family,
+                         @Size(max = 100) String country, LocalDate birthDate, @Size(max = 100) String initiatedName, @Valid Family family,
                          boolean okToEmail, boolean okToWhatsapp) {}
 
     record MyRegistration(String eventName, UUID eventId, Instant registeredAt, Instant eventStartsAt) {}
@@ -137,12 +137,12 @@ class MyController {
         var c = primary(email);
         if (c == null) {
             String[] name = nameFrom(jwt);
-            return new Profile(email, name[0], name[1], null, null, null, null, null, null, null, null,
+            return new Profile(email, name[0], name[1], null, null, null, null, null, null, null, null, null,
                     new Family(null, List.of()), true, true);
         }
         Map<String, Object> f = c.getCustomFields() == null ? Map.of() : c.getCustomFields();
         return new Profile(email, c.getFirstName(), c.getLastName(), c.getPhone(), str(f.get("addressLine1")),
-                str(f.get("addressLine2")), c.getCity(), str(f.get("state")), str(f.get("zip")), c.getBirthDate(),
+                str(f.get("addressLine2")), c.getCity(), str(f.get("state")), str(f.get("zip")), str(f.get("country")), c.getBirthDate(),
                 c.getInitiatedName(), c.getFamily(), c.isConsentEmail(), c.isConsentWhatsapp());
     }
 
@@ -179,6 +179,7 @@ class MyController {
         put(f, "addressLine2", u.addressLine2());
         put(f, "state", u.state());
         put(f, "zip", u.zip());
+        put(f, "country", u.country());
         c.setCustomFields(f);
         contacts.save(c);
         return profile(jwt);

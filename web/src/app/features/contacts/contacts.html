@@ -73,7 +73,12 @@
     <label>Last name <input pInputText formControlName="lastName" fluid /></label>
     <label>Phone <input pInputText formControlName="phone" type="tel" fluid /></label>
     <label>Email <input pInputText formControlName="email" type="email" fluid /></label>
-    <label>City <input pInputText formControlName="city" fluid /></label>
+    <label class="full">Address line 1 <input pInputText formControlName="addressLine1" maxlength="200" autocomplete="off" fluid /></label>
+    <label class="full">Address line 2 <input pInputText formControlName="addressLine2" maxlength="200" autocomplete="off" placeholder="Apartment, suite (optional)" fluid /></label>
+    <label>City <input pInputText formControlName="city" maxlength="100" fluid /></label>
+    <label>State <input pInputText formControlName="state" maxlength="100" fluid /></label>
+    <label>ZIP <input pInputText formControlName="zip" maxlength="20" fluid /></label>
+    <label>Country <input pInputText formControlName="country" maxlength="100" fluid /></label>
     <label>Date of birth <input pInputText formControlName="birthDate" type="date" fluid /></label>
     <label>Initiated name <input pInputText formControlName="initiatedName" maxlength="100" placeholder="e.g. Radhika devi dasi" fluid /></label>
     <label>Spiritual master <input pInputText formControlName="spiritualMaster" maxlength="100" fluid /></label>

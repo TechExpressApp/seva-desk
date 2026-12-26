@@ -39,7 +39,12 @@ class ContactController {
                        String gotra, String nakshatra, LocalDate birthDate, @Valid Family family,
                        @Size(max = 100) String initiatedName, @Size(max = 100) String spiritualMaster,
                        DevoteeStatus devoteeStatus, Boolean coreDevotee,
-                       Map<String, Object> customFields, boolean consentEmail, boolean consentWhatsapp) {}
+                       Map<String, Object> customFields, boolean consentEmail, boolean consentWhatsapp,
+                       @Valid Address address) {}
+
+    /** The postal address (kept in the contact's custom fields, as the app profile and the import keep it). */
+    record Address(@Size(max = 200) String addressLine1, @Size(max = 200) String addressLine2,
+                   @Size(max = 100) String state, @Size(max = 20) String zip, @Size(max = 100) String country) {}
 
     record ContactView(UUID id, String firstName, String lastName, String fullName, String email, String phone,
                        String city, String gotra, String nakshatra, LocalDate birthDate, Family family,
@@ -213,6 +218,11 @@ class ContactController {
         return contacts.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Contact not found"));
     }
 
+    private static void setOrRemove(Map<String, Object> fields, String key, String value) {
+        if (value == null || value.isBlank()) fields.remove(key);
+        else fields.put(key, value.strip());
+    }
+
     private static void apply(Contact c, ContactForm f) {
         c.setFirstName(f.firstName());
         c.setLastName(f.lastName());
@@ -225,6 +235,15 @@ class ContactController {
         // Only replace custom fields when the caller sends them, so the admin form (which doesn't)
         // never wipes details captured elsewhere, such as an initiated name from the website.
         if (f.customFields() != null) c.setCustomFields(f.customFields());
+        if (f.address() != null) {
+            Map<String, Object> fields = new java.util.HashMap<>(c.getCustomFields() == null ? Map.of() : c.getCustomFields());
+            setOrRemove(fields, "addressLine1", f.address().addressLine1());
+            setOrRemove(fields, "addressLine2", f.address().addressLine2());
+            setOrRemove(fields, "state", f.address().state());
+            setOrRemove(fields, "zip", f.address().zip());
+            setOrRemove(fields, "country", f.address().country());
+            c.setCustomFields(fields);
+        }
         if (f.family() != null) c.setFamily(f.family());
         c.setConsentEmail(f.consentEmail());
         c.setConsentWhatsapp(f.consentWhatsapp());

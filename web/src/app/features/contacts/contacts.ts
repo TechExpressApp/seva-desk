@@ -70,7 +70,12 @@ export class Contacts implements OnInit {
     lastName: [''],
     phone: [''],
     email: ['', Validators.email],
+    addressLine1: ['', Validators.maxLength(200)],
+    addressLine2: ['', Validators.maxLength(200)],
     city: [''],
+    state: ['', Validators.maxLength(100)],
+    zip: ['', Validators.maxLength(20)],
+    country: ['', Validators.maxLength(100)],
     gotra: [''],
     nakshatra: [''],
     birthDate: [null as string | null],
@@ -137,8 +142,15 @@ export class Contacts implements OnInit {
       this.form.reset({ consentEmail: true, consentWhatsapp: true, devoteeStatus: null, coreDevotee: false });
     } else {
       const kids = contact.family?.children ?? [];
+      const extra = contact.customFields ?? {};
+      const text = (k: string) => (typeof extra[k] === 'string' ? (extra[k] as string) : '');
       this.form.reset({
         ...contact,
+        addressLine1: text('addressLine1'),
+        addressLine2: text('addressLine2'),
+        state: text('state'),
+        zip: text('zip'),
+        country: text('country'),
         initiatedName: contact.initiatedName ?? '',
         spiritualMaster: contact.spiritualMaster ?? '',
         devoteeStatus: contact.devoteeStatus ?? null,
@@ -197,13 +209,18 @@ export class Contacts implements OnInit {
     const target = this.editing();
     const {
       spouseName, spouseBirthDate, child1Name, child1BirthDate,
-      child2Name, child2BirthDate, child3Name, child3BirthDate, ...rest
+      child2Name, child2BirthDate, child3Name, child3BirthDate,
+      addressLine1, addressLine2, state, zip, country, ...rest
     } = this.form.getRawValue();
+    const trim = (s: string | null | undefined) => s?.trim() || null;
+    const address = { addressLine1: trim(addressLine1), addressLine2: trim(addressLine2), state: trim(state), zip: trim(zip), country: trim(country) };
     const member = (name: string | null, birthDate: string | null) => ({ name: name?.trim() || null, birthDate: birthDate || null });
     const body = {
       ...rest,
       initiatedName: rest.initiatedName?.trim() || null,
       spiritualMaster: rest.spiritualMaster?.trim() || null,
+      city: rest.city?.trim() || null,
+      address,
       family: {
         spouse: member(spouseName, spouseBirthDate),
         children: [member(child1Name, child1BirthDate), member(child2Name, child2BirthDate), member(child3Name, child3BirthDate)]

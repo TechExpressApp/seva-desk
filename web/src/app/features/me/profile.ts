@@ -32,6 +32,7 @@ import { MyProfile } from './me.models';
         <label>City <input pInputText formControlName="city" autocomplete="address-level2" fluid /></label>
         <label>State <input pInputText formControlName="state" autocomplete="address-level1" fluid /></label>
         <label>ZIP <input pInputText formControlName="zip" autocomplete="postal-code" fluid /></label>
+        <label>Country <input pInputText formControlName="country" autocomplete="country-name" fluid /></label>
         <label>Birth date (optional) <input pInputText type="date" formControlName="birthDate" fluid /></label>
       </div>
 
@@ -127,6 +128,7 @@ export class Profile implements OnInit {
     city: [''],
     state: [''],
     zip: [''],
+    country: [''],
     birthDate: [''],
     spouse: this.member(),
     children: this.fb.array([this.member(), this.member(), this.member()]),
@@ -141,7 +143,7 @@ export class Profile implements OnInit {
       this.form.reset({
         firstName: p.firstName ?? '', lastName: p.lastName ?? '', initiatedName: p.initiatedName ?? '', phone: p.phone ?? '',
         addressLine1: p.addressLine1 ?? '', addressLine2: p.addressLine2 ?? '', city: p.city ?? '', state: p.state ?? '',
-        zip: p.zip ?? '', birthDate: p.birthDate ?? '',
+        zip: p.zip ?? '', country: p.country ?? '', birthDate: p.birthDate ?? '',
         spouse: { name: p.family?.spouse?.name ?? '', birthDate: p.family?.spouse?.birthDate ?? '' },
         children: kids, okToEmail: p.okToEmail, okToWhatsapp: p.okToWhatsapp,
       });
@@ -159,7 +161,7 @@ export class Profile implements OnInit {
     const body = {
       firstName: v.firstName!.trim(), lastName: blank(v.lastName), initiatedName: blank(v.initiatedName), phone: blank(v.phone),
       addressLine1: blank(v.addressLine1), addressLine2: blank(v.addressLine2), city: blank(v.city), state: blank(v.state),
-      zip: blank(v.zip), birthDate: blank(v.birthDate),
+      zip: blank(v.zip), country: blank(v.country), birthDate: blank(v.birthDate),
       family: { spouse: member(v.spouse as never), children: (v.children as { name: string; birthDate: string }[]).map(member).filter((m) => m) },
       okToEmail: !!v.okToEmail, okToWhatsapp: !!v.okToWhatsapp,
     };

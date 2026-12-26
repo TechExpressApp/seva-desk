@@ -314,7 +314,9 @@ public class TaxLetters {
         String cityLine = Stream.of(str(c.getCity()), Stream.of(str(f.get("state")), str(f.get("zip")))
                         .filter(Objects::nonNull).reduce((a, b) -> a + " " + b).orElse(null))
                 .filter(Objects::nonNull).reduce((a, b) -> a + ", " + b).orElse(null);
-        return Stream.of(str(f.get("addressLine1")), str(f.get("addressLine2")), cityLine).filter(Objects::nonNull).toList();
+        String country = str(f.get("country"));
+        if (country != null && country.toLowerCase(java.util.Locale.ROOT).matches("us|usa|u\\.s\\.a?\\.?|united states( of america)?")) country = null;
+        return Stream.of(str(f.get("addressLine1")), str(f.get("addressLine2")), cityLine, country).filter(Objects::nonNull).toList();
     }
 
     private static String firstName(Contact c) {

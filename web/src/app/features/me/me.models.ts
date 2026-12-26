@@ -15,6 +15,7 @@ export interface MyProfile {
   city: string | null;
   state: string | null;
   zip: string | null;
+  country: string | null;
   birthDate: string | null;
   initiatedName: string | null;
   family: { spouse: FamilyMember | null; children: FamilyMember[] };

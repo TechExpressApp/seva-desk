@@ -34,7 +34,7 @@ class ContactImport {
     /** The template's columns, in order. The first is required. */
     enum Column {
         FIRST_NAME("First name"), LAST_NAME("Last name"), EMAIL("Email"), PHONE("Phone"),
-        ADDRESS1("Address line 1"), ADDRESS2("Address line 2"), CITY("City"), STATE("State"), ZIP("ZIP"),
+        ADDRESS1("Address line 1"), ADDRESS2("Address line 2"), CITY("City"), STATE("State"), ZIP("ZIP"), COUNTRY("Country"),
         BIRTH_DATE("Birth date"), GOTRA("Gotra"), NAKSHATRA("Nakshatra"),
         INITIATED_NAME("Initiated name"), SPIRITUAL_MASTER("Spiritual master"), DEVOTEE_STATUS("Devotee status"),
         SPOUSE_NAME("Spouse name"), SPOUSE_BIRTH_DATE("Spouse birth date"),
@@ -165,6 +165,7 @@ class ContactImport {
         put(extra, "addressLine2", text(cells, at, Column.ADDRESS2, 200));
         put(extra, "state", text(cells, at, Column.STATE, 100));
         put(extra, "zip", text(cells, at, Column.ZIP, 20));
+        put(extra, "country", text(cells, at, Column.COUNTRY, 100));
         put(extra, "notes", text(cells, at, Column.NOTES, 2000));
 
         var spouse = member(cells, at, Column.SPOUSE_NAME, Column.SPOUSE_BIRTH_DATE);

@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 /** Administrators delete duplicate contacts, but never one linked to donations, expenses, orders or registrations. */
 class ContactDeleteTests extends PostgresTestBase {
@@ -130,6 +131,29 @@ class ContactDeleteTests extends PostgresTestBase {
         // newContact uses the first name "Test"; extra spaces and any case still find it
         JsonNode page = read(call(get("/api/contacts").param("q", "  test   " + last.toUpperCase() + " "), admin, 200));
         assertThat(page.get("content").toString()).contains(id);
+    }
+
+    @Test
+    void theAddressIsSavedWithoutLosingOtherDetails() throws Exception {
+        String id = read(call(post("/api/contacts").contentType(MediaType.APPLICATION_JSON).content("""
+                {"firstName":"Addr","lastName":"Test","city":"Somerset","consentEmail":true,"consentWhatsapp":true,
+                 "customFields":{"source":"website"},
+                 "address":{"addressLine1":" 1 Temple Rd ","addressLine2":"Apt 2","state":"NJ","zip":"08873","country":"USA"}}"""),
+                admin, 201)).get("id").asText();
+        var f = read(call(get("/api/contacts/" + id), admin, 200)).get("customFields");
+        assertThat(f.get("addressLine1").asText()).isEqualTo("1 Temple Rd");
+        assertThat(f.get("country").asText()).isEqualTo("USA");
+        assertThat(f.get("source").asText()).isEqualTo("website");
+
+        // the admin form clears line 2 and changes the country; other details stay
+        call(put("/api/contacts/" + id).contentType(MediaType.APPLICATION_JSON).content("""
+                {"firstName":"Addr","lastName":"Test","city":"Somerset","consentEmail":true,"consentWhatsapp":true,
+                 "address":{"addressLine1":"1 Temple Rd","addressLine2":"","state":"NJ","zip":"08873","country":"India"}}"""),
+                admin, 200);
+        f = read(call(get("/api/contacts/" + id), admin, 200)).get("customFields");
+        assertThat(f.has("addressLine2")).isFalse();
+        assertThat(f.get("country").asText()).isEqualTo("India");
+        assertThat(f.get("source").asText()).isEqualTo("website");
     }
 
     private String newContact(String lastName) throws Exception {
