@@ -135,7 +135,8 @@ export class Contacts implements OnInit {
   open(contact: Contact | 'new'): void {
     this.error.set(null);
     this.giving.set(null);
-    if (contact !== 'new') {
+    // giving totals: only for roles that open the Donors page (not front desk or coordinators)
+    if (contact !== 'new' && this.auth.can('donors')) {
       this.http.get<DonorTotal>(`/api/donors/${contact.id}`).subscribe({ next: (g) => this.giving.set(g), error: () => {} });
     }
     if (contact === 'new') {

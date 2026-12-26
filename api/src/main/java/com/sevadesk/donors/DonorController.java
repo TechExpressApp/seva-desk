@@ -26,7 +26,7 @@ import java.util.UUID;
  */
 @RestController
 @RequestMapping("/api/donors")
-@PreAuthorize("hasAnyRole('ADMIN','TREASURER','FRONT_DESK')")
+@PreAuthorize("hasAnyRole('ADMIN','TREASURER')")
 class DonorController {
 
     record DonorTotal(UUID contactId, String name, String email, String phone, long gifts, BigDecimal total,
