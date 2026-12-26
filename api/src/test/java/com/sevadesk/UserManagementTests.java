@@ -93,8 +93,8 @@ class UserManagementTests extends PostgresTestBase {
         String id = readyUser(email, "FRONT_DESK", "gopinath-seva-1");
         String token = login(email, "gopinath-seva-1");
         call(get("/api/contacts"), token, null, 200);
-        call(get("/api/donations"), token, null, 200);  // front desk records donations...
-        call(get("/api/donors"), token, null, 403);     // ...but doesn't see donor totals
+        call(get("/api/donations"), token, null, 403);  // front desk: no donations...
+        call(get("/api/donors"), token, null, 403);     // ...and no donor totals
         call(get("/api/donors/" + UUID.randomUUID()), token, null, 403);
 
         call(put("/api/users/" + id), admin, """

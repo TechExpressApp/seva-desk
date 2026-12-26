@@ -178,7 +178,7 @@ class DevoteeAccountTests extends PostgresTestBase {
         call(get("/api/auth/me"), token, null, 401);
         JsonNode me = call(get("/api/auth/me"), login(email, "gita-108!", 200), null, 200);
         assertThat(me.get("staff").asBoolean()).isTrue();
-        assertThat(me.get("modules").toString()).contains("donations");
+        assertThat(me.get("modules").toString()).contains("contacts", "registrations").doesNotContain("donations", "donors");
         assertThat(call(get("/api/users"), admin, null, 200).toString()).contains(email);
     }
 

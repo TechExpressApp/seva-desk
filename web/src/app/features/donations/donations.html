@@ -7,7 +7,7 @@
     @if (auth.hasAnyRole('ADMIN', 'TREASURER')) {
       <p-button label="Import CSV" icon="pi pi-file-import" [outlined]="true" (onClick)="importing.set(true)" />
     }
-    @if (auth.hasAnyRole('ADMIN', 'TREASURER', 'FRONT_DESK')) {
+    @if (auth.hasAnyRole('ADMIN', 'TREASURER')) {
       <p-button label="New donation" icon="pi pi-plus" (onClick)="openNew()" />
     }
   </div>

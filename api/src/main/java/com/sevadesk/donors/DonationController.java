@@ -38,7 +38,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api")
-@PreAuthorize("hasAnyRole('ADMIN','TREASURER','FRONT_DESK')")
+@PreAuthorize("hasAnyRole('ADMIN','TREASURER')")
 class DonationController {
 
     /**
@@ -98,7 +98,7 @@ class DonationController {
 
     @PostMapping("/donations")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','TREASURER','FRONT_DESK')")
+    @PreAuthorize("hasAnyRole('ADMIN','TREASURER')")
     @Transactional
     DonationView create(@Valid @RequestBody DonationForm f) {
         DonorLink link = donor(f);
