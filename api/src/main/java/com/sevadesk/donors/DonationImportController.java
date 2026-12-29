@@ -31,9 +31,11 @@ class DonationImportController {
     static final long MAX_BYTES = 4L * 1024 * 1024;
 
     private final DonationImport importer;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
-    DonationImportController(DonationImport importer) {
+    DonationImportController(DonationImport importer, org.springframework.context.ApplicationEventPublisher events) {
         this.importer = importer;
+        this.events = events;
     }
 
     @GetMapping("/template")
@@ -55,7 +57,9 @@ class DonationImportController {
             throw new DonationImport.ImportProblem("That is an Excel file. In Excel, choose File → Save As → "
                     + "\"CSV UTF-8 (Comma delimited)\" and upload the .csv file.");
         }
-        return importer.run(file.getBytes(), save);
+        var result = importer.run(file.getBytes(), save);
+        if (save) events.publishEvent(new DonorTotalsChanged(com.sevadesk.platform.TenantContext.require().id()));
+        return result;
     }
 
     @ExceptionHandler(DonationImport.ImportProblem.class)

@@ -35,7 +35,8 @@ class DonorController {
      * @param gifts   donations in SevaDesk plus the number of gifts known for earlier years
      */
     record DonorTotal(UUID contactId, String name, String email, String phone, long gifts, BigDecimal total,
-                      BigDecimal thisYear, Instant firstGift, Instant lastGift, BigDecimal earlier) {}
+                      BigDecimal thisYear, Instant firstGift, Instant lastGift, BigDecimal earlier,
+                      boolean lifeMember) {}
 
     record DonorPage(List<DonorTotal> content, long totalDonors, BigDecimal grandTotal) {}
 
@@ -57,7 +58,8 @@ class DonorController {
                    coalesce(g.gifts, 0) + coalesce(e.gifts, 0) as gifts,
                    coalesce(g.total, 0) + coalesce(e.total, 0) as total,
                    coalesce(g.this_year, 0) as this_year, g.first_gift, g.last_gift,
-                   coalesce(e.total, 0) as earlier
+                   coalesce(e.total, 0) as earlier,
+                   exists (select 1 from life_member m where m.contact_id = c.id and m.status = 'ACTIVE') as life_member
             from contact c
             left join g on g.contact_id = c.id
             left join e on e.contact_id = c.id
@@ -103,7 +105,7 @@ class DonorController {
         var rows = jdbc.query(TOTALS + " where c.id = ? and (g.contact_id is not null or e.contact_id is not null)",
                 this::row, yearStart(), contactId);
         return rows.isEmpty()
-                ? new DonorTotal(contactId, null, null, null, 0, BigDecimal.ZERO, BigDecimal.ZERO, null, null, BigDecimal.ZERO)
+                ? new DonorTotal(contactId, null, null, null, 0, BigDecimal.ZERO, BigDecimal.ZERO, null, null, BigDecimal.ZERO, false)
                 : rows.get(0);
     }
 
@@ -136,7 +138,7 @@ class DonorController {
     private DonorTotal row(ResultSet rs, int i) throws SQLException {
         return new DonorTotal(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("email"),
                 rs.getString("phone"), rs.getLong("gifts"), rs.getBigDecimal("total"), rs.getBigDecimal("this_year"),
-                instant(rs.getTimestamp("first_gift")), instant(rs.getTimestamp("last_gift")), rs.getBigDecimal("earlier"));
+                instant(rs.getTimestamp("first_gift")), instant(rs.getTimestamp("last_gift")), rs.getBigDecimal("earlier"), rs.getBoolean("life_member"));
     }
 
     private static Instant instant(Timestamp t) {

@@ -46,11 +46,19 @@ class DonorHistoryController {
     private final PriorTotalsImport importer;
     private final DonationArchive archive;
     private final JdbcTemplate jdbc;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
-    DonorHistoryController(PriorTotalsImport importer, DonationArchive archive, JdbcTemplate jdbc) {
+    DonorHistoryController(PriorTotalsImport importer, DonationArchive archive, JdbcTemplate jdbc,
+                           org.springframework.context.ApplicationEventPublisher events) {
         this.importer = importer;
         this.archive = archive;
         this.jdbc = jdbc;
+        this.events = events;
+    }
+
+    /** Life membership and other totals-based features catch up (after the change is saved). */
+    private void totalsChanged() {
+        events.publishEvent(new DonorTotalsChanged(com.sevadesk.platform.TenantContext.require().id()));
     }
 
     @GetMapping("/years")
@@ -82,7 +90,9 @@ class DonorHistoryController {
             throw new DonationImport.ImportProblem("That is an Excel file. In Excel, choose File → Save As → "
                     + "\"CSV UTF-8 (Comma delimited)\" and upload the .csv file.");
         }
-        return importer.run(file.getBytes(), save, who(jwt));
+        var result = importer.run(file.getBytes(), save, who(jwt));
+        if (save) totalsChanged();
+        return result;
     }
 
     /** Takes back the totals loaded for a year (e.g. a wrong file); archived totals stay. */

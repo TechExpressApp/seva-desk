@@ -73,7 +73,7 @@ class ContactController {
     /** Every table that links to a contact. Fixed names only (never user input). */
     private static final List<String> LINKED_TABLES = List.of("donation", "expense", "shop_order", "event_registration",
             "event_mailing_recipient", "chat_visitor", "tax_letter_email",
-            "volunteer_assignment", "birthday_greeting", "guest_booking", "donor_year_total");
+            "volunteer_assignment", "birthday_greeting", "guest_booking", "donor_year_total", "life_member");
 
     private final ContactRepository contacts;
     private final JdbcTemplate jdbc;
@@ -154,6 +154,10 @@ class ContactController {
                 delete from volunteer_assignment a where a.contact_id = ?
                    and exists (select 1 from volunteer_assignment b where b.service_id = a.service_id and b.contact_id = ?)""",
                 other.getId(), keep.getId());
+        // both life members: keep the kept contact's membership
+        jdbc.update("""
+                delete from life_member o where o.contact_id = ?
+                   and exists (select 1 from life_member k where k.contact_id = ?)""", other.getId(), keep.getId());
         // both have a total for the same earlier year: add them up on the kept contact
         jdbc.update("""
                 update donor_year_total k set amount = k.amount + o.amount,
@@ -204,12 +208,14 @@ class ContactController {
         long registrations = count("event_registration", c.getId());
         long bookings = count("guest_booking", c.getId());
         long earlier = count("donor_year_total", c.getId());
+        long member = count("life_member", c.getId());
         List<String> parts = new ArrayList<>();
         if (donations > 0) parts.add(plural(donations, "donation"));
         if (expenses > 0) parts.add(plural(expenses, "expense"));
         if (orders > 0) parts.add(plural(orders, "gift shop order"));
         if (registrations > 0) parts.add(plural(registrations, "event registration"));
         if (bookings > 0) parts.add(plural(bookings, "guest house booking"));
+        if (member > 0) parts.add("a life membership");
         if (earlier > 0) parts.add(earlier == 1 ? "a giving total from an earlier year" : "giving totals from " + earlier + " earlier years");
         String reason = parts.isEmpty() ? null : c.getFullName() + " can't be deleted: they have "
                 + String.join(", ", parts) + ". Only contacts with no donations, expenses, orders or event "

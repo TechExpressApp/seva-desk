@@ -88,6 +88,11 @@ export const routes: Routes = [
             loadComponent: () => import('./features/volunteers/volunteers').then((m) => m.Volunteers),
           },
           {
+            path: 'members',
+            data: { module: 'members' },
+            loadComponent: () => import('./features/members/life-members').then((m) => m.LifeMembers),
+          },
+          {
             path: 'guesthouse',
             data: { module: 'guesthouse' },
             loadComponent: () => import('./features/guesthouse/guesthouse-admin').then((m) => m.GuestHouseAdmin),

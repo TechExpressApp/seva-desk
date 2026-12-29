@@ -156,6 +156,7 @@ export interface DonorTotal {
   lastGift: string | null;
   /** part of total from earlier years (loaded totals and archived years) */
   earlier?: number;
+  lifeMember?: boolean;
 }
 
 export interface DonorPage {

@@ -67,6 +67,7 @@
         <td>
           <button type="button" class="name-link" (click)="openProfile(d)" [attr.aria-label]="'Contact details of ' + d.name"
                   title="Show contact details">{{ d.name }}</button>
+          @if (d.lifeMember) { <span class="life-tag" title="ISKCON life member">Life member</span> }
         </td>
         <td class="sd-muted" style="font-size: 0.88rem">
           {{ d.email }}

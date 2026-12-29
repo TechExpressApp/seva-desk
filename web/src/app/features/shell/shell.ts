@@ -40,7 +40,7 @@ const ADMIN: NavItem[] = [
   { label: 'nav.registrations', icon: 'pi pi-ticket', link: '/admin/registrations', module: 'events', access: 'registrations' },
   { label: 'nav.seva', icon: 'pi pi-sun', link: '/admin/soon/seva', module: 'seva', access: 'seva' },
   { label: 'nav.guesthouse', icon: 'pi pi-building', link: '/admin/guesthouse', module: 'guesthouse', access: 'guesthouse' },
-  { label: 'nav.members', icon: 'pi pi-id-card', link: '/admin/soon/members', module: 'members', access: 'members' },
+  { label: 'nav.members', icon: 'pi pi-id-card', link: '/admin/members', module: 'members', access: 'members' },
   { label: 'nav.volunteers', icon: 'pi pi-sparkles', link: '/admin/volunteers', module: 'volunteers', access: 'volunteers' },
   { label: 'nav.expenses', icon: 'pi pi-wallet', link: '/admin/expenses', module: 'finance', access: 'finance' },
   { label: 'nav.payees', icon: 'pi pi-briefcase', link: '/admin/payees', module: 'finance', access: 'finance' },

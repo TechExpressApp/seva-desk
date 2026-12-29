@@ -31,6 +31,8 @@ import { DonorHistory } from './donor-history';
   styles: `
     .merge-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 10px; flex-wrap: wrap; }
     tr.picked > td { background: var(--sd-soft); }
+    .life-tag { margin-left: 6px; font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; background: var(--sd-soft);
+      color: var(--sd-primary); white-space: nowrap; }
     .earlier { display: block; font-weight: 400; font-size: 0.72rem; color: var(--sd-ink-soft); }
     .merge-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
     @media (max-width: 560px) { .merge-choices { grid-template-columns: 1fr; } }
