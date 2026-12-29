@@ -138,7 +138,8 @@ class LifeMemberTests extends PostgresTestBase {
         var text = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(mailer).send(eq("hand-" + tag + "@test.local"), eq("Welcome, ISKCON Life Member"), text.capture(), eq(copyTo()));
         assertThat(text.getValue()).contains("Hare Krishna Hand").contains("welcome you as an ISKCON Life Member")
-                .doesNotContain("$").doesNotContain("totalling");
+                .doesNotContain("$").doesNotContain("totalling")
+                .contains("passport-size photo").contains(copyTo() == null ? "reply to this email" : copyTo());
     }
 
     private JsonNode member(String contactId, boolean removed) throws Exception {

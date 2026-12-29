@@ -100,21 +100,29 @@ public class LifeMembers {
             }
             String first = rs.getString("first_name") == null || rs.getString("first_name").isBlank() ? "devotee" : rs.getString("first_name").strip();
             boolean byHand = "MANUAL".equals(rs.getString("source"));
-            if (mailer.send(email.strip(), "Welcome, ISKCON Life Member", welcome(first, temple, byHand), copyTo)) {
+            if (mailer.send(email.strip(), "Welcome, ISKCON Life Member", welcome(first, temple, byHand, copyTo), copyTo)) {
                 jdbc.update("update life_member set welcome = 'SENT', welcomed_at = now() where id = ?", id);
             }
         });
     }
 
-    /** @param byHand added by an admin, who may not have given the limit: no amount is mentioned */
-    String welcome(String first, String temple, boolean byHand) {
+    /**
+     * @param byHand  added by an admin, who may not have given the limit: no amount is mentioned
+     * @param photoTo where to send the photo for the membership card (the temple's notification email)
+     */
+    String welcome(String first, String temple, boolean byHand, String photoTo) {
         String amount = NumberFormat.getCurrencyInstance(Locale.US).format(limit).replace(".00", "");
         String why = byHand
                 ? "Thank you for your generous support of " + temple + ". We are delighted to welcome you as an ISKCON Life Member.\n\n"
                 : "Thank you for your generous support of " + temple + ". With your contributions now totalling "
                         + amount + " or more, we are delighted to welcome you as an ISKCON Life Member.\n\n";
+        String photo = photoTo == null || photoTo.isBlank()
+                ? "To prepare your life membership card, please reply to this email with a passport-size photo of yourself.\n\n"
+                : "To prepare your life membership card, please email a passport-size photo of yourself to "
+                        + photoTo.strip() + ".\n\n";
         return "Hare Krishna " + first + ",\n\n"
                 + why
+                + photo
                 + "Your kindness helps keep the temple open for everyone who comes to serve and worship. "
                 + "May Lord Krishna bless you and your family.\n\n"
                 + "With gratitude,\n" + temple + "\n\n"
