@@ -85,9 +85,11 @@ public class LifeMembers {
     /** Welcome emails for members who haven't had one (only when email is set up; failed sends are tried again). */
     void sendWelcomes() {
         if (!mailer.enabled()) return;
-        String temple = tenants.findById(TenantContext.require().id()).map(t -> t.getName()).orElse("the temple");
+        var tenant = tenants.findById(TenantContext.require().id());
+        String temple = tenant.map(t -> t.getName()).orElse("the temple");
+        String copyTo = tenant.map(t -> t.getNotificationEmail()).orElse(null);   // the temple's own inbox
         jdbc.query("""
-                select m.id, c.first_name, c.email, c.consent_email
+                select m.id, m.source, c.first_name, c.email, c.consent_email
                 from life_member m join contact c on c.id = m.contact_id
                 where m.status = 'ACTIVE' and m.welcome = 'PENDING'""", rs -> {
             UUID id = rs.getObject("id", UUID.class);
@@ -97,17 +99,22 @@ public class LifeMembers {
                 return;
             }
             String first = rs.getString("first_name") == null || rs.getString("first_name").isBlank() ? "devotee" : rs.getString("first_name").strip();
-            if (mailer.send(email.strip(), "Welcome, ISKCON Life Member", welcome(first, temple))) {
+            boolean byHand = "MANUAL".equals(rs.getString("source"));
+            if (mailer.send(email.strip(), "Welcome, ISKCON Life Member", welcome(first, temple, byHand), copyTo)) {
                 jdbc.update("update life_member set welcome = 'SENT', welcomed_at = now() where id = ?", id);
             }
         });
     }
 
-    private String welcome(String first, String temple) {
+    /** @param byHand added by an admin, who may not have given the limit: no amount is mentioned */
+    String welcome(String first, String temple, boolean byHand) {
         String amount = NumberFormat.getCurrencyInstance(Locale.US).format(limit).replace(".00", "");
+        String why = byHand
+                ? "Thank you for your generous support of " + temple + ". We are delighted to welcome you as an ISKCON Life Member.\n\n"
+                : "Thank you for your generous support of " + temple + ". With your contributions now totalling "
+                        + amount + " or more, we are delighted to welcome you as an ISKCON Life Member.\n\n";
         return "Hare Krishna " + first + ",\n\n"
-                + "Thank you for your generous support of " + temple + ". With your contributions now totalling "
-                + amount + " or more, we are delighted to welcome you as an ISKCON Life Member.\n\n"
+                + why
                 + "Your kindness helps keep the temple open for everyone who comes to serve and worship. "
                 + "May Lord Krishna bless you and your family.\n\n"
                 + "With gratitude,\n" + temple + "\n\n"

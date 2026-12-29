@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -54,7 +55,7 @@ class LifeMemberTests extends PostgresTestBase {
     @BeforeEach
     void setUp() throws Exception {
         when(mailer.enabled()).thenReturn(true);
-        when(mailer.send(anyString(), anyString(), anyString())).thenReturn(true);
+        when(mailer.send(anyString(), anyString(), anyString(), any())).thenReturn(true);
         var t = tenants.findBySlugAndActiveTrue("iskconsomerset").orElseThrow();
         TenantContext.runAs(t.toRef(), () -> {
             if (users.findByEmailIgnoreCase("members-admin@test.local").isEmpty()) {
@@ -84,7 +85,7 @@ class LifeMemberTests extends PostgresTestBase {
         assertThat(m.get("memberSince").asText()).isEqualTo((Year.now().getValue() - 1) + "-03-05");
         assertThat(m.get("source").asText()).isEqualTo("AUTO");
         assertThat(m.get("welcome").asText()).isEqualTo("SENT");
-        verify(mailer, times(1)).send(eq(email), eq("Welcome, ISKCON Life Member"), contains("ISKCON Life Member"));
+        verify(mailer, times(1)).send(eq(email), eq("Welcome, ISKCON Life Member"), contains("totalling $3,333 or more"), eq(copyTo()));
         assertThat(read(call(get("/api/donors/" + contact), admin, 200)).get("lifeMember").asBoolean()).isTrue();
 
         // voiding a gift doesn't take membership away, and nobody is welcomed twice
@@ -92,7 +93,7 @@ class LifeMemberTests extends PostgresTestBase {
         call(json(post("/api/donations"), """
                 {"contactId":"%s","fundId":"%s","amount":1,"paymentMode":"CASH"}""".formatted(contact, fund)), admin, 201);
         assertThat(member(contact, false)).isNotNull();
-        verify(mailer, times(1)).send(eq(email), anyString(), anyString());
+        verify(mailer, times(1)).send(eq(email), anyString(), anyString(), any());
 
         // removed by staff: not added back by the next gift
         call(delete("/api/life-members/" + contact), admin, 204);
@@ -127,7 +128,17 @@ class LifeMemberTests extends PostgresTestBase {
         JsonNode q = member(quiet, false);
         assertThat(q.get("source").asText()).isEqualTo("MANUAL");
         assertThat(q.get("welcome").asText()).isEqualTo("NOT_SENT");
-        verify(mailer, never()).send(eq("quiet-" + tag + "@test.local"), anyString(), anyString());
+        verify(mailer, never()).send(eq("quiet-" + tag + "@test.local"), anyString(), anyString(), any());
+
+        // added by hand with email consent: welcomed, with no amount mentioned (they may not have given it)
+        String byHand = read(call(json(post("/api/contacts"), """
+                {"firstName":"Hand","lastName":"Member%s","email":"hand-%s@test.local","consentEmail":true}"""
+                .formatted(tag, tag)), admin, 201)).get("id").asText();
+        call(json(post("/api/life-members"), "{\"contactId\":\"%s\"}".formatted(byHand)), admin, 201);
+        var text = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(mailer).send(eq("hand-" + tag + "@test.local"), eq("Welcome, ISKCON Life Member"), text.capture(), eq(copyTo()));
+        assertThat(text.getValue()).contains("Hare Krishna Hand").contains("welcome you as an ISKCON Life Member")
+                .doesNotContain("$").doesNotContain("totalling");
     }
 
     private JsonNode member(String contactId, boolean removed) throws Exception {
@@ -158,5 +169,10 @@ class LifeMemberTests extends PostgresTestBase {
         assertThat(res.getStatus()).isEqualTo(200);
         String c = res.getHeader(HttpHeaders.SET_COOKIE);
         return c.substring(c.indexOf('=') + 1, c.indexOf(';'));
+    }
+
+    /** The temple's notification email, which gets a hidden copy of each welcome. */
+    private String copyTo() {
+        return tenants.findBySlugAndActiveTrue("iskconsomerset").orElseThrow().getNotificationEmail();
     }
 }
