@@ -122,11 +122,45 @@
       </div>
     </div>
   </section>
+  <!-- YouTube: the live stream while the temple is live, then the latest videos (from the channel's public feed) -->
+  <section class="wrap section videos" id="videos" th:if="${videos != null and !videos.isEmpty()}" aria-labelledby="videos-title">
+    <div class="section-head">
+      <h2 id="videos-title" th:text="${site.youtube.title} ?: 'Watch on YouTube'">Watch on YouTube</h2>
+      <div class="carousel-nav">
+        <th:block th:if="${videos.videos.size() > 1}">
+          <button type="button" class="carousel-btn" data-carousel-prev="video-row" aria-label="Previous videos" disabled>‹</button>
+          <button type="button" class="carousel-btn" data-carousel-next="video-row" aria-label="Next videos">›</button>
+        </th:block>
+        <a th:if="${site.youtube.url}" th:href="${site.youtube.url}" target="_blank" rel="noopener">See all on YouTube →</a>
+      </div>
+    </div>
+    <div class="live-now" th:if="${videos.liveId}">
+      <p class="live-badge"><span aria-hidden="true"></span> Live now</p>
+      <div class="video-frame">
+        <iframe th:src="'https://www.youtube-nocookie.com/embed/' + ${videos.liveId}" title="Live stream" loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </div>
+    </div>
+    <div class="video-carousel" id="video-row" th:unless="${videos.videos.isEmpty()}" tabindex="0"
+         role="region" aria-roledescription="carousel" aria-labelledby="videos-title">
+      <a class="video-card" th:each="v : ${videos.videos}" th:href="${v.url}" th:attr="data-yt=${v.id}"
+         target="_blank" rel="noopener">
+        <span class="thumb">
+          <img th:src="${v.thumbnail}" alt="" loading="lazy" width="320" height="180">
+          <span class="play" aria-hidden="true"></span>
+        </span>
+        <b th:text="${v.title}">Video</b>
+        <span class="muted" th:if="${v.published}" th:text="${fmt.date(v.published)}">8 Nov 2026</span>
+      </a>
+    </div>
+  </section>
 </main>
 
 <footer th:replace="~{site/layout :: footer}"></footer>
 
 <script type="application/ld+json" th:utext="${jsonLd}"></script>
 <script src="/site/carousel.js" defer></script>
+<script src="/site/videos.js" defer></script>
 </body>
 </html>

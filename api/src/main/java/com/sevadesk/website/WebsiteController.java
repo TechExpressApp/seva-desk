@@ -41,10 +41,12 @@ class WebsiteController {
     private final RegistrationFormModel registrationForm;
     private final CampaignProgress campaignProgress;
     private final com.sevadesk.payments.GiftCheckout checkout;
+    private final YouTubeFeed youTube;
 
     WebsiteController(EventService events, ContactRepository contacts, ObjectMapper json,
                       RegistrationFormModel registrationForm, CampaignProgress campaignProgress,
-                      com.sevadesk.payments.GiftCheckout checkout) {
+                      com.sevadesk.payments.GiftCheckout checkout, YouTubeFeed youTube) {
+        this.youTube = youTube;
         this.events = events;
         this.contacts = contacts;
         this.json = json;
@@ -75,6 +77,8 @@ class WebsiteController {
         if (contact.email() != null) ld.put("email", contact.email());
         if (contact.address() != null) ld.put("address", contact.address());
         model.addAttribute("jsonLd", jsonLd(ld));
+        var yt = site(model).youtube();
+        if (yt != null) model.addAttribute("videos", youTube.of(yt.channelId()));
         return "site/home";
     }
 

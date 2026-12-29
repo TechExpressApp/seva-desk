@@ -32,7 +32,16 @@ public record SiteSettings(
         Map<String, Page> pages,
         Donate donate,
         Chat chat,
-        Apps apps) {
+        Apps apps,
+        YouTube youtube) {
+
+    /**
+     * The temple's YouTube channel, shown above the footer of the home page: the latest videos and past live
+     * streams, and the live stream while the temple is live (optional). channelId: the channel's id (starts "UC");
+     * url: the channel page for "See all on YouTube".
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record YouTube(String channelId, String url, String title) {}
 
     /**
      * The temple's phone apps, shown on the /get-the-app page (optional; leave it out and the page is not found).

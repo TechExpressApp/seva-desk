@@ -3,6 +3,8 @@ spring:
     locations: classpath:db/migration,classpath:db/tenants,classpath:db/dev
 
 sevadesk:
+  website:
+    youtube: false        # the home page doesn't call YouTube in tests
   tenancy:
     base-domains: sevadesk.app,localhost
     default-slug: ""

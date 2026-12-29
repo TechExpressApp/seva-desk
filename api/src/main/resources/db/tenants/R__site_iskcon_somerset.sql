@@ -123,7 +123,14 @@ update tenant set site = $json$
     "email": "info@iskconsomerset.org",
     "address": "490 Demott Ln, Somerset, NJ 08873"
   },
-  "social": [],
+  "social": [
+    {"label": "YouTube", "url": "https://www.youtube.com/@iskconsomerset"}
+  ],
+  "youtube": {
+    "channelId": "UCGPUyHUEKW97rL5IhkO67Yg",
+    "url": "https://www.youtube.com/@iskconsomerset",
+    "title": "Watch on YouTube"
+  },
   "chat": {
     "name": "Ask Prabhuji",
     "greeting": "Hare Krishna! 🙏 Welcome. Ask me about the temple, our programs and festivals, or about Krishna consciousness and Srila Prabhupada's teachings.",
