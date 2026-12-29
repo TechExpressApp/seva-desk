@@ -21,6 +21,9 @@
       <tr [class.inactive]="!u.active">
         <td>
           <b>{{ u.displayName }}</b> @if (isMe(u)) { <span class="sd-muted">(you)</span> }
+          @if (u.platform) {
+            <p-tag value="Platform" severity="contrast" title="SevaDesk platform support login: it can't be changed here" />
+          }
           <div class="sd-muted small">{{ u.email }}</div>
         </td>
         <td>
@@ -41,10 +44,16 @@
         </td>
         <td style="white-space: nowrap">{{ u.lastLoginAt ? (u.lastLoginAt | date: 'd MMM y, h:mm a') : 'Never' }}</td>
         <td style="text-align: right; white-space: nowrap">
-          <p-button icon="pi pi-key" [text]="true" severity="secondary" ariaLabel="Reset password" title="Reset password"
-                    [disabled]="!u.active" (onClick)="resetting.set(u)" />
-          <p-button icon="pi pi-pencil" [text]="true" severity="secondary" ariaLabel="Edit access" title="Edit access"
-                    (onClick)="open(u)" />
+          @if (u.platform && !isMe(u)) {
+            <span class="sd-muted small" title="The SevaDesk platform login can't be changed or deactivated by temple administrators">
+              <i class="pi pi-lock" aria-hidden="true"></i> Locked
+            </span>
+          } @else {
+            <p-button icon="pi pi-key" [text]="true" severity="secondary" ariaLabel="Reset password" title="Reset password"
+                      [disabled]="!u.active" (onClick)="resetting.set(u)" />
+            <p-button icon="pi pi-pencil" [text]="true" severity="secondary" ariaLabel="Edit access" title="Edit access"
+                      (onClick)="open(u)" />
+          }
         </td>
       </tr>
     </ng-template>

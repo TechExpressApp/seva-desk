@@ -29,7 +29,8 @@ import java.util.UUID;
 
 /**
  * Staff logins for one temple: add people, choose which modules they can use, reset passwords, deactivate.
- * Admins only. The last active admin can never be removed, so a temple can't lock itself out.
+ * Admins only. The last active admin can never be removed, so a temple can't lock itself out. Platform users (the
+ * SevaDesk provider's support logins) can only be changed by themselves.
  */
 @RestController
 @RequestMapping("/api/users")
@@ -39,10 +40,10 @@ class UserController {
     record RoleView(String role, String label, String description, List<String> modules) {}
 
     record UserView(UUID id, String email, String displayName, List<String> roles, boolean active,
-                    boolean mustChangePassword, Instant lastLoginAt, Instant createdAt) {
-        static UserView of(AppUser u) {
+                    boolean mustChangePassword, Instant lastLoginAt, Instant createdAt, boolean platform) {
+        static UserView of(AppUser u, boolean platform) {
             return new UserView(u.getId(), u.getEmail(), u.getDisplayName(), u.getRoles(), u.isActive(),
-                    u.isMustChangePassword(), u.getLastLoginAt(), u.getCreatedAt());
+                    u.isMustChangePassword(), u.getLastLoginAt(), u.getCreatedAt(), platform);
         }
     }
 
@@ -64,11 +65,25 @@ class UserController {
     private final AppUserRepository users;
     private final TenantRepository tenants;
     private final Passwords passwords;
+    private final PlatformUsers platform;
 
-    UserController(AppUserRepository users, TenantRepository tenants, Passwords passwords) {
+    UserController(AppUserRepository users, TenantRepository tenants, Passwords passwords, PlatformUsers platform) {
         this.users = users;
         this.tenants = tenants;
         this.passwords = passwords;
+        this.platform = platform;
+    }
+
+    private UserView view(AppUser u) {
+        return UserView.of(u, platform.is(u));
+    }
+
+    /** Platform users can be changed only by themselves, never by a temple's administrators. */
+    private void mayChange(AppUser user, Jwt jwt) {
+        if (platform.is(user) && !user.getId().toString().equals(jwt.getSubject())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "This is the SevaDesk platform login. It can't be changed or deactivated here.");
+        }
     }
 
     /** Staff logins only; devotees who signed up in the app are not listed here. */
@@ -77,7 +92,7 @@ class UserController {
         return users.findAll().stream().filter(AppUser::isStaff)
                 .sorted(Comparator.comparing(AppUser::isActive).reversed()
                         .thenComparing(u -> u.getDisplayName().toLowerCase()))
-                .map(UserView::of).toList();
+                .map(this::view).toList();
     }
 
     @GetMapping("/roles")
@@ -92,6 +107,9 @@ class UserController {
     PasswordIssued create(@Valid @RequestBody NewUser req) {
         String email = Passwords.normalizeEmail(req.email());
         var existing = users.findByEmailIgnoreCase(email).orElse(null);
+        if (existing != null && platform.is(existing)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This is the SevaDesk platform login. It can't be changed here.");
+        }
         if (existing != null && existing.isStaff()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Someone with this email already has a login.");
         }
@@ -101,19 +119,20 @@ class UserController {
             existing.setDisplayName(req.displayName().strip());
             existing.setActive(true);
             existing.markEmailVerified();                    // an administrator vouches for the address
-            return new PasswordIssued(UserView.of(existing), false, null, true);
+            return new PasswordIssued(view(existing), false, null, true);
         }
         // Unusable until a link is used or a temporary password is issued just below.
         var user = users.save(new AppUser(email, passwords.encode(UUID.randomUUID().toString()),
                 req.displayName().strip(), validRoles(req.roles())));
         var issued = passwords.issue(user, PasswordToken.Purpose.INVITE, templeName(), AuthController.baseUrl());
-        return new PasswordIssued(UserView.of(user), issued.emailSent(), issued.temporaryPassword());
+        return new PasswordIssued(view(user), issued.emailSent(), issued.temporaryPassword());
     }
 
     @PutMapping("/{id}")
     @Transactional
     UserView update(@PathVariable UUID id, @Valid @RequestBody UserUpdate req, @AuthenticationPrincipal Jwt jwt) {
         var user = find(id);
+        mayChange(user, jwt);
         var roles = validRoles(req.roles());
         boolean wasActiveAdmin = user.isActive() && user.getRoles().contains(Role.ADMIN.name());
         boolean staysActiveAdmin = req.active() && roles.contains(Role.ADMIN.name());
@@ -127,17 +146,18 @@ class UserController {
         user.setDisplayName(req.displayName().strip());
         user.setRoles(roles);
         user.setActive(req.active());
-        return UserView.of(user);
+        return view(user);
     }
 
     /** Emails a reset link if email is set up; otherwise sets a temporary password that must be changed at sign-in. */
     @PostMapping("/{id}/reset-password")
     @Transactional
-    PasswordIssued resetPassword(@PathVariable UUID id) {
+    PasswordIssued resetPassword(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
         var user = find(id);
+        mayChange(user, jwt);
         if (!user.isActive()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Activate this login first.");
         var issued = passwords.issue(user, PasswordToken.Purpose.RESET, templeName(), AuthController.baseUrl());
-        return new PasswordIssued(UserView.of(user), issued.emailSent(), issued.temporaryPassword());
+        return new PasswordIssued(view(user), issued.emailSent(), issued.temporaryPassword());
     }
 
     private AppUser find(UUID id) {
@@ -145,7 +165,9 @@ class UserController {
     }
 
     private long activeAdmins() {
-        return users.findAll().stream().filter(u -> u.isActive() && u.getRoles().contains(Role.ADMIN.name())).count();
+        // the temple's own administrators: a platform login doesn't count, so the temple always keeps one of its own
+        return users.findAll().stream()
+                .filter(u -> u.isActive() && u.getRoles().contains(Role.ADMIN.name()) && !platform.is(u)).count();
     }
 
     private static List<String> validRoles(List<String> requested) {

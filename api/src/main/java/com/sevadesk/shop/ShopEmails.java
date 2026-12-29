@@ -3,6 +3,7 @@ package com.sevadesk.shop;
 import com.sevadesk.platform.AppUser;
 import com.sevadesk.platform.AppUserRepository;
 import com.sevadesk.platform.Mailer;
+import com.sevadesk.platform.PlatformUsers;
 import com.sevadesk.platform.Role;
 import com.sevadesk.platform.TenantContext;
 import com.sevadesk.platform.TenantRepository;
@@ -23,7 +24,10 @@ class ShopEmails {
     private final TenantRepository tenants;
     private final AppUserRepository users;
 
-    ShopEmails(Mailer mailer, TenantRepository tenants, AppUserRepository users) {
+    private final PlatformUsers platform;
+
+    ShopEmails(Mailer mailer, TenantRepository tenants, AppUserRepository users, PlatformUsers platform) {
+        this.platform = platform;
         this.mailer = mailer;
         this.tenants = tenants;
         this.users = users;
@@ -59,7 +63,7 @@ class ShopEmails {
         var tenant = tenants.findById(TenantContext.require().id()).orElseThrow();
         Set<String> recipients = new LinkedHashSet<>();
         String notify = tenant.getNotificationEmail();
-        if (notify != null && !notify.isBlank()) recipients.add(notify.strip().toLowerCase());
+        if (notify != null && !notify.isBlank() && !platform.is(notify)) recipients.add(notify.strip().toLowerCase());
         recipients.addAll(shopStaffEmails());
         if (recipients.isEmpty()) return;
         String subject = (o.getPickupDate() != null ? "New Maha Prasad order " : "New shop order ")
@@ -87,6 +91,7 @@ class ShopEmails {
         Set<String> emails = new LinkedHashSet<>();
         for (AppUser u : users.findAll()) {
             if (!u.isActive() || u.getEmail() == null || u.getEmail().isBlank()) continue;
+            if (platform.is(u)) continue;                       // the SevaDesk provider's login: no order emails
             boolean shop = u.getRoles().stream()
                     .filter(Role::isValid)
                     .anyMatch(r -> Role.valueOf(r).modules().contains("shop"));

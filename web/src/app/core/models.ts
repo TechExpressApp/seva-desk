@@ -181,6 +181,8 @@ export interface UserAccount {
   mustChangePassword: boolean;
   lastLoginAt: string | null;
   createdAt: string;
+  /** The SevaDesk provider's support login: only they can change it */
+  platform: boolean;
 }
 
 export interface PasswordIssued {

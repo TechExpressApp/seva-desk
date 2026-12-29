@@ -137,6 +137,37 @@ class UserManagementTests extends PostgresTestBase {
     }
 
     @Test
+    void thePlatformLoginIsMarkedAndOnlyItsOwnerCanChangeIt() throws Exception {
+        String email = "techexpressapp@gmail.com";                // sevadesk.platform-users (application.yml)
+        var t = tenants.findBySlugAndActiveTrue("iskconsomerset").orElseThrow();
+        TenantContext.runAs(t.toRef(), () -> {
+            if (users.findByEmailIgnoreCase(email).isEmpty()) {
+                users.save(new AppUser(email, encoder.encode("platform-password-1"), "SevaDesk support", List.of("ADMIN")));
+            }
+        });
+        String id = null;
+        for (JsonNode u : call(get("/api/users"), admin, null, 200)) {
+            if (u.get("email").asText().equals(email)) id = u.get("id").asText();
+            else assertThat(u.get("platform").asBoolean()).isFalse();
+            if (u.get("email").asText().equals(email)) assertThat(u.get("platform").asBoolean()).isTrue();
+        }
+        assertThat(id).isNotNull();
+
+        // another administrator can't change, deactivate, reset or re-add it
+        assertThat(call(put("/api/users/" + id), admin, """
+                {"displayName":"Changed","roles":["TREASURER"],"active":false}""", 403).get("detail").asText())
+                .contains("platform login");
+        call(post("/api/users/" + id + "/reset-password"), admin, null, 403);
+        call(post("/api/users"), admin, """
+                {"displayName":"Again","email":"%s","roles":["ADMIN"]}""".formatted(email), 403);
+
+        // the platform user can still change their own login
+        String self = login(email, "platform-password-1");
+        call(put("/api/users/" + id), self, """
+                {"displayName":"SevaDesk support","roles":["ADMIN"],"active":true}""", 200);
+    }
+
+    @Test
     void forgotPasswordEmailsALinkThatWorksOnce() throws Exception {
         String email = unique("forgot");
         readyUser(email, "FRONT_DESK", "first-password-1"); // created with email off: no invitation sent

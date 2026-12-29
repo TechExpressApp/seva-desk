@@ -42,6 +42,9 @@ server:
   shutdown: graceful
 
 sevadesk:
+  # The SevaDesk provider's support logins: shown as "Platform" on the Users screen, can't be changed by temple
+  # administrators, and get no shop order emails. Comma separated.
+  platform-users: ${SEVADESK_PLATFORM_USERS:techexpressapp@gmail.com}
   tenancy:
     # Hosts under these domains resolve the tenant from the first label: radhagovinda.sevadesk.app
     base-domains: ${BASE_DOMAINS:sevadesk.app,localhost}
