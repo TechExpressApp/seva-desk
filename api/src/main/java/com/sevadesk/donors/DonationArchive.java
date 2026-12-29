@@ -30,6 +30,7 @@ import java.util.UUID;
  * Archiving a finished year (administrators): the year's donations are written to a CSV file in the server's backup
  * folder, each donor's total for the year goes into the earlier-years totals (so "Total given" stays the same), and
  * the donations are then deleted. All of it happens in one transaction; the file is removed again if anything fails.
+ * The backup service copies each new file, encrypted, to the off-site backup store (infra/backup/archives.sh).
  * Years are calendar years in the temple's time zone, like the year-end tax letters.
  */
 @Service

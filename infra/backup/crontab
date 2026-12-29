@@ -2,3 +2,5 @@
 # Every Monday and every Saturday at 12:00 AM (midnight at the start of the day)
 0 0 * * 1    /usr/local/bin/backup.sh scheduled >> /proc/1/fd/1 2>&1
 0 0 * * 6    /usr/local/bin/backup.sh scheduled >> /proc/1/fd/1 2>&1
+# Archived years' donations (CSV): copied, encrypted, to R2 every 15 minutes when there is a new one
+*/15 * * * * /usr/local/bin/archives.sh >> /proc/1/fd/1 2>&1

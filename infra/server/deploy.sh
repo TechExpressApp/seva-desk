@@ -35,7 +35,8 @@ if [ -n "$ENV_FILE" ]; then
     || { $SSH "$TARGET" 'umask 077 && cat > /opt/sevadesk/.env' < "$ENV_FILE"; echo "Uploaded .env"; }
 fi
 
-# Archived years' donations are saved here by the API (user 1001 in its container); plain CSV, server only.
+# Archived years' donations are saved here by the API (user 1001 in its container) as CSV; the backup job copies
+# each new one, encrypted, to R2 (infra/backup/archives.sh).
 # The backup folder itself stays as it is (root only); the container reaches the subfolder through its mount.
 $SSH "$TARGET" 'sudo install -d -o 1001 -g 1001 -m 700 /opt/sevadesk-backups/donation-archives'
 

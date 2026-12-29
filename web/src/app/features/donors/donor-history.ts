@@ -123,7 +123,8 @@ interface Preview {
         @if (isAdmin()) {
           <div class="archive">
             <h4>Archive a year</h4>
-            <p class="sd-muted">Saves every donation of the year (voided ones too) as a CSV in the server's backup folder,
+            <p class="sd-muted">Saves every donation of the year (voided ones too) as a CSV in the server's backup folder
+              (an encrypted copy goes to the cloud backup with the database backups within 15 minutes),
               keeps each donor's total for the year, then <b>permanently deletes</b> the year's donations from SevaDesk.
               Receipts and year-end letters can't be made for that year afterwards, so send the letters first.</p>
             <div class="upload">

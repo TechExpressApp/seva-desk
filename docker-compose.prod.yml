@@ -67,7 +67,8 @@ services:
       CHAT_PER_VISITOR_PER_DAY: ${CHAT_PER_VISITOR_PER_DAY:-25}
       CHAT_DAILY_BUDGET_USD: ${CHAT_DAILY_BUDGET_USD:-1.00}
       CHAT_PER_ADDRESS_PER_HOUR: ${CHAT_PER_ADDRESS_PER_HOUR:-30}
-      # Archived years' donations (CSV), kept on the server in the backup folder (deploy.sh creates it)
+      # Archived years' donations (CSV), kept in the server's backup folder (deploy.sh creates it); the backup
+      # service copies each new one, encrypted, to R2
       SEVADESK_ARCHIVE_DIR: /archives
     volumes:
       - /opt/sevadesk-backups/donation-archives:/archives
