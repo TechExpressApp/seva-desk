@@ -92,13 +92,13 @@ public class LifeMembers {
     }
 
     /**
-     * Gives an ID to every member who has none, in the order they became members: prefix / year / the next number
+     * Gives an ID to every active member who has none (not to anyone taken off the list), in the order they became members: prefix / year / the next number
      * after the highest one in use (1000 for the first).
      */
     void assignIds() {
         List<Map<String, Object>> waiting = jdbc.queryForList("""
                 select id, extract(year from member_since)::int as year from life_member
-                where member_id is null order by member_since, created_at""");
+                where member_id is null and status = 'ACTIVE' order by member_since, created_at""");
         for (var w : waiting) {
             Integer highest = jdbc.queryForObject("""
                     select max(substring(member_id from '/([0-9]+)$')::int) from life_member where member_id is not null""",
