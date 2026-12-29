@@ -14,6 +14,8 @@ interface MailingRepository extends JpaRepository<Mailing, UUID> {
 
     List<Mailing> findByEventIdOrderByCreatedAtDesc(UUID eventId);
 
+    List<Mailing> findTop30ByEventIdIsNullOrderByCreatedAtDesc();
+
     List<Mailing> findByStatus(Mailing.Status status);
 }
 

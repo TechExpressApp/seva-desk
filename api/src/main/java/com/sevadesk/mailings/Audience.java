@@ -18,8 +18,18 @@ import java.util.UUID;
  * @param donors       contacts with at least one (not voided) donation
  * @param eventNames   people who registered for any of these events or courses
  * @param shopCustomers people with a paid gift shop order
+ * @param coreDevotees contacts marked as core devotees
+ * @param lifeMembers  ISKCON life members
  */
-record Audience(boolean everyone, List<String> statuses, boolean donors, List<String> eventNames, boolean shopCustomers) {
+record Audience(boolean everyone, List<String> statuses, boolean donors, List<String> eventNames, boolean shopCustomers,
+                boolean coreDevotees, boolean lifeMembers) {
+
+    Audience(boolean everyone, List<String> statuses, boolean donors, List<String> eventNames, boolean shopCustomers) {
+        this(everyone, statuses, donors, eventNames, shopCustomers, false, false);
+    }
+
+    static final String CORE = "c.core_devotee";
+    static final String LIFE = "exists (select 1 from life_member m where m.contact_id = c.id and m.status = 'ACTIVE')";
 
     static final List<String> STATUSES = List.of("VISITOR", "PRACTICING", "FIRST_INITIATED", "SECOND_INITIATED");
 
@@ -30,13 +40,15 @@ record Audience(boolean everyone, List<String> statuses, boolean donors, List<St
     }
 
     boolean isEmpty() {
-        return !everyone && statuses.isEmpty() && !donors && eventNames.isEmpty() && !shopCustomers;
+        return !everyone && statuses.isEmpty() && !donors && eventNames.isEmpty() && !shopCustomers && !coreDevotees && !lifeMembers;
     }
 
     /** In words, for the mailing history, e.g. "Donors, Practicing devotees, Registered for: Gita course". */
     String describe() {
         if (everyone) return "All contacts who agreed to email";
         List<String> parts = new ArrayList<>();
+        if (coreDevotees) parts.add("Core devotees");
+        if (lifeMembers) parts.add("Life members");
         for (String s : statuses) parts.add(label(s));
         if (donors) parts.add("Donors");
         if (shopCustomers) parts.add("Gift shop customers");
@@ -76,6 +88,8 @@ record Audience(boolean everyone, List<String> statuses, boolean donors, List<St
                 any.add("c.devotee_status in (:statuses)");
                 p.addValue("statuses", a.statuses());
             }
+            if (a.coreDevotees()) any.add(CORE);
+            if (a.lifeMembers()) any.add(LIFE);
             if (a.donors()) {
                 any.add("exists (select 1 from donation d where d.contact_id = c.id and d.status = 'RECORDED')");
             }
@@ -113,7 +127,7 @@ record Audience(boolean everyone, List<String> statuses, boolean donors, List<St
                      where c.consent_email and c.email like '%@%'
                      group by r.event_name order by latest desc limit 100""", none,
                     (rs, i) -> new Option(rs.getString("event_name"), rs.getString("event_name"), rs.getInt("people")));
-            return new Options(everyone, statuses, donors, events, shop);
+            return new Options(everyone, statuses, donors, events, shop, count(CORE, none), count(LIFE, none));
         }
 
         private int count(String condition, MapSqlParameterSource p) {
@@ -125,5 +139,6 @@ record Audience(boolean everyone, List<String> statuses, boolean donors, List<St
 
     record Option(String value, String label, int people) {}
 
-    record Options(int everyone, List<Option> statuses, int donors, List<Option> events, int shopCustomers) {}
+    record Options(int everyone, List<Option> statuses, int donors, List<Option> events, int shopCustomers,
+                   int coreDevotees, int lifeMembers) {}
 }

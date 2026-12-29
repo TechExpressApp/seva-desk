@@ -27,6 +27,8 @@ interface Options {
   donors: number;
   events: Option[];
   shopCustomers: number;
+  coreDevotees: number;
+  lifeMembers: number;
 }
 interface Mailing {
   id: string;
@@ -73,6 +75,8 @@ export class EventMailing implements OnDestroy {
   protected statuses: string[] = [];
   protected donors = false;
   protected shopCustomers = false;
+  protected coreDevotees = false;
+  protected lifeMembers = false;
   protected eventNames: string[] = [];
   protected message = '';
   protected testTo = '';
@@ -123,7 +127,15 @@ export class EventMailing implements OnDestroy {
   }
 
   protected hasAudience(): boolean {
-    return this.everyone || this.statuses.length > 0 || this.donors || this.shopCustomers || this.eventNames.length > 0;
+    return (
+      this.everyone ||
+      this.coreDevotees ||
+      this.lifeMembers ||
+      this.statuses.length > 0 ||
+      this.donors ||
+      this.shopCustomers ||
+      this.eventNames.length > 0
+    );
   }
 
   async showPreview(): Promise<void> {
@@ -210,6 +222,8 @@ export class EventMailing implements OnDestroy {
       donors: !this.everyone && this.donors,
       eventNames: this.everyone ? [] : this.eventNames,
       shopCustomers: !this.everyone && this.shopCustomers,
+      coreDevotees: !this.everyone && this.coreDevotees,
+      lifeMembers: !this.everyone && this.lifeMembers,
     };
   }
 
@@ -222,6 +236,8 @@ export class EventMailing implements OnDestroy {
     this.statuses = [];
     this.donors = false;
     this.shopCustomers = false;
+    this.coreDevotees = false;
+    this.lifeMembers = false;
     this.eventNames = [];
     this.message = '';
     this.count.set(null);

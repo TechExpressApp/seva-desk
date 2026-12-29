@@ -26,11 +26,27 @@ import java.util.UUID;
 class MailingController {
 
     record AudienceForm(boolean everyone, List<String> statuses, boolean donors, List<String> eventNames,
-                        boolean shopCustomers) {
+                        boolean shopCustomers, boolean coreDevotees, boolean lifeMembers) {
         Audience toAudience() {
-            return new Audience(everyone, statuses, donors, eventNames, shopCustomers);
+            return new Audience(everyone, statuses, donors, eventNames, shopCustomers, coreDevotees, lifeMembers);
         }
     }
+
+    /** An email to contacts (Contacts → Send email). */
+    record ContentForm(@Size(max = 200) String subject, @Size(max = 10000) String message, UUID flyerId,
+                       @Size(max = 60) String buttonLabel, @Size(max = 500) String buttonUrl) {
+        Mailings.General toGeneral() {
+            return new Mailings.General(subject, message, flyerId, buttonLabel, buttonUrl);
+        }
+    }
+
+    record GeneralSendForm(@NotNull @Valid AudienceForm audience, @NotNull @Valid ContentForm content) {}
+
+    record GeneralTestForm(@NotNull @Valid ContentForm content, @NotBlank @Email String to) {}
+
+    record FlyerSaved(UUID id, String url) {}
+
+    static final long MAX_FLYER_BYTES = 4L * 1024 * 1024;
 
     record SendForm(@NotNull @Valid AudienceForm audience, @Size(max = 3000) String message) {}
 
@@ -78,6 +94,51 @@ class MailingController {
     @GetMapping("/api/events/{eventId}/mailings")
     List<Mailings.MailingView> history(@PathVariable UUID eventId) {
         return mailings.history(eventId);
+    }
+
+    // ---- emails to contacts ----
+
+    @PostMapping(path = "/api/mailings/flyers", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    FlyerSaved flyer(@org.springframework.web.bind.annotation.RequestPart("file") org.springframework.web.multipart.MultipartFile file)
+            throws java.io.IOException {
+        if (file.isEmpty()) throw bad("Choose a flyer image.");
+        if (file.getSize() > MAX_FLYER_BYTES) throw bad("That image is too large. Please use one under 4 MB.");
+        String type = file.getContentType() == null ? "" : file.getContentType().toLowerCase(java.util.Locale.ROOT);
+        if (!List.of("image/jpeg", "image/png", "image/webp", "image/gif").contains(type)) {
+            throw bad("Please use a JPEG, PNG, WebP or GIF image (for a PDF, save or export it as an image first).");
+        }
+        UUID id = mailings.saveFlyer(type, file.getBytes());
+        return new FlyerSaved(id, Mailings.flyerUrl(baseUrl(), id));
+    }
+
+    @PostMapping("/api/mailings/render")
+    Rendered renderGeneral(@Valid @RequestBody ContentForm f) {
+        var c = mailings.renderGeneral(f.toGeneral(), baseUrl());
+        return new Rendered(c.subject(), c.html());
+    }
+
+    @PostMapping("/api/mailings/test")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void testGeneral(@Valid @RequestBody GeneralTestForm f) {
+        mailings.sendTestGeneral(f.content().toGeneral(), f.to().strip(), baseUrl());
+    }
+
+    @PostMapping("/api/mailings")
+    @ResponseStatus(HttpStatus.CREATED)
+    Mailings.MailingView sendGeneral(@Valid @RequestBody GeneralSendForm f, @AuthenticationPrincipal Jwt jwt) {
+        String staff = jwt.getClaimAsString("email");
+        return mailings.startGeneral(f.content().toGeneral(), f.audience().toAudience(), baseUrl(),
+                staff == null ? jwt.getSubject() : staff);
+    }
+
+    @GetMapping("/api/mailings")
+    List<Mailings.MailingView> generalHistory() {
+        return mailings.generalHistory();
+    }
+
+    private static org.springframework.web.server.ResponseStatusException bad(String message) {
+        return new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, message);
     }
 
     @PostMapping("/api/mailings/{mailingId}/cancel")

@@ -82,16 +82,20 @@ class MailingSender {
             MailingRecipient r = next.getFirst();
             var mailing = mailings.findById(r.getMailingId()).orElseThrow();
             var contact = r.getContactId() == null ? null : contacts.findById(r.getContactId()).orElse(null);
-            var event = events.find(mailing.getEventId()).orElse(null);
+            var event = mailing.getEventId() == null ? null : events.find(mailing.getEventId()).orElse(null);
             if (contact == null || !contact.isConsentEmail() || contact.getEmail() == null
                     || !contact.getEmail().strip().equalsIgnoreCase(r.getEmail())) {
                 r.skipped("No longer agreed to email, or the email address changed");
-            } else if (event == null) {
+            } else if (event == null && mailing.getEventId() != null) {
                 r.skipped("The event was deleted");
             } else {
                 String unsubscribe = service.unsubscribeLink(mailing.getBaseUrl(), contact.getId());
-                var c = EventEmail.render(event, service.temple(), TenantContext.require().zone(), mailing.getBaseUrl(),
-                        mailing.getMessage(), r.getFirstName(), unsubscribe);
+                var c = event == null
+                        ? GeneralEmail.render(service.temple(), mailing.getSubject(), mailing.getMessage(),
+                                Mailings.flyerUrl(mailing.getBaseUrl(), mailing.getFlyerId()), mailing.getButtonLabel(),
+                                mailing.getButtonUrl(), r.getFirstName(), unsubscribe)
+                        : EventEmail.render(event, service.temple(), TenantContext.require().zone(), mailing.getBaseUrl(),
+                                mailing.getMessage(), r.getFirstName(), unsubscribe);
                 try {
                     mailer.sendHtml(r.getEmail(), c.subject(), c.text(), c.html(), Map.of(
                             "List-Unsubscribe", "<" + unsubscribe + ">",

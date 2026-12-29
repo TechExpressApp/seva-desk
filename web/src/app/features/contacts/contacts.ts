@@ -18,6 +18,7 @@ import { Tag } from 'primeng/tag';
 import { BrandingService } from '../../core/branding.service';
 import { DatePipe } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
+import { ContactMailing } from './contact-mailing';
 import { ContactImport } from './contact-import';
 
 /** What a contact is linked to; only a contact with none of these can be deleted. */
@@ -32,7 +33,7 @@ interface ContactLinks {
 
 @Component({
   selector: 'sd-contacts',
-  imports: [ReactiveFormsModule, DatePipe, Select, Tag, TableModule, Button, Checkbox, Dialog, IconField, InputIcon, InputText, ContactImport],
+  imports: [ReactiveFormsModule, DatePipe, Select, Tag, TableModule, Button, Checkbox, Dialog, IconField, InputIcon, InputText, ContactImport, ContactMailing],
   templateUrl: './contacts.html',
 })
 export class Contacts implements OnInit {
@@ -57,6 +58,7 @@ export class Contacts implements OnInit {
   protected readonly auth = inject(AuthService);
   /** Bulk CSV import (administrators only) */
   protected readonly importing = signal(false);
+  protected readonly mailing = signal(false);
   /** Delete confirmation (administrators only): the contact and what it is linked to. */
   protected readonly deleting = signal<{ contact: Contact; links: ContactLinks } | null>(null);
   protected readonly deleteBusy = signal(false);

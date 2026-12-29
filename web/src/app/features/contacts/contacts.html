@@ -9,6 +9,9 @@
       <input pInputText type="search" placeholder="Search name, phone or email" aria-label="Search contacts"
              (input)="onSearch($any($event.target).value)" />
     </p-iconfield>
+    @if (auth.hasAnyRole('ADMIN', 'EVENT_COORDINATOR')) {
+      <p-button label="Send email" icon="pi pi-envelope" [outlined]="true" (onClick)="mailing.set(true)" />
+    }
     @if (auth.hasAnyRole('ADMIN')) {
       <p-button label="Import CSV" icon="pi pi-file-import" [outlined]="true" (onClick)="importing.set(true)" />
     }
@@ -17,6 +20,9 @@
 </div>
 
 <sd-contact-import [(visible)]="importing" (imported)="load()" />
+@if (auth.hasAnyRole('ADMIN', 'EVENT_COORDINATOR')) {
+  <sd-contact-mailing [(visible)]="mailing" />
+}
 
 <div class="sd-card" style="padding: 0; overflow: hidden">
   <p-table [value]="rows()" [lazy]="true" (onLazyLoad)="load($event)" [paginator]="true" [rows]="25"

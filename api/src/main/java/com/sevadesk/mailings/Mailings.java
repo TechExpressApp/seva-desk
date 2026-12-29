@@ -28,6 +28,9 @@ class Mailings {
 
     record Preview(int people, List<String> sample) {}
 
+    /** What staff write for an email to contacts: subject, text, an optional flyer and an optional button. */
+    record General(String subject, String message, UUID flyerId, String buttonLabel, String buttonUrl) {}
+
     record MailingView(UUID id, String subject, String audience, String status, Instant createdAt, String createdBy,
                        long total, long sent, long waiting, long failed, long skipped, List<String> failures) {}
 
@@ -39,11 +42,13 @@ class Mailings {
     private final Mailer mailer;
     private final Unsubscribes unsubscribes;
     private final com.sevadesk.contacts.ContactRepository contacts;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     Mailings(EventService events, TenantRepository tenants, Audience.Query audiences, MailingRepository mailings,
              MailingRecipientRepository recipients, Mailer mailer, Unsubscribes unsubscribes,
-             com.sevadesk.contacts.ContactRepository contacts) {
+             com.sevadesk.contacts.ContactRepository contacts, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.contacts = contacts;
+        this.jdbc = jdbc;
         this.events = events;
         this.tenants = tenants;
         this.audiences = audiences;
@@ -127,6 +132,84 @@ class Mailings {
             m.setStatus(Mailing.Status.CANCELLED);
         }
         return view(m);
+    }
+
+    // ---- emails to contacts (not about one event) -------------------------------------------------------------
+
+    /** Stores a flyer image for an email to contacts. @return its id */
+    @Transactional
+    UUID saveFlyer(String contentType, byte[] data) {
+        return jdbc.queryForObject("insert into mail_flyer (tenant_id, content_type, data) values (?, ?, ?) returning id",
+                UUID.class, TenantContext.require().id(), contentType, data);
+    }
+
+    @Transactional(readOnly = true)
+    java.util.Optional<Map.Entry<String, byte[]>> flyer(UUID id) {
+        return jdbc.query("select content_type, data from mail_flyer where id = ?",
+                rs -> rs.next() ? java.util.Optional.of(Map.entry(rs.getString(1), rs.getBytes(2))) : java.util.Optional.empty(), id);
+    }
+
+    static String flyerUrl(String baseUrl, UUID flyerId) {
+        return flyerId == null ? null : baseUrl + "/mail/flyer/" + flyerId;
+    }
+
+    @Transactional(readOnly = true)
+    EventEmail.Content renderGeneral(General g, String baseUrl) {
+        General c = check(g);
+        return GeneralEmail.render(temple(), c.subject(), c.message(), flyerUrl(baseUrl, c.flyerId()), c.buttonLabel(),
+                c.buttonUrl(), "Devotee", baseUrl + "/unsubscribe?preview");
+    }
+
+    @Transactional(readOnly = true)
+    void sendTestGeneral(General g, String to, String baseUrl) {
+        if (!mailer.enabled()) throw bad("Email is not set up on the server yet, so nothing can be sent.");
+        General c = check(g);
+        var contact = contacts.findFirstByEmailIgnoreCaseOrderByCreatedAtAsc(to.strip());
+        String unsubscribe = contact.map(x -> unsubscribes.link(baseUrl, x.getId())).orElse(baseUrl + "/unsubscribe?preview");
+        var mail = GeneralEmail.render(temple(), c.subject(), c.message(), flyerUrl(baseUrl, c.flyerId()), c.buttonLabel(),
+                c.buttonUrl(), contact.map(x -> x.getFirstName()).orElse(null), unsubscribe);
+        try {
+            mailer.sendHtml(to, "[Test] " + mail.subject(), mail.text(), mail.html(), Map.of(
+                    "List-Unsubscribe", "<" + unsubscribe + ">", "List-Unsubscribe-Post", "List-Unsubscribe=One-Click"));
+        } catch (Mailer.MailSendFailed ex) {
+            throw bad("The test email could not be sent: " + ex.getMessage());
+        }
+    }
+
+    @Transactional
+    MailingView startGeneral(General g, Audience audience, String baseUrl, String staffEmail) {
+        if (!mailer.enabled()) throw bad("Email is not set up on the server yet, so nothing can be sent.");
+        General c = check(g);
+        if (audience.isEmpty()) throw bad("Choose who should receive the email.");
+        var people = audiences.people(audience);
+        if (people.isEmpty()) throw bad("Nobody in that group has agreed to receive email.");
+        if (people.size() > MAX_RECIPIENTS) throw bad("That is more than " + MAX_RECIPIENTS + " people. Please choose a smaller group.");
+        var m = mailings.save(Mailing.general(c.subject(), c.message(), audience.describe(), baseUrl, staffEmail,
+                c.flyerId(), c.buttonLabel(), c.buttonUrl()));
+        List<MailingRecipient> rows = new ArrayList<>(people.size());
+        for (var p : people) rows.add(new MailingRecipient(m.getId(), p.contactId(), p.email(), p.firstName()));
+        recipients.saveAll(rows);
+        log.info("Email '{}' to contacts queued for {} people ({})", c.subject(), rows.size(), TenantContext.require().slug());
+        return view(m);
+    }
+
+    @Transactional(readOnly = true)
+    List<MailingView> generalHistory() {
+        return mailings.findTop30ByEventIdIsNullOrderByCreatedAtDesc().stream().map(this::view).toList();
+    }
+
+    /** Checks and tidies what staff wrote. */
+    private General check(General g) {
+        String subject = g.subject() == null ? "" : g.subject().strip();
+        if (subject.isEmpty()) throw bad("Write a subject for the email.");
+        String message = g.message() == null || g.message().isBlank() ? null : g.message().strip();
+        if (message == null && g.flyerId() == null) throw bad("Write the email's text or add a flyer.");
+        String label = g.buttonLabel() == null || g.buttonLabel().isBlank() ? null : g.buttonLabel().strip();
+        String url = g.buttonUrl() == null || g.buttonUrl().isBlank() ? null : g.buttonUrl().strip();
+        if ((label == null) != (url == null)) throw bad("A button needs both its words and the web address it opens.");
+        if (url != null && !url.matches("(?i)https?://\\S+")) throw bad("The button's web address must start with https:// (or http://).");
+        if (g.flyerId() != null && flyer(g.flyerId()).isEmpty()) throw bad("That flyer wasn't found; please upload it again.");
+        return new General(subject, message, g.flyerId(), label, url);
     }
 
     String unsubscribeLink(String baseUrl, UUID contactId) {

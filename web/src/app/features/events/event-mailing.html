@@ -17,6 +17,14 @@
         </label>
         @if (!everyone) {
           <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; margin-top: 4px">
+            <label style="display: flex; gap: 8px; align-items: center">
+              <p-checkbox [(ngModel)]="coreDevotees" [binary]="true" (onChange)="audienceChanged()" />
+              Core devotees <span class="sd-muted">({{ o.coreDevotees }})</span>
+            </label>
+            <label style="display: flex; gap: 8px; align-items: center">
+              <p-checkbox [(ngModel)]="lifeMembers" [binary]="true" (onChange)="audienceChanged()" />
+              Life members <span class="sd-muted">({{ o.lifeMembers }})</span>
+            </label>
             @for (s of o.statuses; track s.value) {
               <label style="display: flex; gap: 8px; align-items: center">
                 <p-checkbox [binary]="true" [ngModel]="statuses.includes(s.value)" (onChange)="toggleStatus(s.value, $event.checked)" />

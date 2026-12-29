@@ -128,7 +128,7 @@ final class EventEmail {
         return new Content(subject, h.toString(), t.toString());
     }
 
-    private static String button(String url, String label, String background, String color) {
+    static String button(String url, String label, String background, String color) {
         return "<td style=\"border-radius:999px;background:" + background + "\"><a href=\"" + esc(url)
                 + "\" style=\"display:inline-block;padding:12px 22px;font-size:15px;font-weight:bold;color:" + color
                 + ";text-decoration:none;border-radius:999px\">" + esc(label) + "</a></td>";
@@ -136,17 +136,17 @@ final class EventEmail {
 
     /** The temple's postal address from its website settings (US law asks for one in announcement emails). */
     @SuppressWarnings("unchecked")
-    private static String address(Tenant t) {
+    static String address(Tenant t) {
         if (t.getSite() == null || !(t.getSite().get("contact") instanceof Map<?, ?> contact)) return null;
         Object a = ((Map<String, Object>) contact).get("address");
         return a instanceof String s && !s.isBlank() ? s : null;
     }
 
-    private static String safeColor(String c, String fallback) {
+    static String safeColor(String c, String fallback) {
         return c != null && c.matches("#[0-9a-fA-F]{3,8}") ? c : fallback;
     }
 
-    private static String esc(String s) {
+    static String esc(String s) {
         return s == null ? "" : HtmlUtils.htmlEscape(s, "UTF-8");
     }
 }
