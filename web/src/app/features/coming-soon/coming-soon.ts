@@ -3,7 +3,7 @@ import { Lotus } from '../../core/lotus';
 
 const PLAN: Record<string, { title: string; weeks: string; items: string[] }> = {
   events: { title: 'Events', weeks: 'Weeks 10–13', items: ['Festival calendar and registrations', 'Sponsorships', 'One-click posting to email, Facebook, Instagram and X'] },
-  seva: { title: 'Priest services', weeks: 'Weeks 14–16', items: ['Seva catalogue and fees', 'Priest availability and slot booking', 'Sankalpam sheet with gotra and nakshatra'] },
+  seva: { title: 'Priest / Pujari service', weeks: 'Weeks 14–16', items: ['Seva catalogue and fees', 'Priest availability and slot booking', 'Sankalpam sheet with gotra and nakshatra'] },
   members: { title: 'Life members', weeks: 'Weeks 14–16', items: ['Membership plans and instalments', 'QR membership cards', 'Renewal reminders'] },
   guesthouse: { title: 'Guest house', weeks: 'Weeks 17–19', items: ['Room availability grid', 'Check-in and check-out', 'Deposits and invoices'] },
   volunteers: { title: 'Volunteers', weeks: 'Weeks 20–21', items: ['Skills and availability', 'Shift sign-up links', 'Hours and certificates'] },

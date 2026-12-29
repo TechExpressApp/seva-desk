@@ -14,7 +14,7 @@
     "finance": "वित्त",
     "events": "उत्सव",
     "registrations": "पंजीकरण",
-    "seva": "{{seva}} व {{priest}} सेवाएँ",
+    "seva": "{{priestPair}} सेवा",
     "guesthouse": "अतिथि गृह",
     "members": "आजीवन सदस्य",
     "volunteers": "स्वयंसेवक",

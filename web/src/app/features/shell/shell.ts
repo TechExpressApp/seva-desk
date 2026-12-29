@@ -87,10 +87,12 @@ export class Shell {
     });
   }
 
-  /** Vocabulary for "{{seva}} & {{priest}} services" */
+  /** Vocabulary for "{{priestPair}} service": "Priest / Pujari service" (just "Priest service" with no local term). */
   protected readonly terms = computed(() => {
     const t = this.branding.branding()?.terms ?? {};
-    return { seva: t['term.seva'] ?? 'Seva', priest: t['term.priest'] ?? 'Priest' };
+    const priest = t['term.priest'] ?? 'Priest';
+    const priestPair = priest.toLowerCase() === 'priest' ? 'Priest' : `Priest / ${priest}`;
+    return { seva: t['term.seva'] ?? 'Seva', priest, priestPair };
   });
 
   protected readonly today = new Intl.DateTimeFormat(undefined, {
