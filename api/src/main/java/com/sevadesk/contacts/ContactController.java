@@ -73,7 +73,7 @@ class ContactController {
     /** Every table that links to a contact. Fixed names only (never user input). */
     private static final List<String> LINKED_TABLES = List.of("donation", "expense", "shop_order", "event_registration",
             "event_mailing_recipient", "chat_visitor", "tax_letter_email",
-            "volunteer_assignment", "birthday_greeting", "guest_booking");
+            "volunteer_assignment", "birthday_greeting", "guest_booking", "donor_year_total");
 
     private final ContactRepository contacts;
     private final JdbcTemplate jdbc;
@@ -154,6 +154,17 @@ class ContactController {
                 delete from volunteer_assignment a where a.contact_id = ?
                    and exists (select 1 from volunteer_assignment b where b.service_id = a.service_id and b.contact_id = ?)""",
                 other.getId(), keep.getId());
+        // both have a total for the same earlier year: add them up on the kept contact
+        jdbc.update("""
+                update donor_year_total k set amount = k.amount + o.amount,
+                       gifts = case when k.gifts is null or o.gifts is null then null else k.gifts + o.gifts end
+                from donor_year_total o
+                where k.contact_id = ? and o.contact_id = ? and o.year = k.year and o.source = k.source""",
+                keep.getId(), other.getId());
+        jdbc.update("""
+                delete from donor_year_total o where o.contact_id = ?
+                   and exists (select 1 from donor_year_total k where k.contact_id = ? and k.year = o.year and k.source = o.source)""",
+                other.getId(), keep.getId());
         for (String table : LINKED_TABLES) {
             jdbc.update("update " + table + " set contact_id = ? where contact_id = ?", keep.getId(), other.getId());
         }
@@ -192,15 +203,17 @@ class ContactController {
         long orders = count("shop_order", c.getId());
         long registrations = count("event_registration", c.getId());
         long bookings = count("guest_booking", c.getId());
+        long earlier = count("donor_year_total", c.getId());
         List<String> parts = new ArrayList<>();
         if (donations > 0) parts.add(plural(donations, "donation"));
         if (expenses > 0) parts.add(plural(expenses, "expense"));
         if (orders > 0) parts.add(plural(orders, "gift shop order"));
         if (registrations > 0) parts.add(plural(registrations, "event registration"));
         if (bookings > 0) parts.add(plural(bookings, "guest house booking"));
+        if (earlier > 0) parts.add(earlier == 1 ? "a giving total from an earlier year" : "giving totals from " + earlier + " earlier years");
         String reason = parts.isEmpty() ? null : c.getFullName() + " can't be deleted: they have "
                 + String.join(", ", parts) + ". Only contacts with no donations, expenses, orders or event "
-                + "registrations or guest house bookings can be deleted.";
+                + "registrations, guest house bookings or earlier giving can be deleted.";
         return new ContactLinks(donations, expenses, orders, registrations, parts.isEmpty(), reason);
     }
 

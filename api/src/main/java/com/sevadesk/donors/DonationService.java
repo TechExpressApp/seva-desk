@@ -25,9 +25,11 @@ public class DonationService {
     private final ContactRepository contacts;
     private final ReceiptNumbers receiptNumbers;
     private final ApplicationEventPublisher events;
+    private final DonationArchive archive;
 
     DonationService(DonationRepository donations, FundRepository funds, ContactRepository contacts,
-                    ReceiptNumbers receiptNumbers, ApplicationEventPublisher events) {
+                    ReceiptNumbers receiptNumbers, ApplicationEventPublisher events, DonationArchive archive) {
+        this.archive = archive;
         this.donations = donations;
         this.funds = funds;
         this.contacts = contacts;
@@ -48,6 +50,7 @@ public class DonationService {
         String donorName = d.contactId() == null ? "Anonymous"
                 : contacts.findById(d.contactId()).orElseThrow(() -> new IllegalArgumentException("Unknown contact")).getFullName();
         Instant when = d.donatedAt() == null ? Instant.now() : d.donatedAt();
+        notArchived(when);
 
         var donation = donations.save(new Donation(d.contactId(), fund.getId(), d.amount(), tenant.currency(),
                 d.paymentMode(), d.reference(), when, receiptNumbers.next(when), d.notes()));
@@ -71,6 +74,7 @@ public class DonationService {
         String donorName = d.contactId() == null ? "Anonymous"
                 : contacts.findById(d.contactId()).orElseThrow(() -> new IllegalArgumentException("Unknown contact")).getFullName();
         Instant when = d.donatedAt() == null ? donation.getDonatedAt() : d.donatedAt();
+        notArchived(when);
         String was = ReceiptNumbers.fiscalYear(java.time.LocalDate.ofInstant(donation.getDonatedAt(), tenant.zone()), tenant.fiscalYearStart());
         String now = ReceiptNumbers.fiscalYear(java.time.LocalDate.ofInstant(when, tenant.zone()), tenant.fiscalYearStart());
         if (!was.equals(now)) {
@@ -84,6 +88,15 @@ public class DonationService {
         events.publishEvent(new DonationRecorded(tenant.id(), donation.getId(), donation.getReceiptNo(),
                 donation.getAmount(), fund.getName(), donorName, d.paymentMode().name(), false));
         return donation;
+    }
+
+    /** A donation can't go into a year that has been archived (its totals are already final). */
+    private void notArchived(Instant when) {
+        int year = java.time.LocalDate.ofInstant(when, TenantContext.require().zone()).getYear();
+        if (archive.isArchived(year)) {
+            throw new IllegalArgumentException("The " + year + " donations have been archived, so no donation can be "
+                    + "recorded in " + year + ".");
+        }
     }
 
     @Transactional

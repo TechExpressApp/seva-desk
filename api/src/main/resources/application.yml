@@ -47,6 +47,9 @@ sevadesk:
     base-domains: ${BASE_DOMAINS:sevadesk.app,localhost}
     # Tenant used for a bare base domain such as "localhost" (dev only). Empty = none.
     default-slug: ${DEFAULT_TENANT_SLUG:}
+  archive:
+    # Where archived years' donations are saved as CSV (the server's backup folder in production)
+    dir: ${SEVADESK_ARCHIVE_DIR:${java.io.tmpdir}/sevadesk-archives}
   registrations:
     # Email the temple's notification address for every event registration (off: they are listed in admin).
     notify-temple: ${REGISTRATION_EMAILS:false}

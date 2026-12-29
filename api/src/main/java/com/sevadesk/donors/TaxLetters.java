@@ -133,6 +133,7 @@ public class TaxLetters {
     // ---- donors of a year -----------------------------------------------------------------------------------------
 
     public List<Donor> donors(int year) {
+        notArchived(year);
         Instant[] range = range(year);
         return jdbc.query("""
                 select c.id, c.first_name, c.last_name, c.email, count(d.id) as gifts,
@@ -229,7 +230,17 @@ public class TaxLetters {
         return s;
     }
 
+    /** Letters need the year's donations; an archived year's are gone (its totals live on as earlier-year totals). */
+    private void notArchived(int year) {
+        Integer archived = jdbc.queryForObject("select count(*) from donation_archive where year = ?", Integer.class, year);
+        if (archived != null && archived > 0) {
+            throw new IllegalStateException("The " + year + " donations have been archived, so letters can't be made for "
+                    + year + " any more. The details are in that year's archive file.");
+        }
+    }
+
     private Letter letter(int year, Contact c, Settings s) {
+        notArchived(year);
         Instant[] range = range(year);
         var tenant = TenantContext.require();
         NumberFormat money = NumberFormat.getCurrencyInstance(Locale.US);

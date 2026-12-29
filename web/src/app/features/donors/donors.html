@@ -3,7 +3,7 @@
     <h1>Donors</h1>
     <p>
       Total giving per person: <b>{{ total() }}</b> donors, <b>{{ branding.money(grandTotal()) }}</b> in all.
-      Voided and anonymous donations are not counted.
+      Voided and anonymous donations are not counted. Totals include giving from earlier years.
     </p>
   </div>
   <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
@@ -14,11 +14,13 @@
     </p-iconfield>
     @if (auth.hasAnyRole('ADMIN', 'TREASURER')) {
       <p-button label="Year-end letters" icon="pi pi-file-pdf" [outlined]="true" (onClick)="lettersOpen.set(true)" />
+      <p-button label="Earlier years" icon="pi pi-history" [outlined]="true" (onClick)="historyOpen.set(true)" />
     }
   </div>
 </div>
 
 <sd-tax-letters [(visible)]="lettersOpen" />
+<sd-donor-history [(visible)]="historyOpen" (changed)="load()" />
 
 <p class="sd-muted sort-hint">
   Sorted by {{ sortedBy() }}. Click a column heading to sort by it; click again to reverse.
@@ -78,7 +80,10 @@
           </button>
         </td>
         <td class="sd-num num">{{ branding.money(d.thisYear) }}</td>
-        <td class="sd-num num" style="font-weight: 600">{{ branding.money(d.total) }}</td>
+        <td class="sd-num num" style="font-weight: 600">
+          {{ branding.money(d.total) }}
+          @if (d.earlier) { <small class="earlier" [title]="branding.money(d.earlier) + ' from earlier years'">incl. {{ branding.money(d.earlier) }} earlier</small> }
+        </td>
         <td style="white-space: nowrap">{{ d.lastGift | date: 'd MMM y' }}</td>
       </tr>
     </ng-template>
@@ -95,6 +100,7 @@
   @if (selected(); as d) {
     <div class="giving">
       <div><span>Total given</span><b>{{ branding.money(d.total) }}</b></div>
+      @if (d.earlier) { <div><span>From earlier years</span><b>{{ branding.money(d.earlier) }}</b></div> }
       <div><span>Donations</span><b>{{ d.gifts }}</b></div>
       <div><span>This year</span><b>{{ branding.money(d.thisYear) }}</b></div>
       <div><span>First – last donation</span><b>{{ d.firstGift | date: 'd MMM y' }} – {{ d.lastGift | date: 'd MMM y' }}</b></div>

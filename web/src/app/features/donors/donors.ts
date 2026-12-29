@@ -18,6 +18,7 @@ import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { Tag } from 'primeng/tag';
 import { TaxLetters } from './tax-letters';
+import { DonorHistory } from './donor-history';
 
 /**
  * Total giving per person. Donations are linked to people by email, phone or name when they are recorded.
@@ -25,11 +26,12 @@ import { TaxLetters } from './tax-letters';
  */
 @Component({
   selector: 'sd-donors',
-  imports: [DatePipe, TableModule, IconField, InputIcon, InputText, Dialog, Tag, Button, ContactDetails, TaxLetters],
+  imports: [DatePipe, TableModule, IconField, InputIcon, InputText, Dialog, Tag, Button, ContactDetails, TaxLetters, DonorHistory],
   templateUrl: './donors.html',
   styles: `
     .merge-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 10px; flex-wrap: wrap; }
     tr.picked > td { background: var(--sd-soft); }
+    .earlier { display: block; font-weight: 400; font-size: 0.72rem; color: var(--sd-ink-soft); }
     .merge-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
     @media (max-width: 560px) { .merge-choices { grid-template-columns: 1fr; } }
     .merge-choice { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--sd-line);
@@ -48,6 +50,7 @@ export class Donors {
 
   /** The year-end donation letters dialog */
   protected readonly lettersOpen = signal(false);
+  protected readonly historyOpen = signal(false);
 
   /** Admins tick two rows (the same person under slightly different names) and merge them. */
   protected readonly picked = signal<DonorTotal[]>([]);

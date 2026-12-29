@@ -36,7 +36,7 @@ import java.util.UUID;
 /** The guest house for staff: rooms, check-in instructions, and approving, rejecting and cancelling bookings. */
 @RestController
 @RequestMapping("/api/guesthouse")
-@PreAuthorize("hasAnyRole('ADMIN','GUEST_HOUSE')")
+@PreAuthorize("hasAnyRole('ADMIN','GUEST_HOUSE','FRONT_DESK')")
 class GuestHouseController {
 
     record RoomForm(@NotBlank @Size(max = 120) String name, @Size(max = 4000) String description,

@@ -29,18 +29,38 @@ import java.util.UUID;
 @PreAuthorize("hasAnyRole('ADMIN','TREASURER')")
 class DonorController {
 
+    /**
+     * @param total   everything given: donations in SevaDesk plus earlier-year totals (loaded or archived)
+     * @param earlier the part of total from earlier-year totals
+     * @param gifts   donations in SevaDesk plus the number of gifts known for earlier years
+     */
     record DonorTotal(UUID contactId, String name, String email, String phone, long gifts, BigDecimal total,
-                      BigDecimal thisYear, Instant firstGift, Instant lastGift) {}
+                      BigDecimal thisYear, Instant firstGift, Instant lastGift, BigDecimal earlier) {}
 
     record DonorPage(List<DonorTotal> content, long totalDonors, BigDecimal grandTotal) {}
 
-    private static final String TOTALS = """
+    /** Donations still in SevaDesk and earlier-year totals, per contact (one parameter: the start of this year). */
+    private static final String GIVING = """
+            with g as (
+              select contact_id, count(*) as gifts, sum(amount) as total,
+                     coalesce(sum(amount) filter (where donated_at >= ?), 0) as this_year,
+                     min(donated_at) as first_gift, max(donated_at) as last_gift
+              from donation where status = 'RECORDED' and contact_id is not null group by contact_id
+            ), e as (
+              select contact_id, sum(amount) as total, sum(coalesce(gifts, 0)) as gifts
+              from donor_year_total group by contact_id
+            )
+            """;
+
+    private static final String TOTALS = GIVING + """
             select c.id, trim(c.first_name || ' ' || coalesce(c.last_name, '')) as name, c.email, c.phone,
-                   count(d.id) as gifts, sum(d.amount) as total,
-                   coalesce(sum(d.amount) filter (where d.donated_at >= ?), 0) as this_year,
-                   min(d.donated_at) as first_gift, max(d.donated_at) as last_gift
+                   coalesce(g.gifts, 0) + coalesce(e.gifts, 0) as gifts,
+                   coalesce(g.total, 0) + coalesce(e.total, 0) as total,
+                   coalesce(g.this_year, 0) as this_year, g.first_gift, g.last_gift,
+                   coalesce(e.total, 0) as earlier
             from contact c
-            join donation d on d.contact_id = c.id and d.status = 'RECORDED'
+            left join g on g.contact_id = c.id
+            left join e on e.contact_id = c.id
             """;
 
     private final JdbcTemplate jdbc;
@@ -60,17 +80,19 @@ class DonorController {
         int limit = Math.min(Math.max(size, 1), 100);
         String like = "%" + q.strip().toLowerCase(Locale.ROOT) + "%";
         String where = """
-                where (? = '%%' or lower(c.first_name || ' ' || coalesce(c.last_name, '')) like ?
+                where (g.contact_id is not null or e.contact_id is not null)
+                  and (? = '%%' or lower(c.first_name || ' ' || coalesce(c.last_name, '')) like ?
                        or lower(coalesce(c.email, '')) like ? or coalesce(c.phone, '') like ?)
                 """;
-        var rows = jdbc.query(TOTALS + where + " group by c.id order by " + orderBy(sort, dir) + " limit ? offset ?",
+        var rows = jdbc.query(TOTALS + where + " order by " + orderBy(sort, dir) + " limit ? offset ?",
                 this::row, yearStart(), like, like, like, like, limit, (long) Math.max(page, 0) * limit);
 
-        var summary = jdbc.queryForMap("""
-                select count(*) as donors, coalesce(sum(total), 0) as grand_total from (
-                  select sum(d.amount) as total from contact c
-                  join donation d on d.contact_id = c.id and d.status = 'RECORDED'
-                """ + where + " group by c.id) t", like, like, like, like);
+        var summary = jdbc.queryForMap(GIVING + """
+                select count(*) as donors, coalesce(sum(coalesce(g.total, 0) + coalesce(e.total, 0)), 0) as grand_total
+                from contact c
+                left join g on g.contact_id = c.id
+                left join e on e.contact_id = c.id
+                """ + where, yearStart(), like, like, like, like);
         return new DonorPage(rows, ((Number) summary.get("donors")).longValue(), (BigDecimal) summary.get("grand_total"));
     }
 
@@ -78,9 +100,10 @@ class DonorController {
     @GetMapping("/{contactId}")
     @Transactional(readOnly = true)
     DonorTotal summary(@PathVariable UUID contactId) {
-        var rows = jdbc.query(TOTALS + " where c.id = ? group by c.id", this::row, yearStart(), contactId);
+        var rows = jdbc.query(TOTALS + " where c.id = ? and (g.contact_id is not null or e.contact_id is not null)",
+                this::row, yearStart(), contactId);
         return rows.isEmpty()
-                ? new DonorTotal(contactId, null, null, null, 0, BigDecimal.ZERO, BigDecimal.ZERO, null, null)
+                ? new DonorTotal(contactId, null, null, null, 0, BigDecimal.ZERO, BigDecimal.ZERO, null, null, BigDecimal.ZERO)
                 : rows.get(0);
     }
 
@@ -94,7 +117,7 @@ class DonorController {
             case "name" -> "lower(trim(c.first_name || ' ' || coalesce(c.last_name, '')))";
             case "email" -> "lower(nullif(c.email, ''))";
             case "phone" -> "nullif(regexp_replace(coalesce(c.phone, ''), '[^0-9]', '', 'g'), '')";
-            case "gifts" -> "count(d.id)";
+            case "gifts" -> "gifts";
             case "thisYear" -> "this_year";
             case "firstGift" -> "first_gift";
             case "lastGift", "recent" -> "last_gift";
@@ -113,7 +136,7 @@ class DonorController {
     private DonorTotal row(ResultSet rs, int i) throws SQLException {
         return new DonorTotal(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("email"),
                 rs.getString("phone"), rs.getLong("gifts"), rs.getBigDecimal("total"), rs.getBigDecimal("this_year"),
-                instant(rs.getTimestamp("first_gift")), instant(rs.getTimestamp("last_gift")));
+                instant(rs.getTimestamp("first_gift")), instant(rs.getTimestamp("last_gift")), rs.getBigDecimal("earlier"));
     }
 
     private static Instant instant(Timestamp t) {

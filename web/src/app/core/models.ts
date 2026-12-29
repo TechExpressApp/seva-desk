@@ -154,6 +154,8 @@ export interface DonorTotal {
   thisYear: number;
   firstGift: string | null;
   lastGift: string | null;
+  /** part of total from earlier years (loaded totals and archived years) */
+  earlier?: number;
 }
 
 export interface DonorPage {

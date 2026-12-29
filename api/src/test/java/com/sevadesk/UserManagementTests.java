@@ -96,6 +96,7 @@ class UserManagementTests extends PostgresTestBase {
         call(get("/api/donations"), token, null, 403);  // front desk: no donations...
         call(get("/api/donors"), token, null, 403);     // ...and no donor totals
         call(get("/api/donors/" + UUID.randomUUID()), token, null, 403);
+        call(get("/api/guesthouse/rooms"), token, null, 200);   // and the guest house
 
         call(put("/api/users/" + id), admin, """
                 {"displayName":"Desk","roles":["FRONT_DESK","EVENT_COORDINATOR"],"active":true}""", 200);
