@@ -24,7 +24,8 @@ import java.util.UUID;
  * Birthday wishes: every day at 6 AM (temple time), an email with blessings to every contact who has a birthday
  * that day, and to contacts whose spouse or child has one (birth dates from the contact profile). Only contacts who
  * are OK to email and have an address. Each person is greeted once a day, even if the same email is on more than one
- * contact. Someone born on 29 February is greeted on 28 February in other years.
+ * contact. Someone born on 29 February is greeted on 28 February in other years. A hidden copy of each goes to the
+ * temple's notification email (Settings), so the temple sees who was greeted.
  */
 @Component
 public class BirthdayGreetings {
@@ -67,7 +68,9 @@ public class BirthdayGreetings {
 
     /** Sends today's greetings for the current temple that weren't sent yet. @return how many were sent */
     public int sendFor(LocalDate today) {
-        String temple = tenants.findById(TenantContext.require().id()).map(t -> t.getName()).orElse("the temple");
+        var tenant = tenants.findById(TenantContext.require().id());
+        String temple = tenant.map(t -> t.getName()).orElse("the temple");
+        String copyTo = tenant.map(t -> t.getNotificationEmail()).orElse(null);
         int sent = 0;
         for (Greeting g : due(today)) {
             int claimed = jdbc.update("""
@@ -75,7 +78,7 @@ public class BirthdayGreetings {
                     values (?, ?, ?, ?, ?) on conflict do nothing""",
                     TenantContext.require().id(), g.contactId(), g.person().toLowerCase(Locale.ROOT), g.email(), Date.valueOf(today));
             if (claimed == 0) continue;                       // already greeted today
-            if (mailer.send(g.email(), subject(g), body(g, temple))) {
+            if (mailer.send(g.email(), subject(g), body(g, temple), copyTo)) {
                 sent++;
             } else {
                 // not handed to the mail server: let a later run try again

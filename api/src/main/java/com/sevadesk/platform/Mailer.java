@@ -40,12 +40,21 @@ public class Mailer {
 
     /** @return true if the email was handed to the mail server */
     public boolean send(String to, String subject, String text) {
+        return send(to, subject, text, null);
+    }
+
+    /**
+     * @param bcc a hidden copy to this address (e.g. the temple's own inbox); null or blank for none
+     * @return true if the email was handed to the mail server
+     */
+    public boolean send(String to, String subject, String text, String bcc) {
         if (logLinks) log.info("[dev] Email to {}: {}\n{}", to, subject, text);
         if (!enabled()) return false;
         try {
             var message = new SimpleMailMessage();
             message.setFrom(from);
             message.setTo(to);
+            if (bcc != null && !bcc.isBlank() && !bcc.strip().equalsIgnoreCase(to)) message.setBcc(bcc.strip());
             message.setSubject(subject);
             message.setText(text);
             sender.getObject().send(message);

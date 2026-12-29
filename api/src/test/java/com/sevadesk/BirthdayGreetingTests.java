@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -39,7 +40,7 @@ class BirthdayGreetingTests extends PostgresTestBase {
     void setUp() {
         clearInvocations(mailer);
         when(mailer.enabled()).thenReturn(true);
-        when(mailer.send(anyString(), anyString(), anyString())).thenReturn(true);
+        when(mailer.send(anyString(), anyString(), anyString(), any())).thenReturn(true);
     }
 
     @Test
@@ -71,10 +72,10 @@ class BirthdayGreetingTests extends PostgresTestBase {
             greetings.sendFor(today);
             greetings.sendFor(today);                                       // again (e.g. after a restart): nothing new
         });
-        verify(mailer, times(1)).send(eq(email), eq("Happy birthday, Bhakta" + tag + "!"), contains("we wish you a very happy birthday"));
-        verify(mailer, times(1)).send(eq(email), eq("Happy birthday to Radha" + tag + "!"), contains("we wish Radha" + tag));
-        verify(mailer, never()).send(eq(email), contains("Gopal" + tag), anyString());   // not the child's birthday
-        verify(mailer, never()).send(eq(optedOut), anyString(), anyString());
+        verify(mailer, times(1)).send(eq(email), eq("Happy birthday, Bhakta" + tag + "!"), contains("we wish you a very happy birthday"), eq(copyTo()));
+        verify(mailer, times(1)).send(eq(email), eq("Happy birthday to Radha" + tag + "!"), contains("we wish Radha" + tag), eq(copyTo()));
+        verify(mailer, never()).send(eq(email), contains("Gopal" + tag), anyString(), any());   // not the child's birthday
+        verify(mailer, never()).send(eq(optedOut), anyString(), anyString(), any());
     }
 
     @Test
@@ -87,5 +88,10 @@ class BirthdayGreetingTests extends PostgresTestBase {
 
     private TenantContext.TenantRef somerset() {
         return tenants.findBySlugAndActiveTrue("iskconsomerset").orElseThrow().toRef();
+    }
+
+    /** The temple's notification email, which gets a hidden copy of every greeting. */
+    private String copyTo() {
+        return tenants.findBySlugAndActiveTrue("iskconsomerset").orElseThrow().getNotificationEmail();
     }
 }
