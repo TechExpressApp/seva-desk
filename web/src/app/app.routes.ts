@@ -93,6 +93,11 @@ export const routes: Routes = [
             loadComponent: () => import('./features/members/life-members').then((m) => m.LifeMembers),
           },
           {
+            path: 'seva',
+            data: { module: 'seva' },
+            loadComponent: () => import('./features/seva/seva-admin').then((m) => m.SevaAdmin),
+          },
+          {
             path: 'guesthouse',
             data: { module: 'guesthouse' },
             loadComponent: () => import('./features/guesthouse/guesthouse-admin').then((m) => m.GuestHouseAdmin),

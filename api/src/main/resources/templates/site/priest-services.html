@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{site/layout :: head('Priest / Pujari services',
+      'Book a puja or other priest service with ' + ${temple.name} + ', at the temple or at your home.')}"></head>
+<body>
+<header th:replace="~{site/layout :: header}"></header>
+<main class="wrap section">
+  <p class="eyebrow">Priest / Pujari services</p>
+  <h1>Book a priest service</h1>
+  <p class="lead-in">Choose a service and a time when a priest is free. The temple confirms your request by email,
+    then you pay online to complete the booking.</p>
+
+  <p class="muted" th:if="${services.isEmpty()}">Priest services will be listed here soon. Please contact the temple to arrange one.</p>
+  <div class="cards priest-services" th:unless="${services.isEmpty()}">
+    <article class="card priest-service" th:each="s : ${services}">
+      <h3 th:text="${s.name}">Satyanarayan Puja</h3>
+      <p class="facts">
+        <b th:text="${money.of(s.price)}">$151</b>
+        <span th:text="${s.durationText()}">2 hours</span>
+        <span th:text="${s.placeText()}">At the temple or your home</span>
+      </p>
+      <p th:if="${s.description}" th:text="${s.description}">Description</p>
+      <a class="btn" th:href="@{/priest-services/{id}/book(id=${s.id})}">Book</a>
+    </article>
+  </div>
+
+  <section class="priests" th:unless="${priests.isEmpty()}" aria-labelledby="priests-title">
+    <h2 id="priests-title">Our priests</h2>
+    <div class="cards">
+      <article class="card priest" th:each="p : ${priests}">
+        <h3 th:text="${p.name}">Priest</h3>
+        <p class="muted" th:if="${p.languages}" th:text="'Speaks ' + ${p.languages}">Speaks Hindi, Telugu</p>
+        <p th:if="${p.about}" th:text="${p.about}">About</p>
+        <p class="small" th:unless="${p.serviceIds.isEmpty()}">
+          <b>Performs:</b>
+          <span th:each="id, st : ${p.serviceIds}" th:if="${serviceNames.containsKey(id)}"
+                th:text="${serviceNames.get(id)} + (${st.last} ? '' : ', ')">Service</span>
+        </p>
+        <div class="hours">
+          <b>Available</b>
+          <ul th:unless="${hours.get(p.id).isEmpty()}">
+            <li th:each="h : ${hours.get(p.id)}" th:text="${h}">Mon: 9:00 AM – 1:00 PM</li>
+          </ul>
+          <p class="muted small" th:if="${hours.get(p.id).isEmpty()}">Please contact the temple.</p>
+          <p class="muted small" th:each="t : ${p.timeOff}"
+             th:text="'Away ' + ${#temporals.format(t.from, 'MMM d')} + (${t.from.equals(t.to)} ? '' : ' – ' + ${#temporals.format(t.to, 'MMM d')})">Away</p>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{site/layout :: footer}"></footer>
+</body>
+</html>

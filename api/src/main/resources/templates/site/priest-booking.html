@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{site/layout :: head('Your booking: ' + ${b.serviceName}, 'Your priest service booking.')}"></head>
+<body>
+<header th:replace="~{site/layout :: header}"></header>
+<main class="wrap section narrow">
+  <p class="eyebrow"><a href="/priest-services">Priest / Pujari services</a></p>
+  <h1 th:text="${b.serviceName}">Satyanarayan Puja</h1>
+
+  <p class="ok" th:if="${fresh}" role="status">Thank you! Your request was sent. We've emailed you a copy; the temple
+    will confirm it shortly.</p>
+  <p class="ok" th:if="${paid and b.status.name() != 'PAID'}" role="status">Thank you! Your payment is being processed.
+    You'll get a confirmation email in a moment.</p>
+  <p class="err" th:if="${error}" th:text="${error}" role="alert">Error</p>
+
+  <div class="card priest-summary">
+    <p class="status" th:switch="${b.status.name()}">
+      <span th:case="'REQUESTED'" class="tag wait">Waiting for the temple's confirmation</span>
+      <span th:case="'APPROVED'" class="tag pay">Confirmed: please pay to complete your booking</span>
+      <span th:case="'PAID'" class="tag done">Booked and paid</span>
+      <span th:case="'DECLINED'" class="tag closed">Not available</span>
+      <span th:case="*" class="tag closed">Cancelled</span>
+    </p>
+    <dl>
+      <dt>When</dt><dd th:text="${when}">Sat, Jan 10, 2027, 10:00 AM to 12:00 PM</dd>
+      <th:block th:if="${b.priestName}"><dt>Priest</dt><dd th:text="${b.priestName}">Priest</dd></th:block>
+      <dt>Where</dt><dd th:text="${b.place.name() == 'HOME' ? 'At ' + b.address : 'At the temple'}">At the temple</dd>
+      <dt>Amount</dt><dd th:text="${money.of(b.amount)}">$151</dd>
+      <th:block th:if="${b.staffNote}"><dt>Note from the temple</dt><dd th:text="${b.staffNote}">Note</dd></th:block>
+    </dl>
+    <form method="post" th:action="@{/priest-services/booking/{id}/pay(id=${b.id})}" th:if="${b.status.name() == 'APPROVED'}">
+      <input type="hidden" name="key" th:value="${key}">
+      <button class="btn" type="submit" th:if="${onlineEnabled}" th:text="'Pay ' + ${money.of(b.amount)} + ' by card'">Pay</button>
+      <p class="muted" th:unless="${onlineEnabled}">Online payment isn't available right now. Please contact the temple.</p>
+    </form>
+  </div>
+  <p class="muted small">Questions or changes? Please contact the temple<th:block th:if="${site.contact.phone}"> at
+    <a th:href="'tel:' + ${site.contact.phone}" th:text="${site.contact.phone}">phone</a></th:block>.</p>
+</main>
+<footer th:replace="~{site/layout :: footer}"></footer>
+</body>
+</html>

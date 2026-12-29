@@ -84,6 +84,10 @@ update tenant set site = $json$
       "href": "/events"
     },
     {
+      "label": "Priest Services",
+      "href": "/priest-services"
+    },
+    {
       "label": "Vaishnava Songs",
       "href": "/vaishnav-songs",
       "children": [

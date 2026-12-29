@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{site/layout :: head('Book: ' + ${s.name}, 'Book ' + ${s.name} + ' with ' + ${temple.name} + '.')}"></head>
+<body>
+<header th:replace="~{site/layout :: header}"></header>
+<main class="wrap section narrow">
+  <p class="eyebrow"><a href="/priest-services">Priest / Pujari services</a></p>
+  <h1 th:text="${s.name}">Satyanarayan Puja</h1>
+  <p class="lead-in">
+    <b th:text="${money.of(s.price)}">$151</b> ·
+    <span th:text="${s.durationText()}">2 hours</span> ·
+    <span th:text="${#strings.toLowerCase(s.placeText())}">place</span>
+    <th:block th:if="${s.description}"><br><span th:text="${s.description}">Description</span></th:block>
+  </p>
+
+  <!-- Step 1: the day (and priest); the page reloads with that day's free times -->
+  <form class="card form priest-day" method="get" th:action="@{/priest-services/{id}/book(id=${s.id})}">
+    <div class="row">
+      <label>Day
+        <input type="date" name="date" th:value="${date}" th:min="${first}" th:max="${last}" required onchange="this.form.submit()">
+      </label>
+      <label th:if="${priests.size() > 1}">Priest
+        <select name="priestId" onchange="this.form.date.value && this.form.submit()">
+          <option value="">Any priest</option>
+          <option th:each="p : ${priests}" th:value="${p.id}" th:text="${p.name}"
+                  th:selected="${v.priestId != null and v.priestId == p.id.toString()}">Priest</option>
+        </select>
+      </label>
+    </div>
+    <button class="btn ghost" type="submit">Show free times</button>
+  </form>
+
+  <p class="err" th:if="${error}" th:text="${error}" role="alert">Error</p>
+  <th:block th:if="${date != null}">
+    <p class="muted" th:if="${slots.isEmpty()}">
+      No priest is free for this service on <b th:text="${dayText}">day</b>. Please choose another day.
+    </p>
+
+    <!-- Step 2: the time and the visitor's details -->
+    <form class="card form priest-request" method="post" th:action="@{/priest-services/{id}/book(id=${s.id})}"
+          th:unless="${slots.isEmpty()}" novalidate>
+      <input type="hidden" name="date" th:value="${date}">
+      <input type="hidden" name="priestId" th:value="${v.priestId}">
+      <fieldset class="family">
+        <legend th:text="'Free times on ' + ${dayText}">Free times</legend>
+        <div class="slots">
+          <label class="slot" th:each="t : ${slots}">
+            <input type="radio" name="starts" th:value="${t.starts}" required
+                   th:checked="${v.starts != null and v.starts == t.starts.toString()}">
+            <span th:text="${timeFormat.format(t.starts)}">9:00 AM</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="family" th:if="${s.place.name() == 'EITHER'}">
+        <legend>Where</legend>
+        <label class="inline"><input type="radio" name="place" value="TEMPLE" th:checked="${v.place == null or v.place == 'TEMPLE'}"> At the temple</label>
+        <label class="inline"><input type="radio" name="place" value="HOME" th:checked="${v.place == 'HOME'}"> At my home</label>
+      </fieldset>
+      <input type="hidden" name="place" th:unless="${s.place.name() == 'EITHER'}" th:value="${s.place.name()}">
+      <label th:unless="${s.place.name() == 'TEMPLE'}">Address (for a service at your home)
+        <input name="address" th:value="${v.address}" maxlength="500" autocomplete="street-address"
+               placeholder="Street, city, state, ZIP">
+      </label>
+
+      <div class="row">
+        <label>Full name <input name="name" th:value="${v.name}" required maxlength="200" autocomplete="name"></label>
+        <label>Phone <input name="phone" type="tel" th:value="${v.phone}" required maxlength="30" autocomplete="tel" placeholder="+1 732 555 0100"></label>
+      </div>
+      <label>Email address <input name="email" type="email" th:value="${v.email}" required maxlength="254" autocomplete="email"></label>
+      <div class="row">
+        <label>Gotra (optional) <input name="gotra" th:value="${v.gotra}" maxlength="100"></label>
+        <label>Nakshatra (optional) <input name="nakshatra" th:value="${v.nakshatra}" maxlength="100"></label>
+      </div>
+      <label>Anything the priest should know (optional)
+        <textarea name="note" rows="3" maxlength="1000" th:text="${v.note}"></textarea>
+      </label>
+      <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+      <button class="btn" type="submit">Request this time</button>
+      <p class="muted small">Nothing is charged now. The temple confirms your request by email, with a link to pay
+        <span th:text="${money.of(s.price)}">$151</span> online to complete the booking.</p>
+    </form>
+  </th:block>
+</main>
+<footer th:replace="~{site/layout :: footer}"></footer>
+</body>
+</html>
