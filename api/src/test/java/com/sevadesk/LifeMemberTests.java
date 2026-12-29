@@ -34,6 +34,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -95,15 +96,18 @@ class LifeMemberTests extends PostgresTestBase {
         assertThat(member(contact, false)).isNotNull();
         verify(mailer, times(1)).send(eq(email), anyString(), anyString(), any());
 
-        // removed by staff: not added back by the next gift
-        call(delete("/api/life-members/" + contact), admin, 204);
-        call(json(post("/api/donations"), """
-                {"contactId":"%s","fundId":"%s","amount":500,"paymentMode":"CASH"}""".formatted(contact, fund)), admin, 201);
-        assertThat(member(contact, false)).isNull();
-        assertThat(member(contact, true)).isNotNull();
-        // and added back by hand
-        call(json(post("/api/life-members"), "{\"contactId\":\"%s\"}".formatted(contact)), admin, 201);
+        // an ID like IS/<year>/<number>, and life membership can't be removed
+        String id = m.get("memberId").asText();
+        assertThat(id).matches("IS/" + (Year.now().getValue() - 1) + "/\\d{4,}");
+        assertThat(mvc.perform(delete("/api/life-members/" + contact).with(host(SITE))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + admin)).andReturn().getResponse().getStatus()).isIn(404, 405);
         assertThat(member(contact, false)).isNotNull();
+
+        // an administrator can correct the ID (e.g. to match an existing card), but not to one already in use
+        String card = "IS/2019/" + (100000 + Math.abs(tag.hashCode() % 800000));
+        call(json(put("/api/life-members/" + contact + "/member-id"), "{\"memberId\":\"" + card.toLowerCase() + "\"}"), admin, 204);
+        assertThat(member(contact, false).get("memberId").asText()).isEqualTo(card);
+        call(json(put("/api/life-members/" + contact + "/member-id"), "{\"memberId\":\"1022\"}"), admin, 400);
         call(json(post("/api/life-members"), "{\"contactId\":\"%s\"}".formatted(contact)), admin, 400);
     }
 
@@ -139,6 +143,7 @@ class LifeMemberTests extends PostgresTestBase {
         verify(mailer).send(eq("hand-" + tag + "@test.local"), eq("Welcome, ISKCON Life Member"), text.capture(), eq(copyTo()));
         assertThat(text.getValue()).contains("Hare Krishna Hand").contains("welcome you as an ISKCON Life Member")
                 .doesNotContain("$").doesNotContain("totalling")
+                .containsPattern("Your life member ID is IS/\\d{4}/\\d{4,}\\.")
                 .contains("passport-size photo").contains(copyTo() == null ? "reply to this email" : copyTo());
     }
 

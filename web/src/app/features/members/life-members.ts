@@ -13,14 +13,15 @@ import { BrandingService } from '../../core/branding.service';
 import { Contact, Page } from '../../core/models';
 
 interface Member {
-  contactId: string; name: string; email: string | null; phone: string | null; memberSince: string;
+  contactId: string; memberId: string | null; name: string; email: string | null; phone: string | null; memberSince: string;
   source: 'AUTO' | 'MANUAL'; status: string; welcome: 'PENDING' | 'SENT' | 'NOT_SENT'; welcomedAt: string | null;
   totalGiven: number; note: string | null; addedBy: string | null;
 }
 
 /**
  * ISKCON life members: donors whose total giving reached the limit ($3,333) are added automatically, with the date
- * they got there, and get a welcome email. Staff can add someone by hand or remove a member.
+ * they got there, an ID such as IS/2026/1000, and a welcome email. Staff can add someone by hand or correct an ID.
+ * Membership is for life: members can't be removed.
  */
 @Component({
   selector: 'sd-life-members',
@@ -30,31 +31,43 @@ interface Member {
       <div>
         <h1>Life members</h1>
         <p>Donors become ISKCON life members automatically once their total giving (including earlier years) reaches
-          <b>{{ branding.money(limit()) }}</b>, and get a welcome email. Membership stays even if a gift is later voided.</p>
+          <b>{{ branding.money(limit()) }}</b>, get a member ID and a welcome email. Membership is for life: it stays even if a
+          gift is later voided.</p>
       </div>
       <div class="head-actions">
-        <input pInputText type="search" placeholder="Search name, email or phone" aria-label="Search life members"
+        <input pInputText type="search" placeholder="Search name, ID, email or phone" aria-label="Search life members"
                (input)="search$.next($any($event.target).value)" />
         <p-button label="Add member" icon="pi pi-plus" (onClick)="openAdd()" />
       </div>
     </div>
 
-    <div class="tabs">
-      <button type="button" [class.on]="!removed()" (click)="removed.set(false); load()">Members @if (!removed()) { ({{ rows().length }}) }</button>
-      <button type="button" [class.on]="removed()" (click)="removed.set(true); load()">Removed</button>
-    </div>
+    <p class="count sd-muted">{{ rows().length }} {{ rows().length === 1 ? 'member' : 'members' }}</p>
 
     <section class="sd-card">
       @if (loading()) {
         <p class="sd-muted">Loading…</p>
       } @else if (!rows().length) {
-        <p class="sd-muted">{{ removed() ? 'Nobody has been removed.' : 'No life members yet.' }}</p>
+        <p class="sd-muted">No life members yet.</p>
       } @else {
         <table class="grid">
-          <thead><tr><th>Name</th><th>Contact</th><th>Member since</th><th class="num">Total given</th><th>Welcome email</th><th></th></tr></thead>
+          <thead><tr><th>Member ID</th><th>Name</th><th>Contact</th><th>Member since</th><th class="num">Total given</th><th>Welcome email</th><th></th></tr></thead>
           <tbody>
             @for (m of rows(); track m.contactId) {
               <tr>
+                <td class="mid">
+                  @if (editingId() === m.contactId) {
+                    <span class="id-edit">
+                      <input pInputText [(ngModel)]="idDraft" maxlength="30" aria-label="Member ID" (keydown.enter)="saveId(m)"
+                             (keydown.escape)="editingId.set(null)" />
+                      <p-button icon="pi pi-check" size="small" [text]="true" ariaLabel="Save ID" [loading]="busy() === m.contactId" (onClick)="saveId(m)" />
+                      <p-button icon="pi pi-times" size="small" [text]="true" severity="secondary" ariaLabel="Cancel" (onClick)="editingId.set(null)" />
+                    </span>
+                  } @else {
+                    <b>{{ m.memberId ?? '—' }}</b>
+                    <p-button icon="pi pi-pencil" size="small" [text]="true" [rounded]="true" severity="secondary"
+                              [ariaLabel]="'Change the member ID of ' + m.name" (onClick)="editId(m)" />
+                  }
+                </td>
                 <td><b>{{ m.name }}</b>
                   @if (m.source === 'MANUAL') { <small class="tag">added by hand</small> }
                   @if (m.note) { <br /><small class="sd-muted">{{ m.note }}</small> }</td>
@@ -66,14 +79,6 @@ interface Member {
                     @case ('SENT') { Sent {{ m.welcomedAt | date: 'd MMM y' }} }
                     @case ('NOT_SENT') { <span class="sd-muted">Not sent (no email or no consent)</span> }
                     @default { <span class="sd-muted">Waiting to send</span> }
-                  }
-                </td>
-                <td class="num">
-                  @if (removed()) {
-                    <p-button label="Restore" size="small" [text]="true" [loading]="busy() === m.contactId" (onClick)="restore(m)" />
-                  } @else {
-                    <p-button icon="pi pi-times" size="small" [text]="true" [rounded]="true" severity="danger"
-                              [ariaLabel]="'Remove ' + m.name + ' as a life member'" [loading]="busy() === m.contactId" (onClick)="remove(m)" />
                   }
                 </td>
               </tr>
@@ -93,7 +98,8 @@ interface Member {
         </label>
         <label>Member since <input pInputText type="date" [(ngModel)]="since" [max]="today" fluid /></label>
         <label class="full">Note (optional) <input pInputText [(ngModel)]="note" maxlength="500" placeholder="e.g. Paid at the desk in 2019" fluid /></label>
-        <p class="full sd-muted">They get the welcome email if they have an email address and agreed to emails.</p>
+        <p class="full sd-muted">They get the next member ID, and the welcome email if they have an email address and
+          agreed to emails. Life membership can't be removed later.</p>
       </div>
       <ng-template #footer>
         <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="adding.set(false)" />
@@ -103,9 +109,9 @@ interface Member {
   `,
   styles: `
     .head-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .tabs { display: flex; gap: 6px; margin-bottom: 12px;
-      button { border: 1px solid var(--sd-line); background: var(--sd-surface); border-radius: 999px; padding: 5px 14px; cursor: pointer;
-        font: inherit; color: inherit; &.on { background: var(--sd-primary); border-color: var(--sd-primary); color: #fff; } } }
+    .count { margin: 0 0 8px; }
+    .mid { white-space: nowrap; }
+    .id-edit { display: inline-flex; align-items: center; gap: 2px; input { width: 150px; } }
     .grid { width: 100%; border-collapse: collapse; font-size: 0.92rem;
       th, td { padding: 8px; border-bottom: 1px solid var(--sd-line); text-align: left; vertical-align: top; }
       th { font-weight: 600; color: var(--sd-ink-soft); }
@@ -121,7 +127,8 @@ export class LifeMembers implements OnInit {
   protected readonly rows = signal<Member[]>([]);
   protected readonly limit = signal(3333);
   protected readonly loading = signal(true);
-  protected readonly removed = signal(false);
+  protected readonly editingId = signal<string | null>(null);
+  protected idDraft = '';
   protected readonly busy = signal<string | null>(null);
   protected readonly adding = signal(false);
   protected readonly contacts = signal<Contact[]>([]);
@@ -152,7 +159,7 @@ export class LifeMembers implements OnInit {
 
   load(): void {
     this.loading.set(true);
-    this.http.get<{ members: Member[]; limit: number }>('/api/life-members', { params: { q: this.query, removed: this.removed() } })
+    this.http.get<{ members: Member[]; limit: number }>('/api/life-members', { params: { q: this.query } })
       .subscribe({
         next: (r) => { this.rows.set(r.members); this.limit.set(r.limit); this.loading.set(false); },
         error: () => { this.rows.set([]); this.loading.set(false); },
@@ -173,13 +180,14 @@ export class LifeMembers implements OnInit {
       'Life member added')) this.adding.set(false);
   }
 
-  async remove(m: Member): Promise<void> {
-    if (!confirm(`Remove ${m.name} as a life member? They won't be added back automatically; you can restore them later.`)) return;
-    await this.run(m.contactId, this.http.delete(`/api/life-members/${m.contactId}`), `${m.name} removed`);
+  protected editId(m: Member): void {
+    this.idDraft = m.memberId ?? '';
+    this.editingId.set(m.contactId);
   }
 
-  async restore(m: Member): Promise<void> {
-    await this.run(m.contactId, this.http.post('/api/life-members', { contactId: m.contactId }), `${m.name} is a life member again`);
+  async saveId(m: Member): Promise<void> {
+    if (await this.run(m.contactId, this.http.put(`/api/life-members/${m.contactId}/member-id`, { memberId: this.idDraft.trim() }),
+      `Member ID saved for ${m.name}`)) this.editingId.set(null);
   }
 
   private async run(key: string, call: import('rxjs').Observable<unknown>, done: string): Promise<boolean> {

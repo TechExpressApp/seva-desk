@@ -8,7 +8,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,7 +24,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/** Life members for the temple's administrators and treasurers. */
+/** Life members for the temple's administrators and treasurers. Members can't be removed. */
 @RestController
 @RequestMapping("/api/life-members")
 @PreAuthorize("hasAnyRole('ADMIN','TREASURER')")
@@ -51,10 +51,13 @@ class LifeMemberController {
         members.add(f.contactId(), f.memberSince(), f.note() == null || f.note().isBlank() ? null : f.note().strip(), who(jwt));
     }
 
-    @DeleteMapping("/{contactId}")
+    record IdForm(@NotNull @Size(max = 30) String memberId) {}
+
+    /** Life membership is for life: there is no removing a member. Corrects a member's ID (e.g. an existing card). */
+    @PutMapping("/{contactId}/member-id")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void remove(@PathVariable UUID contactId, @AuthenticationPrincipal Jwt jwt) {
-        members.remove(contactId, who(jwt));
+    void setMemberId(@PathVariable UUID contactId, @Valid @RequestBody IdForm f) {
+        members.setMemberId(contactId, f.memberId());
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
