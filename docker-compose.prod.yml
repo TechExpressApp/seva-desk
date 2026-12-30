@@ -48,8 +48,10 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
-      DB_OWNER_USER: ${POSTGRES_USER}
-      DB_OWNER_PASSWORD: ${POSTGRES_PASSWORD}
+      # Migrations run as the schema owner: MIGRATION_DB_USER, not a superuser (it bypasses row-level security, so a
+      # migration may change every temple's rows). Blank: the database superuser, as on a brand-new server.
+      DB_OWNER_USER: ${MIGRATION_DB_USER:-${POSTGRES_USER}}
+      DB_OWNER_PASSWORD: ${MIGRATION_DB_PASSWORD:-${POSTGRES_PASSWORD}}
       DB_APP_USER: ${APP_DB_USER}
       DB_APP_PASSWORD: ${APP_DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}

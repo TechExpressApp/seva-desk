@@ -45,7 +45,8 @@ public abstract class PostgresTestBase {
             r.add("spring.datasource.url", () -> LOCAL);
             r.add("spring.datasource.username", () -> "sevadesk_ci_app");
             r.add("spring.datasource.password", () -> "app_test_password");
-            r.add("spring.flyway.user", () -> "sevadesk");
+            // TEST_DB_OWNER: run migrations as another role, e.g. a non-superuser owner like production's
+            r.add("spring.flyway.user", () -> System.getenv().getOrDefault("TEST_DB_OWNER", "sevadesk"));
             r.add("spring.flyway.password", () -> "");
             r.add("spring.flyway.placeholders.appRole", () -> "sevadesk_ci_app");
             return;
