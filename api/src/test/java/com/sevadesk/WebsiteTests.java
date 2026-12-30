@@ -59,6 +59,15 @@ class WebsiteTests extends PostgresTestBase {
                 .andExpect(content().string(containsString("\"@type\":\"HinduTemple\"")));
         // the bare domain is the same temple
         mvc.perform(get("/").with(host("iskconsomerset.org"))).andExpect(status().isOk());
+
+        // grouped menu: "Services" opens its list (no page of its own); the calendar is in Festivals, once, in a new tab
+        String home = mvc.perform(get("/").with(host(SITE))).andReturn().getResponse().getContentAsString();
+        String menu = home.substring(home.indexOf("<nav class=\"menu\""), home.indexOf("</nav>", home.indexOf("<nav class=\"menu\"")));
+        assertThat(menu).contains("<span class=\"group\" tabindex=\"0\">Services</span>")
+                .contains("href=\"/priest-services\"").contains("href=\"/guest-house\"").contains("href=\"/volunteer\"")
+                .contains("href=\"/new-temple-project\"");
+        assertThat(menu.split("1drv.ms", -1).length - 1).isEqualTo(1);
+        assertThat(menu).containsPattern("href=\"https://1drv\\.ms[^\"]*\" target=\"_blank\" rel=\"noopener\"");
     }
 
     @Test

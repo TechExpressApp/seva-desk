@@ -58,42 +58,39 @@ update tenant set site = $json$
       "href": "/"
     },
     {
-      "label": "Bhakti Vriksha",
-      "href": "/bhakti-vriksha"
-    },
-    {
-      "label": "Donate",
-      "href": "/donate"
-    },
-    {
-      "label": "Shop",
-      "href": "/gift-shop",
+      "label": "Festivals",
+      "href": "/events",
       "children": [
         {
-          "label": "Books & Devotional Items",
-          "href": "/gift-shop"
+          "label": "Upcoming Festivals",
+          "href": "/events"
         },
         {
-          "label": "Maha Prasad",
-          "href": "/gift-shop/maha-prasad"
+          "label": "Temple Calendar",
+          "href": "https://1drv.ms/b/c/c1f56f15d95d5ae8/IQByoJPlg2PNT5RUURoBCqJ-AdzphP6dtkficmzRsx5_1EU?e=ObaeCx"
         }
       ]
     },
     {
-      "label": "Festivals",
-      "href": "/events"
+      "label": "Bhakti Vriksha",
+      "href": "/bhakti-vriksha"
     },
     {
-      "label": "Priest Services",
-      "href": "/priest-services"
-    },
-    {
-      "label": "Volunteer",
-      "href": "/volunteer"
-    },
-    {
-      "label": "Guest House",
-      "href": "/guest-house"
+      "label": "Services",
+      "children": [
+        {
+          "label": "Priest Services",
+          "href": "/priest-services"
+        },
+        {
+          "label": "Guest House",
+          "href": "/guest-house"
+        },
+        {
+          "label": "Volunteer",
+          "href": "/volunteer"
+        }
+      ]
     },
     {
       "label": "Vaishnava Songs",
@@ -122,12 +119,36 @@ update tenant set site = $json$
       ]
     },
     {
-      "label": "Contact Us",
-      "href": "/contact-us"
+      "label": "Shop",
+      "href": "/gift-shop",
+      "children": [
+        {
+          "label": "Books & Devotional Items",
+          "href": "/gift-shop"
+        },
+        {
+          "label": "Maha Prasad",
+          "href": "/gift-shop/maha-prasad"
+        }
+      ]
     },
     {
-      "label": "New Temple",
-      "href": "/new-temple-project"
+      "label": "Donate",
+      "href": "/donate",
+      "children": [
+        {
+          "label": "Donate",
+          "href": "/donate"
+        },
+        {
+          "label": "New Temple Project",
+          "href": "/new-temple-project"
+        }
+      ]
+    },
+    {
+      "label": "Contact Us",
+      "href": "/contact-us"
     }
   ],
   "contact": {

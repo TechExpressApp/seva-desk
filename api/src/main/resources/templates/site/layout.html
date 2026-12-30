@@ -53,16 +53,18 @@
     <nav class="menu" aria-label="Main">
       <ul>
         <li th:each="item : ${site.menu}" th:classappend="${item.hasChildren()} ? 'has-sub'">
-          <a th:href="${item.href}" th:text="${item.label}"
-             th:classappend="${path == item.href} ? 'on'">Item</a>
+          <a th:if="${item.href}" th:href="${item.href}" th:text="${item.label}"
+             th:classappend="${item.contains(path)} ? 'on'">Item</a>
+          <span th:unless="${item.href}" class="group" tabindex="0" th:text="${item.label}"
+                th:classappend="${item.contains(path)} ? 'on'">Group</span>
           <ul th:if="${item.hasChildren()}" class="sub">
             <li th:each="child : ${item.children}">
-              <a th:href="${child.href}" th:text="${child.label}"
-                 th:classappend="${path == child.href} ? 'on'">Child</a>
+              <a th:href="${child.href}" th:text="${child.label}" th:classappend="${path == child.href} ? 'on'"
+                 th:attr="target=${child.external()} ? '_blank' : null, rel=${child.external()} ? 'noopener' : null">Child</a>
             </li>
           </ul>
         </li>
-        <li th:if="${site.calendarUrl}"><a th:href="${site.calendarUrl}" target="_blank" rel="noopener">Calendar</a></li>
+        <li th:if="${site.calendarUrl != null and !site.calendarInMenu()}"><a th:href="${site.calendarUrl}" target="_blank" rel="noopener">Calendar</a></li>
       </ul>
       <a class="btn admin" href="/app/">Sign in</a>
     </nav>

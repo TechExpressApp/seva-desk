@@ -68,6 +68,20 @@ public record SiteSettings(
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record MenuItem(String label, String href, List<MenuItem> children) {
         public boolean hasChildren() { return children != null && !children.isEmpty(); }
+        /** A link to another site (opened in a new tab) */
+        public boolean external() { return href != null && href.startsWith("http"); }
+        /** This item or one of its children is the page at path */
+        public boolean contains(String path) {
+            return path != null && (path.equals(href) || (children != null && children.stream().anyMatch(c -> c.contains(path))));
+        }
+        boolean links(String url) {
+            return url != null && (url.equals(href) || (children != null && children.stream().anyMatch(c -> c.links(url))));
+        }
+    }
+
+    /** The calendar gets its own menu item unless the menu already links to it. */
+    public boolean calendarInMenu() {
+        return calendarUrl != null && menu != null && menu.stream().anyMatch(m -> m.links(calendarUrl));
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

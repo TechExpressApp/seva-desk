@@ -44,9 +44,10 @@ h3 { font-size: 1.2rem; }
 .menu { display: flex; align-items: center; gap: 10px; }
 .menu > ul { list-style: none; display: flex; gap: 2px; margin: 0; padding: 0; }
 .menu li { position: relative; }
-.menu a { display: block; padding: 8px 7px; color: var(--ink); text-decoration: none; font-size: .84rem; font-weight: 500; border-radius: 6px; white-space: nowrap; }
-.menu a:hover, .menu a.on { color: var(--brand); }
-.menu .has-sub > a::after { content: ' ▾'; font-size: .7em; }
+.menu a, .menu .group { display: block; padding: 8px 11px; color: var(--ink); text-decoration: none; font-size: 1rem; font-weight: 500; border-radius: 6px; white-space: nowrap; cursor: pointer; }
+.menu a:hover, .menu a.on, .menu .group:hover, .menu .group.on { color: var(--brand); }
+.menu .has-sub > a::after, .menu .has-sub > .group::after { content: ' ▾'; font-size: .7em; }
+.menu .sub a { font-size: .95rem; }
 .menu .sub { display: none; position: absolute; left: 0; top: 100%; min-width: 230px; list-style: none; margin: 0; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 30px -12px color-mix(in srgb, var(--shadow) 30%, transparent); }
 .menu .has-sub:hover > .sub, .menu .has-sub:focus-within > .sub { display: block; }
 .menu .admin { color: #fff; padding: 8px 16px; flex: none; }
@@ -59,7 +60,8 @@ h3 { font-size: 1.2rem; }
   .nav-toggle:checked ~ .menu { display: flex; }
   .menu > ul { flex-direction: column; }
   .menu .sub { display: block; position: static; box-shadow: none; border: 0; padding: 0 0 0 14px; min-width: 0; }
-  .menu .has-sub > a::after { content: ''; }
+  .menu .has-sub > a::after, .menu .has-sub > .group::after { content: ''; }
+  .menu .group { cursor: default; font-weight: 600; color: var(--ink-soft); }
   .menu .admin { align-self: flex-start; margin-top: 8px; }
 }
 
