@@ -293,7 +293,7 @@ update tenant set site = $json$
         "fund": "Sunday Feast"
       }
     ],
-    "defaultFund": "General",
+    "defaultFund": "Temple Maintenance",
     "allowOther": true,
     "coverFees": true,
     "campaigns": [
