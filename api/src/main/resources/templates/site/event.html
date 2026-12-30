@@ -19,7 +19,7 @@
     <p class="when" th:if="${event.location}" th:text="${event.location}">Where</p>
     <p class="lead" th:if="${event.summary}" th:text="${event.summary}">Summary</p>
     <!-- Description is HTML written by temple staff in SevaDesk -->
-    <div class="prose" th:if="${event.description}" th:utext="${event.description}"></div>
+    <div class="prose" th:if="${event.description}" th:utext="${event.safeDescription}"></div>
     <p class="actions" th:if="${event.showRegister or (event.showDonate and site.pages.containsKey('donate'))}">
       <th:block th:if="${event.showRegister}">
       <a class="btn" th:if="${event.registrationUrl}" th:href="${event.registrationUrl}" target="_blank" rel="noopener">Register</a>

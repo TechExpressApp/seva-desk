@@ -79,7 +79,7 @@ class DevoteeAccountTests extends PostgresTestBase {
         call(post("/api/auth/verify-email"), null, "{\"token\":\"bad\"}", 400);
 
         var res = mvc.perform(post("/api/auth/verify-email").with(host(SITE)).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"token\":\"%s\"}".formatted(link))).andReturn().getResponse();
+                .content("{\"token\":\"%s\",\"password\":\"gita-108!\"}".formatted(link))).andReturn().getResponse();
         assertThat(res.getStatus()).as(res.getContentAsString()).isEqualTo(200);
         JsonNode me = json.readTree(res.getContentAsString());
         assertThat(me.get("staff").asBoolean()).isFalse();
@@ -218,10 +218,40 @@ class DevoteeAccountTests extends PostgresTestBase {
 
     // ---- helpers ----
 
+    @Test
+    void someoneWhoSignsUpFirstWithAnotherPersonsEmailCantTakeTheAccount() throws Exception {
+        String email = unique("victim");
+        // the attacker signs up first with the victim's email and their own password
+        call(post("/api/auth/signup"), null, signUp("Not", "Them", email, "attacker-pw-1"), 202);
+        // the real owner signs up later with their own password: theirs replaces the attacker's
+        call(post("/api/auth/signup"), null, signUp("Real", "Owner", email, "owner-pw-108"), 202);
+        String link = lastLink(email, "/app/verify-email");
+
+        // the link alone isn't enough, and the attacker's password doesn't work with it
+        call(post("/api/auth/verify-email"), null, "{\"token\":\"%s\"}".formatted(link), 400);
+        JsonNode wrong = call(post("/api/auth/verify-email"), null,
+                "{\"token\":\"%s\",\"password\":\"attacker-pw-1\"}".formatted(link), 400);
+        assertThat(wrong.get("detail").asText()).contains("isn't the password you chose");
+        // the owner confirms with their password (the link still works after a wrong try)
+        call(post("/api/auth/verify-email"), null, "{\"token\":\"%s\",\"password\":\"owner-pw-108\"}".formatted(link), 200);
+        login(email, "attacker-pw-1", 401);
+        login(email, "owner-pw-108", 200);
+    }
+
+    @Test
+    void addingStaffWithAnUnconfirmedAppLoginReplacesItsPassword() throws Exception {
+        String email = unique("newstaff");
+        call(post("/api/auth/signup"), null, signUp("Pre", "Registered", email, "attacker-pw-2"), 202);   // never confirmed
+        JsonNode added = call(post("/api/users"), admin, """
+                {"displayName":"New Treasurer","email":"%s","roles":["TREASURER"]}""".formatted(email), 201);
+        assertThat(added.get("emailSent").asBoolean()).isTrue();                 // an invite goes to the real address
+        login(email, "attacker-pw-2", 401);                                       // the old password is gone
+    }
+
     /** Signs up, confirms the email and signs in. @return the sign-in token */
     private String readyDevotee(String email) throws Exception {
         call(post("/api/auth/signup"), null, signUp("Giver", "Mine", email, "gita-108!"), 202);
-        call(post("/api/auth/verify-email"), null, "{\"token\":\"%s\"}".formatted(lastLink(email, "/app/verify-email")), 200);
+        call(post("/api/auth/verify-email"), null, "{\"token\":\"%s\",\"password\":\"gita-108!\"}".formatted(lastLink(email, "/app/verify-email")), 200);
         return login(email, "gita-108!", 200);
     }
 

@@ -113,8 +113,19 @@ class UserController {
         if (existing != null && existing.isStaff()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Someone with this email already has a login.");
         }
+        if (existing != null && !existing.isEmailVerified()) {
+            // An app sign-up that was never confirmed: its password may have been chosen by someone else who typed
+            // this email. Replace it, and send the invite (or a temporary password) like for a new login.
+            existing.changePassword(passwords.encode(UUID.randomUUID().toString()), false);
+            existing.setRoles(validRoles(req.roles()));
+            existing.setDisplayName(req.displayName().strip());
+            existing.setActive(true);
+            existing.markEmailVerified();                    // the invite goes to this address; only its owner can use it
+            var issued = passwords.issue(existing, PasswordToken.Purpose.INVITE, templeName(), AuthController.baseUrl());
+            return new PasswordIssued(view(existing), issued.emailSent(), issued.temporaryPassword());
+        }
         if (existing != null) {
-            // They already use the app with their own password: give that login the staff roles (no new password).
+            // They already use the app with their own confirmed password: give that login the staff roles.
             existing.setRoles(validRoles(req.roles()));
             existing.setDisplayName(req.displayName().strip());
             existing.setActive(true);

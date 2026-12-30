@@ -19,7 +19,8 @@ import java.util.regex.Pattern;
  * People who use "Ask Prabhuji" (name and an email or WhatsApp number), and how many questions each has asked and
  * what the answers cost, per day. Days are the temple's own calendar days.
  * Each visitor is also a contact (source "Ask Prabhuji"), found by email or phone or else created; email/WhatsApp
- * consent is given only by ticking "Keep me updated", and not ticking it never takes consent away.
+ * consent is given only by ticking "Keep me updated", and only to a contact this form creates: anyone can type any
+ * email address, so the form never turns consent on for someone already in the contacts (they may have unsubscribed).
  */
 @Component
 class ChatVisitors {
@@ -98,7 +99,8 @@ class ChatVisitors {
                     .map(ContactMatcher.Match::contact)
                     .orElse(null);
         }
-        if (c == null) {
+        boolean created = c == null;
+        if (created) {
             c = new Contact(details.firstName(), details.lastName());
             c.setConsentEmail(false);                        // a new contact's consent defaults to yes: not here
             c.setConsentWhatsapp(false);
@@ -108,7 +110,7 @@ class ChatVisitors {
         }
         if (c.getEmail() == null && d.email() != null) c.setEmail(d.email());
         if (c.getPhone() == null && d.whatsapp() != null) c.setPhone(d.whatsapp());
-        if (updates) {
+        if (updates && created) {
             if (d.email() != null) c.setConsentEmail(true);
             if (d.whatsapp() != null) c.setConsentWhatsapp(true);
         }

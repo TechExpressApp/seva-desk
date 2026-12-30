@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import jakarta.servlet.http.HttpServletRequest;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -35,7 +36,8 @@ import java.util.UUID;
  * Sign-in for staff and app users (devotees), app sign-up with email confirmation, and deleting your own app account.
  * Sign-in Issues a tenant-bound JWT in an httpOnly cookie, carrying the user's token version so that
  * deactivation, role changes and password changes end existing sessions (see SessionGuardFilter).
- * TODO: TOTP second factor for ADMIN/TREASURER, login rate limiting.
+ * Wrong passwords are limited per account and per internet address (see RateLimits).
+ * TODO: TOTP second factor for ADMIN/TREASURER.
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -46,7 +48,7 @@ class AuthController {
     record ForgotRequest(String email) {}
     record ResetRequest(@NotBlank String token, @NotBlank String newPassword) {}
     record SignUpRequest(String firstName, String lastName, String email, String password) {}
-    record VerifyRequest(@NotBlank String token) {}
+    record VerifyRequest(@NotBlank String token, String password) {}
     record DeleteRequest(@NotBlank String password) {}
 
     /**
@@ -70,18 +72,20 @@ class AuthController {
     private final AppUserRepository users;
     private final TenantRepository tenants;
     private final Passwords passwords;
+    private final RateLimits limits;
     private final JwtEncoder jwtEncoder;
     private final Duration ttl;
     private final Duration appTtl;
     private final boolean secureCookie;
 
-    AuthController(AppUserRepository users, TenantRepository tenants, Passwords passwords, JwtEncoder jwtEncoder,
+    AuthController(AppUserRepository users, TenantRepository tenants, Passwords passwords, RateLimits limits, JwtEncoder jwtEncoder,
                    @Value("${sevadesk.jwt.ttl}") Duration ttl,
                    @Value("${sevadesk.jwt.app-ttl:60d}") Duration appTtl,
                    @Value("${sevadesk.cookie.secure}") boolean secureCookie) {
         this.users = users;
         this.tenants = tenants;
         this.passwords = passwords;
+        this.limits = limits;
         this.jwtEncoder = jwtEncoder;
         this.ttl = ttl;
         this.appTtl = appTtl;
@@ -90,11 +94,24 @@ class AuthController {
 
     @PostMapping("/login")
     @Transactional
-    ResponseEntity<Me> login(@Valid @RequestBody LoginRequest req) {
-        AppUser user = users.findByEmailIgnoreCase(req.email().strip())
-                .filter(AppUser::isActive)
-                .filter(u -> passwords.matches(req.password(), u.getPasswordHash()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, WRONG_LOGIN));
+    ResponseEntity<Me> login(@Valid @RequestBody LoginRequest req, HttpServletRequest http) {
+        String email = req.email().strip();
+        String address = http.getRemoteAddr();
+        limits.checkLogin(email, address);
+        AppUser found = users.findByEmailIgnoreCase(email).orElse(null);
+        boolean ok;
+        if (found == null) {
+            passwords.matchNothing(req.password());
+            ok = false;
+        } else {
+            ok = passwords.matches(req.password(), found.getPasswordHash()) && found.isActive();
+        }
+        if (!ok) {
+            limits.loginFailed(email, address);
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, WRONG_LOGIN);
+        }
+        limits.loginSucceeded(email);
+        AppUser user = found;
         if (!user.isEmailVerified()) {                       // only said after a correct password
             passwords.resendVerification(user, templeName(), baseUrl());
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, CONFIRM_EMAIL);
@@ -111,11 +128,20 @@ class AuthController {
         return ResponseEntity.accepted().build();
     }
 
-    /** The link in the "confirm your email" message: confirms the address and signs the person in. */
+    /**
+     * The link in the "confirm your email" message, with the password chosen at sign-up: confirms the address and signs
+     * the person in.
+     */
     @PostMapping("/verify-email")
-    @Transactional
+    @Transactional(noRollbackFor = Passwords.WrongPassword.class)
     ResponseEntity<?> verifyEmail(@Valid @RequestBody VerifyRequest req) {
-        var user = passwords.verify(req.token()).orElse(null);
+        AppUser user;
+        try {
+            user = passwords.verify(req.token(), req.password()).orElse(null);
+        } catch (Passwords.WrongPassword e) {
+            return ResponseEntity.badRequest().body(ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                    "That isn't the password you chose when you signed up. Try again, or sign up again to choose a new one."));
+        }
         if (user == null) {
             return ResponseEntity.badRequest().body(ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
                     "This link has expired or was already used. Sign in to get a new one."));

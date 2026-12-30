@@ -55,7 +55,7 @@
   <p class="muted get-app-web">On a computer? <a href="/app/">Use the app in your browser</a>.</p>
 </main>
 <footer th:replace="~{site/layout :: footer}"></footer>
-<script>
+<script th:attr="nonce=${cspNonce}">
   // Put the visitor's own kind of phone first and mark it.
   (function () {
     var ua = navigator.userAgent;

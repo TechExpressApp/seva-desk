@@ -50,7 +50,7 @@ export class Login {
       await this.router.navigateByUrl(me?.mustChangePassword ? '/account/password' : this.next() || this.auth.homePath());
     } catch (e) {
       const err = e as HttpErrorResponse;
-      if (err.status === 403 && err.error?.detail) this.message.set(err.error.detail);
+      if ((err.status === 403 || err.status === 429) && err.error?.detail) this.message.set(err.error.detail);
       else this.failed.set(true);
     } finally {
       this.busy.set(false);

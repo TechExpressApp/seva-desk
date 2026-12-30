@@ -82,7 +82,7 @@
 
 <footer th:replace="~{site/layout :: footer}"></footer>
 
-<script th:if="${onlineEnabled}">
+<script th:if="${onlineEnabled}" th:attr="nonce=${cspNonce}">
   // Typing in "Any amount you like" chooses that option.
   document.querySelectorAll('[data-picks-other]').forEach(function (input) {
     input.addEventListener('focus', function () {
@@ -90,7 +90,7 @@
     });
   });
 </script>
-<script th:if="${onlineEnabled}">
+<script th:if="${onlineEnabled}" th:attr="nonce=${cspNonce}">
   // Live total on the button, including the optional fee cover (Stripe US: 2.9% + 30¢).
   (function () {
     const form = document.getElementById('give-form');

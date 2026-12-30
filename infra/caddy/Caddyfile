@@ -6,6 +6,17 @@
 	}
 }
 
+# Caddy sets X-Forwarded-For/-Proto/-Host itself, but passes on other forwarding headers a visitor sends. The API
+# believes them (forward-headers-strategy: framework), so a visitor could fake their internet address (getting round
+# the rate limits) or the site address used in emailed links. Drop them.
+(strip_client_forwarding) {
+	header_up -Forwarded
+	header_up -X-Forwarded-Prefix
+	header_up -X-Forwarded-Port
+	header_up -X-Forwarded-Ssl
+	header_up -X-Real-IP
+}
+
 # Every registered temple host name, e.g. www.iskconsomerset.org and iskconsomerset.org
 https:// {
 	tls {
@@ -19,6 +30,7 @@ https:// {
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		-Server
 	}
 
@@ -49,11 +61,14 @@ https:// {
 		reverse_proxy api:8080 {
 			# Server-Sent Events for the live dashboard: send each event immediately
 			flush_interval -1
+			import strip_client_forwarding
 		}
 	}
 
 	handle {
-		reverse_proxy api:8080
+		reverse_proxy api:8080 {
+			import strip_client_forwarding
+		}
 	}
 }
 

@@ -21,7 +21,7 @@ import java.util.Locale;
 @Controller
 class DonateController {
 
-    static final BigDecimal MIN = BigDecimal.ONE;
+    static final BigDecimal MIN = new BigDecimal("5");   // $1 "test" charges are how stolen cards are tried out
     static final BigDecimal MAX = new BigDecimal("50000");
 
     private final GiftCheckout checkout;
@@ -90,7 +90,7 @@ class DonateController {
             } else {
                 amount = money(campaignAmount);          // any amount the donor likes
             }
-            if (amount == null) return error(back, campaign, "Please enter an amount between $1 and $50,000.");
+            if (amount == null) return error(back, campaign, "Please enter an amount between $5 and $50,000.");
             Frequency f = parse(c.frequency(), Frequency.MONTHLY);
             if (!c.frequencies().isEmpty()) {                 // the donor chooses how often
                 f = parse(frequency, null);
@@ -120,7 +120,7 @@ class DonateController {
                 label = o.label();
                 if (o.fund() != null) fund = o.fund();
             }
-            if (amount == null) return error("Please enter an amount between $1 and $50,000.");
+            if (amount == null) return error("Please enter an amount between $5 and $50,000.");
             gift = new GiftCheckout.Gift(amount, coverFees && donate.coverFees(), f, fund, label, note, mail, null, null);
         }
 

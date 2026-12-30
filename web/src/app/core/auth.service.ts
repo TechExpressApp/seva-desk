@@ -68,9 +68,9 @@ export class AuthService {
     await firstValueFrom(this.http.post('/api/auth/signup', { firstName, lastName, email, password }));
   }
 
-  /** The link from the email: confirms the address and signs the person in. */
-  async verifyEmail(token: string): Promise<void> {
-    this.user.set(await firstValueFrom(this.http.post<Me>('/api/auth/verify-email', { token })));
+  /** The link from the email, with the password chosen at sign-up: confirms the address and signs the person in. */
+  async verifyEmail(token: string, password: string): Promise<void> {
+    this.user.set(await firstValueFrom(this.http.post<Me>('/api/auth/verify-email', { token, password })));
   }
 
   /** Removes your own app login (devotees only). */

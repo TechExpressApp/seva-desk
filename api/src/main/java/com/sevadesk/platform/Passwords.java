@@ -75,6 +75,17 @@ class Passwords {
         return encoder.encode(password);
     }
 
+    private volatile String dummyHash;
+
+    /**
+     * Spends the same time as checking a real password, for sign-ins with an unknown email, so the response time
+     * doesn't tell an attacker which emails have accounts.
+     */
+    void matchNothing(String raw) {
+        if (dummyHash == null) dummyHash = encoder.encode(java.util.UUID.randomUUID().toString());
+        encoder.matches(raw == null ? "" : raw, dummyHash);
+    }
+
     boolean matches(String raw, String hash) {
         return encoder.matches(raw, hash);
     }
@@ -136,6 +147,11 @@ class Passwords {
         } else if (tooManyLinks(existing)) {
             log.warn("Too many sign-up emails for an existing user of {}; ignoring", TenantContext.require().slug());
         } else if (!existing.isEmailVerified()) {
+            // Not confirmed yet: whoever signs up now chooses the password (an earlier sign-up by someone else who
+            // typed this email can't keep theirs), and the new link replaces the older ones.
+            existing.changePassword(encoder.encode(password), false);
+            existing.setDisplayName(last.isEmpty() ? first : first + " " + last);
+            users.save(existing);
             sendLink(existing, PasswordToken.Purpose.VERIFY, templeName, baseUrl);
         } else if (existing.isActive()) {
             sendLink(existing, PasswordToken.Purpose.RESET, templeName, baseUrl);   // "you already have an account"
@@ -143,13 +159,22 @@ class Passwords {
         return null;
     }
 
-    /** Uses a "confirm your email" link. @return the confirmed user, or empty if the link is unusable */
-    @Transactional
-    java.util.Optional<AppUser> verify(String rawToken) {
+    /** The password given when confirming an email doesn't match the one chosen at sign-up. */
+    static class WrongPassword extends RuntimeException {}
+
+    /**
+     * Uses a "confirm your email" link. The person must also type the password they chose at sign-up, so a link
+     * can't confirm an account someone else set up with this email.
+     * @return the confirmed user, or empty if the link is unusable
+     * @throws WrongPassword if the link is fine but the password isn't (the link stays usable)
+     */
+    @Transactional(noRollbackFor = WrongPassword.class)
+    java.util.Optional<AppUser> verify(String rawToken, String password) {
         var token = rawToken == null ? null : tokens.findByTokenHash(sha256(rawToken)).orElse(null);
         if (token == null || !token.usable() || token.getPurpose() != PasswordToken.Purpose.VERIFY) return java.util.Optional.empty();
         var user = users.findById(token.getUserId()).filter(AppUser::isActive).orElse(null);
         if (user == null) return java.util.Optional.empty();
+        if (password == null || !encoder.matches(password, user.getPasswordHash())) throw new WrongPassword();
         user.markEmailVerified();
         token.markUsed();
         log.info("Email confirmed for an app user of {}", TenantContext.require().slug());

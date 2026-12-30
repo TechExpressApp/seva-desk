@@ -72,7 +72,7 @@ class NityaSevakCheckoutTests extends PostgresTestBase {
                 .andExpect(redirectedUrl("/donate?error=Please+choose+a+donation+option.#give"));
         mvc.perform(post("/donate/checkout").with(host(SITE)).param("campaign", "nitya-sevak")
                         .param("campaignLevel", "other").param("campaignAmount", "abc"))
-                .andExpect(redirectedUrl("/donate?error=Please+enter+an+amount+between+%241+and+%2450%2C000.#give"));
+                .andExpect(redirectedUrl("/donate?error=Please+enter+an+amount+between+%245+and+%2450%2C000.#give"));
         verify(checkout, never()).start(any(), anyString(), anyString());
     }
 

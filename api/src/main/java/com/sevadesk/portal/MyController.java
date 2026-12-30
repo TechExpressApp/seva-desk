@@ -311,8 +311,8 @@ class MyController {
             if (o.fund() != null) fund = o.fund();
         } else {
             if (!donate.allowOther() || r.amount() == null || r.amount().scale() > 2
-                    || r.amount().compareTo(BigDecimal.ONE) < 0 || r.amount().compareTo(new BigDecimal("50000")) > 0) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter an amount between $1 and $50,000.");
+                    || r.amount().compareTo(new BigDecimal("5")) < 0 || r.amount().compareTo(new BigDecimal("50000")) > 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter an amount between $5 and $50,000.");
             }
             amount = r.amount().setScale(2);
             label = "Donation";

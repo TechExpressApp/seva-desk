@@ -53,7 +53,7 @@ import { DonateOptions, frequencyLabel } from './me.models';
                   <input type="radio" name="amount" value="other" [ngModel]="choice()" (ngModelChange)="choice.set($event)" />
                   <span>Other amount</span>
                   <p-inputnumber [ngModel]="other()" (ngModelChange)="other.set($event); choice.set('other')" mode="currency"
-                                 [currency]="o.currency" [min]="1" [max]="50000" inputId="other" placeholder="0" />
+                                 [currency]="o.currency" [min]="5" [max]="50000" inputId="other" placeholder="0" />
                 </label>
               }
             </fieldset>
@@ -147,7 +147,7 @@ export class Donate implements OnInit {
 
   async give(): Promise<void> {
     const c = this.choice();
-    if (c === 'other' && !(this.other() && this.other()! >= 1)) return this.error.set('Please enter an amount.');
+    if (c === 'other' && !(this.other() && this.other()! >= 5)) return this.error.set('Please enter an amount of at least $5.');
     this.busy.set(true);
     this.error.set(null);
     try {

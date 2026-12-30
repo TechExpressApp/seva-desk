@@ -44,7 +44,9 @@ public class Event extends TenantScopedEntity {
     public String getSummary() { return summary; }
     public void setSummary(String v) { summary = v; }
     public String getDescription() { return description; }
-    public void setDescription(String v) { description = v; }
+    public void setDescription(String v) { description = com.sevadesk.platform.SafeHtml.clean(v); }
+    /** The description as the website shows it: cleaned again, so rows saved before cleaning existed are safe too. */
+    public String getSafeDescription() { return com.sevadesk.platform.SafeHtml.clean(description); }
     public Instant getStartsAt() { return startsAt; }
     public void setStartsAt(Instant v) { startsAt = v; }
     public Instant getEndsAt() { return endsAt; }

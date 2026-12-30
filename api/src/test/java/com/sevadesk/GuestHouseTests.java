@@ -210,7 +210,7 @@ class GuestHouseTests extends PostgresTestBase {
 
     private String readyDevotee(String email) throws Exception {
         call(post("/api/auth/signup"), null, signUp("Guest", "Devotee", email, "gita-108!"), 202);
-        call(post("/api/auth/verify-email"), null, "{\"token\":\"%s\"}".formatted(lastLink(email, "/app/verify-email")), 200);
+        call(post("/api/auth/verify-email"), null, "{\"token\":\"%s\",\"password\":\"gita-108!\"}".formatted(lastLink(email, "/app/verify-email")), 200);
         return login(email, "gita-108!", 200);
     }
 

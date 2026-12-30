@@ -65,7 +65,7 @@ class DonateTests extends PostgresTestBase {
     void invalidAmountsGoBackToTheFormWithAMessage() throws Exception {
         mvc.perform(post("/donate/checkout").with(host(SITE)).param("frequency", "ONE_TIME")
                         .param("option", "other").param("otherAmount", "abc"))
-                .andExpect(redirectedUrl("/donate?error=Please+enter+an+amount+between+%241+and+%2450%2C000.#give"));
+                .andExpect(redirectedUrl("/donate?error=Please+enter+an+amount+between+%245+and+%2450%2C000.#give"));
         mvc.perform(post("/donate/checkout").with(host(SITE)).param("frequency", "DAILY").param("option", "0"))
                 .andExpect(redirectedUrl("/donate?error=Please+choose+how+often+to+give.#give"));
     }

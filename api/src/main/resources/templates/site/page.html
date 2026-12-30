@@ -36,7 +36,7 @@
   </section>
 </main>
 <footer th:replace="~{site/layout :: footer}"></footer>
-<script th:if="${campaign != null and onlineEnabled}">
+<script th:if="${campaign != null and onlineEnabled}" th:attr="nonce=${cspNonce}">
   // Typing in "Any amount you like" chooses that option.
   document.querySelectorAll('[data-picks-other]').forEach(function (input) {
     input.addEventListener('focus', function () {

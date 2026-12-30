@@ -109,7 +109,7 @@
   </div>
 </main>
 <footer th:replace="~{site/layout :: footer}"></footer>
-<script>
+<script th:attr="nonce=${cspNonce}">
   // Choosing pickup or ship-to-home shows/hides the address and recalculates the total straight away
   // (what was typed is kept). Without JavaScript, the "Update total" button does the same.
   (function () {

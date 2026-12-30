@@ -3,6 +3,10 @@ spring:
     locations: classpath:db/migration,classpath:db/tenants,classpath:db/dev
 
 sevadesk:
+  limits:
+    # every test request comes from the same address: per-address limits are tested on RateLimits itself
+    login-failures-per-address: 100000
+    public-forms-per-address: 100000
   website:
     youtube: false        # the home page doesn't call YouTube in tests
   tenancy:

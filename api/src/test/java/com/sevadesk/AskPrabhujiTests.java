@@ -115,15 +115,21 @@ class AskPrabhujiTests extends PostgresTestBase {
                 .containsEntry("phone", "+17325550111").containsEntry("source", "Ask Prabhuji")
                 .containsEntry("consent_email", false).containsEntry("consent_whatsapp", false);
 
-        // signing in again with the box ticked: the same contact, now with consent
+        // signing in again with the box ticked: the same contact, and still no consent: anyone can type any email, so
+        // the form never turns consent on for someone already in Contacts (they may have unsubscribed)
         signIn("Gauri Devi Dasi", "gauri@chat.test", null, true);
         assertThat(sql.queryForObject("select count(*) from contact where email = 'gauri@chat.test'", Integer.class)).isOne();
         assertThat(sql.queryForMap("select consent_email, consent_whatsapp from contact where email = 'gauri@chat.test'"))
-                .containsEntry("consent_email", true).containsEntry("consent_whatsapp", false);   // only the channel given
+                .containsEntry("consent_email", false).containsEntry("consent_whatsapp", false);
+
+        // a new person with the box ticked: consent for the channel given
+        signIn("Radha Devi", "radha@chat.test", null, true);
+        assertThat(sql.queryForMap("select consent_email, consent_whatsapp from contact where email = 'radha@chat.test'"))
+                .containsEntry("consent_email", true).containsEntry("consent_whatsapp", false);
 
         // and not ticking it later doesn't take consent away
-        signIn("Gauri Devi Dasi", "gauri@chat.test", null, false);
-        assertThat(sql.queryForObject("select consent_email from contact where email = 'gauri@chat.test'", Boolean.class)).isTrue();
+        signIn("Radha Devi", "radha@chat.test", null, false);
+        assertThat(sql.queryForObject("select consent_email from contact where email = 'radha@chat.test'", Boolean.class)).isTrue();
 
         // someone already in Contacts (by email) is linked, not duplicated, and keeps their details
         sql.update("""
@@ -132,7 +138,7 @@ class AskPrabhujiTests extends PostgresTestBase {
         signIn("Madhav Das", "MADHAVA@chat.test", null, true);
         assertThat(sql.queryForList("select first_name from contact where email ilike 'madhava@chat.test'", String.class))
                 .containsExactly("Madhava");
-        assertThat(sql.queryForObject("select consent_email from contact where email = 'madhava@chat.test'", Boolean.class)).isTrue();
+        assertThat(sql.queryForObject("select consent_email from contact where email = 'madhava@chat.test'", Boolean.class)).isFalse();
         assertThat(sql.queryForObject("""
                 select count(*) from chat_visitor v join contact c on c.id = v.contact_id where c.email = 'madhava@chat.test'""",
                 Integer.class)).isOne();

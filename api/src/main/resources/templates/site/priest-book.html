@@ -17,10 +17,10 @@
   <form class="card form priest-day" method="get" th:action="@{/priest-services/{id}/book(id=${s.id})}">
     <div class="row">
       <label>Day
-        <input type="date" name="date" th:value="${date}" th:min="${first}" th:max="${last}" required onchange="this.form.submit()">
+        <input type="date" name="date" th:value="${date}" th:min="${first}" th:max="${last}" required data-submit-on-change>
       </label>
       <label th:if="${priests.size() > 1}">Priest
-        <select name="priestId" onchange="this.form.date.value && this.form.submit()">
+        <select name="priestId" data-submit-on-change="date">
           <option value="">Any priest</option>
           <option th:each="p : ${priests}" th:value="${p.id}" th:text="${p.name}"
                   th:selected="${v.priestId != null and v.priestId == p.id.toString()}">Priest</option>
