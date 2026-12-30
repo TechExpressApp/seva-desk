@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{site/layout :: head('Guest house',
+      'Stay at the ' + ${temple.name} + ' guest house. See the rooms and free nights, and request a stay online.')}"></head>
+<body>
+<header th:replace="~{site/layout :: header}"></header>
+<main class="wrap section">
+  <p class="eyebrow">Guest house</p>
+  <h1>Stay with us</h1>
+  <p class="lead-in">Choose a room and your dates. The temple approves your request by email, then you pay online to
+    confirm your stay. Check-in from <b th:text="${checkInTime}">3:00 PM</b>, check-out by
+    <b th:text="${checkOutTime}">11:00 AM</b>.</p>
+
+  <p class="muted" th:if="${rooms.isEmpty()}">Guest rooms will be listed here soon. Please
+    <a href="/contact-us">contact the temple</a> to arrange a stay.</p>
+  <div class="cards guest-rooms" th:unless="${rooms.isEmpty()}">
+    <article class="card guest-room" th:each="r : ${rooms}">
+      <h3 th:text="${r.name}">Room</h3>
+      <p class="facts">
+        <b th:text="${money.of(r.pricePerNight)} + ' a night'">$85 a night</b>
+        <span th:text="'Up to ' + ${r.maxGuests} + (${r.maxGuests == 1} ? ' guest' : ' guests')">Up to 4 guests</span>
+      </p>
+      <p th:if="${r.description}" th:text="${r.description}">Description</p>
+      <a class="btn" th:href="@{/guest-house/{id}/book(id=${r.id})}">See free nights &amp; book</a>
+    </article>
+  </div>
+</main>
+<footer th:replace="~{site/layout :: footer}"></footer>
+</body>
+</html>

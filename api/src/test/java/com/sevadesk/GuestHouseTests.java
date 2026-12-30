@@ -142,6 +142,66 @@ class GuestHouseTests extends PostgresTestBase {
         assertThat(avail.get("taken").get(room).size()).isZero();
     }
 
+    @Test
+    void aWebsiteVisitorRequestsWithoutAnAccountAndPaysFromTheirOwnLink() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 6);
+        LocalDate in = LocalDate.now().plusDays(3), out = in.plusDays(2);
+        String room = call(post("/api/guesthouse/rooms"), admin, """
+                {"name":"Govardhan %s","description":"Garden view","pricePerNight":60,"maxGuests":3,
+                 "instructions":"Door code 9876.","active":true}""".formatted(tag), 201).get("id").asText();
+
+        String list = page(get("/guest-house")).getContentAsString();
+        assertThat(list).contains("Govardhan " + tag).contains("/guest-house/" + room + "/book").doesNotContain("Door code");
+        String form = page(get("/guest-house/" + room + "/book").param("checkIn", in.toString()).param("checkOut", out.toString()))
+                .getContentAsString();
+        assertThat(form).contains("2 nights: $120.00 in total").contains("class=\"free\"").doesNotContain("Door code");
+
+        // a missing phone is refused, with the answers kept
+        var refused = page(post("/guest-house/" + room + "/book").param("checkIn", in.toString()).param("checkOut", out.toString())
+                .param("guests", "2").param("name", "Radha Visitor " + tag).param("email", "visit-" + tag + "@example.com"));
+        assertThat(refused.getStatus()).isEqualTo(422);
+        assertThat(refused.getContentAsString()).contains("phone number").contains("Radha Visitor " + tag);
+
+        String email = "visit-" + tag + "@example.com";
+        var made = page(post("/guest-house/" + room + "/book").param("checkIn", in.toString()).param("checkOut", out.toString())
+                .param("guests", "2").param("name", "Radha Visitor " + tag).param("email", email)
+                .param("phone", "+1 732 555 0199").param("note", "Late arrival"));
+        assertThat(made.getStatus()).isEqualTo(302);
+        var link = Pattern.compile("/guest-house/booking/([0-9a-f-]{36})\\?key=([A-Za-z0-9_-]+)&new=1").matcher(made.getRedirectedUrl());
+        assertThat(link.find()).as(made.getRedirectedUrl()).isTrue();
+        String id = link.group(1), key = link.group(2);
+        verify(mailer).send(eq(email), contains("request received"), contains("/guest-house/booking/" + id + "?key=" + key));
+
+        // the page needs the right key; the nights are now taken
+        assertThat(page(get("/guest-house/booking/" + id).param("key", "wrong")).getStatus()).isEqualTo(404);
+        assertThat(page(get("/guest-house/booking/" + id).param("key", key)).getContentAsString())
+                .contains("Waiting for the temple").contains("$120.00");
+        assertThat(page(get("/guest-house/" + room + "/book")).getContentAsString()).contains("class=\"taken\"");
+        var clash = page(post("/guest-house/" + room + "/book").param("checkIn", in.plusDays(1).toString())
+                .param("checkOut", out.plusDays(1).toString()).param("guests", "1").param("name", "Other " + tag)
+                .param("email", "other-" + tag + "@example.com").param("phone", "+1 732 555 0198"));
+        assertThat(clash.getContentAsString()).contains("already taken");
+
+        // staff see it with the other requests, approve it: the email links back to the visitor's page
+        assertThat(call(get("/api/guesthouse/bookings?status=REQUESTED&from=" + in + "&to=" + out), admin, null, 200).toString()).contains("Radha Visitor " + tag);
+        page(post("/guest-house/booking/" + id + "/pay").param("key", key));          // not approved yet: back to the page
+        org.mockito.Mockito.verify(checkout, never()).start(any());
+        call(post("/api/guesthouse/bookings/" + id + "/approve"), admin, "{}", 200);
+        verify(mailer).send(eq(email), contains("Approved"), contains("/guest-house/booking/" + id + "?key=" + key));
+
+        when(checkout.start(any())).thenReturn(new OrderCheckout.Started("cs_v_" + tag, "https://stripe.test/visitor"));
+        assertThat(page(post("/guest-house/booking/" + id + "/pay").param("key", "wrong")).getRedirectedUrl()).contains("error=");
+        assertThat(page(post("/guest-house/booking/" + id + "/pay").param("key", key)).getRedirectedUrl()).isEqualTo("https://stripe.test/visitor");
+        TenantContext.runAs(somerset(), () ->
+                events.publishEvent(new CheckoutPaid("guesthouse", id, "cs_v_" + tag, "pi_v_" + tag, new BigDecimal("120"), Instant.now())));
+        verify(mailer).send(eq(email), contains("Booking confirmed"), contains("Door code 9876."));
+        assertThat(page(get("/guest-house/booking/" + id).param("key", key)).getContentAsString()).contains("Confirmed and paid");
+    }
+
+    private org.springframework.mock.web.MockHttpServletResponse page(MockHttpServletRequestBuilder req) throws Exception {
+        return mvc.perform(req.with(host(SITE))).andReturn().getResponse();
+    }
+
     private static String request(String room, LocalDate in, LocalDate out, int guests) {
         return """
                 {"roomId":"%s","checkIn":"%s","checkOut":"%s","guests":%d,"phone":"+1 732 555 0100","note":"Arriving by car"}"""

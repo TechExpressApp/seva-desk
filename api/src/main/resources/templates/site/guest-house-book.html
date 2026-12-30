@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{site/layout :: head('Book: ' + ${room.name}, 'Request a stay in ' + ${room.name} + ' at the ' + ${temple.name} + ' guest house.')}"></head>
+<body>
+<header th:replace="~{site/layout :: header}"></header>
+<main class="wrap section narrow">
+  <p class="eyebrow"><a href="/guest-house">Guest house</a></p>
+  <h1 th:text="${room.name}">Room</h1>
+  <p class="lead-in">
+    <b th:text="${money.of(room.pricePerNight)} + ' a night'">$85 a night</b> ·
+    <span th:text="'up to ' + ${room.maxGuests} + (${room.maxGuests == 1} ? ' guest' : ' guests')">up to 4 guests</span> ·
+    check-in from <span th:text="${checkInTime}">3:00 PM</span>, check-out by <span th:text="${checkOutTime}">11:00 AM</span>
+    <th:block th:if="${room.description}"><br><span th:text="${room.description}">Description</span></th:block>
+  </p>
+
+  <section class="guest-calendar" aria-labelledby="cal-title">
+    <h2 id="cal-title">Free nights</h2>
+    <p class="muted small"><span class="key free"></span> free <span class="key taken"></span> booked
+      · a night is the date you sleep there</p>
+    <div class="months">
+      <table class="month" th:each="m : ${months}">
+        <caption th:text="${m.title}">January 2027</caption>
+        <thead><tr><th scope="col" abbr="Monday">M</th><th scope="col" abbr="Tuesday">T</th><th scope="col" abbr="Wednesday">W</th>
+          <th scope="col" abbr="Thursday">T</th><th scope="col" abbr="Friday">F</th><th scope="col" abbr="Saturday">S</th>
+          <th scope="col" abbr="Sunday">S</th></tr></thead>
+        <tbody>
+          <tr th:each="w : ${m.weeks}">
+            <td th:each="d : ${w}" th:class="${d.state}" th:attr="aria-label=${d.label}"
+                th:text="${d.day > 0} ? ${d.day} : ''">1</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="err" th:if="${error}" th:text="${error}" role="alert">Error</p>
+  <form class="card form guest-request" method="post" th:action="@{/guest-house/{id}/book(id=${room.id})}" novalidate>
+    <div class="row">
+      <label>Check-in <input type="date" name="checkIn" th:value="${v.checkIn}" th:min="${today}" th:max="${lastDay}" required></label>
+      <label>Check-out <input type="date" name="checkOut" th:value="${v.checkOut}" th:min="${today}" th:max="${lastDay}" required></label>
+      <label>Guests <input type="number" name="guests" th:value="${v.guests ?: 1}" min="1" th:max="${room.maxGuests}" required></label>
+    </div>
+    <p class="total" th:if="${nights}" role="status"
+       th:text="${nights} + (${nights == 1} ? ' night' : ' nights') + ': ' + ${money.of(total)} + ' in total'">2 nights: $170</p>
+    <button class="btn ghost" type="submit" formmethod="get" formnovalidate>See the total</button>
+
+    <div class="row">
+      <label>Full name <input name="name" th:value="${v.name}" required maxlength="200" autocomplete="name"></label>
+      <label>Phone <input name="phone" type="tel" th:value="${v.phone}" required maxlength="30" autocomplete="tel" placeholder="+1 732 555 0100"></label>
+    </div>
+    <label>Email address <input name="email" type="email" th:value="${v.email}" required maxlength="254" autocomplete="email"></label>
+    <label>Anything we should know (optional)
+      <textarea name="note" rows="3" maxlength="1000" th:text="${v.note}" placeholder="Arrival time, who is coming…"></textarea>
+    </label>
+    <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+    <button class="btn" type="submit">Request this stay</button>
+    <p class="muted small">Nothing is charged now. The temple approves your request by email, with a link to pay by
+      card; the room is held for you until then.</p>
+  </form>
+</main>
+<footer th:replace="~{site/layout :: footer}"></footer>
+</body>
+</html>

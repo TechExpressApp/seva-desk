@@ -572,3 +572,24 @@ h3 { font-size: 1.2rem; }
   .volunteer-slot { flex-wrap: wrap; }
   .volunteer-slot .btn { width: 100%; text-align: center; }
 }
+
+/* Guest house: rooms, the free-nights calendar and the request form */
+.guest-room { display: flex; flex-direction: column; gap: 8px; }
+.guest-room .btn { align-self: flex-start; margin-top: auto; }
+.guest-room .facts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; color: var(--ink-soft); font-size: .9rem; }
+.guest-room .facts b { color: var(--brand); font-size: 1.05rem; }
+.guest-calendar { margin: 8px 0 22px; }
+.guest-calendar h2 { margin: 0 0 4px; font-size: 1.25rem; }
+.guest-calendar .months { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 10px; }
+.guest-calendar .month { border-collapse: separate; border-spacing: 3px; font-size: .85rem; }
+.guest-calendar caption { font-weight: 600; text-align: left; padding: 0 3px 4px; color: var(--ink); }
+.guest-calendar th { font-weight: 600; color: var(--ink-soft); width: 32px; text-align: center; }
+.guest-calendar td { width: 32px; height: 30px; text-align: center; border-radius: 6px; }
+.guest-calendar td.free { background: #e8f4ec; color: #1f6b3a; }
+.guest-calendar td.taken { background: #f6dede; color: #8a2a2a; text-decoration: line-through; }
+.guest-calendar td.past { color: #b8b8b8; }
+.guest-calendar .key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-left: 6px; }
+.guest-calendar .key.free { background: #e8f4ec; border: 1px solid #9fcfae; }
+.guest-calendar .key.taken { background: #f6dede; border: 1px solid #e0a8a8; }
+.guest-request .total { margin: 0; font-weight: 600; color: var(--brand); }
+.guest-request .btn.ghost { align-self: flex-start; }

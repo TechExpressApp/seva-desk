@@ -1,6 +1,7 @@
 package com.sevadesk.guesthouse;
 
 import com.sevadesk.contacts.Contact;
+import com.sevadesk.contacts.ContactMatcher;
 import com.sevadesk.contacts.ContactRepository;
 import com.sevadesk.payments.CheckoutPaid;
 import com.sevadesk.payments.OrderCheckout;
@@ -16,7 +17,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -36,12 +42,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * The guest house. Signed-in devotees request a room for some nights; staff approve (or reject); the devotee then pays
  * the full amount on Stripe and the booking is confirmed. Staff can cancel a booking and refund all or part of it on
  * Stripe. Requested, approved and confirmed bookings all hold their nights, so a room is never given twice. A
  * confirmed guest gets the check-in instructions when they pay and again at 6 AM the day before they arrive.
+ * Visitors to the website can also request a room without an account ({@link #requestAsVisitor}); they get a private
+ * link (with an access key) to their booking page, where they pay once it is approved.
  */
 @Service
 public class GuestHouse {
@@ -52,6 +61,9 @@ public class GuestHouse {
     static final int MAX_DAYS_AHEAD = 365;
     /** Bookings in these states hold the room's nights */
     private static final String HOLDING = "('REQUESTED', 'APPROVED', 'CONFIRMED')";
+    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    private static final Pattern PHONE = Pattern.compile("^\\+?[0-9 ()\\-.]{7,30}$");
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     public enum Status { REQUESTED, APPROVED, CONFIRMED, REJECTED, CANCELLED }
 
@@ -70,6 +82,10 @@ public class GuestHouse {
 
     public record Request(UUID roomId, LocalDate checkIn, LocalDate checkOut, int guests, String phone, String note) {}
 
+    /** A request from the website, by someone without an account. */
+    public record VisitorRequest(UUID roomId, LocalDate checkIn, LocalDate checkOut, int guests, String name,
+                                 String email, String phone, String note) {}
+
     /** The nights each room is taken in a date range (a night = the date the guest sleeps there). */
     public record Availability(LocalDate from, LocalDate to, Map<UUID, List<LocalDate>> taken) {}
 
@@ -79,9 +95,13 @@ public class GuestHouse {
     private final TenantRepository tenants;
     private final OrderCheckout checkout;
     private final Mailer mailer;
+    private final ContactMatcher matcher;
+    @PersistenceContext
+    private EntityManager entityManager;
 
     GuestHouse(JdbcTemplate jdbc, ContactRepository contacts, AppUserRepository users, TenantRepository tenants,
-               OrderCheckout checkout, Mailer mailer) {
+               OrderCheckout checkout, Mailer mailer, ContactMatcher matcher) {
+        this.matcher = matcher;
         this.jdbc = jdbc;
         this.contacts = contacts;
         this.users = users;
@@ -168,36 +188,71 @@ public class GuestHouse {
     /** A devotee asks for a room; it is held for them until staff decide. */
     @Transactional
     public Booking request(String email, Request r) {
+        Room room = checkStay(r.roomId(), r.checkIn(), r.checkOut(), r.guests());
+        Contact c = contactFor(email);
+        return create(room, c.getId(), email, c.getFullName(), blank(r.phone()), r.guests(), r.checkIn(), r.checkOut(),
+                r.note(), null, null);
+    }
+
+    /**
+     * A website visitor (no account) asks for a room; it is held for them until staff decide. They are matched to an
+     * existing contact by email, phone or name, or a new contact is made.
+     * @param baseUrl the website's address, for the link to their booking page in the email
+     */
+    @Transactional
+    public Booking requestAsVisitor(VisitorRequest v, String baseUrl) {
+        String name = required(v.name(), "Please give your full name.");
+        String email = required(v.email(), "Please give your email address, so we can confirm your booking.");
+        if (!EMAIL.matcher(email).matches() || email.length() > 254) throw new IllegalArgumentException("That email address doesn't look right.");
+        String phone = required(v.phone(), "Please give a phone number.");
+        if (!PHONE.matcher(phone).matches()) throw new IllegalArgumentException("That phone number doesn't look right.");
+        if (name.length() > 200) throw new IllegalArgumentException("Please shorten your name.");
+        if (v.note() != null && v.note().length() > 1000) throw new IllegalArgumentException("Please keep the note under 1,000 characters.");
+        Room room = checkStay(v.roomId(), v.checkIn(), v.checkOut(), v.guests());
+        String mail = email.toLowerCase(Locale.ROOT);
+        UUID contactId = matcher.findOrCreate(ContactMatcher.DonorDetails.fromFullName(name, mail, phone), "Guest house booking")
+                .map(m -> m.contact().getId()).orElseGet(() -> contactFor(mail).getId());
+        entityManager.flush();                                        // the contact row must exist for the insert below
+        return create(room, contactId, mail, name, phone, v.guests(), v.checkIn(), v.checkOut(), v.note(), newKey(), baseUrl);
+    }
+
+    /** Checks the dates and guests and locks the room. @return the room */
+    private Room checkStay(UUID roomId, LocalDate checkIn, LocalDate checkOut, int guests) {
         LocalDate today = today();
-        if (r.checkIn() == null || r.checkOut() == null) throw new IllegalArgumentException("Choose the check-in and check-out dates.");
-        if (r.checkIn().isBefore(today)) throw new IllegalArgumentException("Check-in can't be in the past.");
-        if (!r.checkOut().isAfter(r.checkIn())) throw new IllegalArgumentException("Check-out must be after check-in.");
-        long nights = ChronoUnit.DAYS.between(r.checkIn(), r.checkOut());
+        if (checkIn == null || checkOut == null) throw new IllegalArgumentException("Choose the check-in and check-out dates.");
+        if (checkIn.isBefore(today)) throw new IllegalArgumentException("Check-in can't be in the past.");
+        if (!checkOut.isAfter(checkIn)) throw new IllegalArgumentException("Check-out must be after check-in.");
+        long nights = ChronoUnit.DAYS.between(checkIn, checkOut);
         if (nights > MAX_NIGHTS) throw new IllegalArgumentException("A stay can be up to " + MAX_NIGHTS + " nights.");
-        if (r.checkIn().isAfter(today.plusDays(MAX_DAYS_AHEAD))) throw new IllegalArgumentException("Rooms can be booked up to a year ahead.");
+        if (checkIn.isAfter(today.plusDays(MAX_DAYS_AHEAD))) throw new IllegalArgumentException("Rooms can be booked up to a year ahead.");
         // lock the room, so two requests for the same nights can't both get in
         Room room = jdbc.query("select * from guest_room where id = ? and active for update",
-                rs -> rs.next() ? room(rs) : null, r.roomId());
+                rs -> rs.next() ? room(rs) : null, roomId);
         if (room == null) throw new IllegalArgumentException("That room isn't open for booking.");
-        if (r.guests() < 1 || r.guests() > room.maxGuests()) {
+        if (guests < 1 || guests > room.maxGuests()) {
             throw new IllegalArgumentException(room.name() + " is for up to " + room.maxGuests() + (room.maxGuests() == 1 ? " guest." : " guests."));
         }
         Integer clash = jdbc.queryForObject("select count(*) from guest_booking where room_id = ? and status in " + HOLDING
-                + " and check_in < ? and check_out > ?", Integer.class, room.id(), Date.valueOf(r.checkOut()), Date.valueOf(r.checkIn()));
+                + " and check_in < ? and check_out > ?", Integer.class, room.id(), Date.valueOf(checkOut), Date.valueOf(checkIn));
         if (clash != null && clash > 0) throw new IllegalArgumentException("Sorry, " + room.name() + " is already taken on some of those nights.");
+        return room;
+    }
 
-        Contact c = contactFor(email);
+    private Booking create(Room room, UUID contactId, String email, String guestName, String phone, int guests,
+                           LocalDate checkIn, LocalDate checkOut, String note, String key, String baseUrl) {
+        long nights = ChronoUnit.DAYS.between(checkIn, checkOut);
         BigDecimal amount = room.pricePerNight().multiply(BigDecimal.valueOf(nights));
         UUID id = jdbc.queryForObject("""
                 insert into guest_booking (tenant_id, room_id, contact_id, email, guest_name, phone, guests, check_in, check_out,
-                                           amount, guest_note)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id""", UUID.class,
-                TenantContext.require().id(), room.id(), c.getId(), email, c.getFullName(), blank(r.phone()), r.guests(),
-                Date.valueOf(r.checkIn()), Date.valueOf(r.checkOut()), amount, blank(r.note()));
+                                           amount, guest_note, access_key)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id""", UUID.class,
+                TenantContext.require().id(), room.id(), contactId, email, guestName, phone, guests,
+                Date.valueOf(checkIn), Date.valueOf(checkOut), amount, blank(note), key);
         Booking b = booking(id);
-        mailTo(email, c.getFirstName(), "Guest house request received: " + stay(b),
+        mailTo(email, firstName(b), "Guest house request received: " + stay(b),
                 "Thank you for your request to stay at our guest house:\n\n" + summary(b)
-                        + "\n\nWe'll email you once it is approved, with a link to pay and confirm your booking.");
+                        + "\n\nWe'll email you once it is approved, with a link to pay and confirm your booking."
+                        + (key == null ? "" : "\n\nYou can check your booking at any time here:\n" + visitorLink(baseUrl, id, key)));
         String notify = tenant().getNotificationEmail();
         if (notify != null && !notify.isBlank()) {
             mailer.send(notify.strip(), "New guest house request: " + b.guestName() + ", " + stay(b),
@@ -228,6 +283,68 @@ public class GuestHouse {
                 BigDecimal.ZERO, null, email, baseUrl + "/app/guesthouse?paid=1", baseUrl + "/app/guesthouse"));
         jdbc.update("update guest_booking set checkout_session = ?, updated_at = now() where id = ?", started.sessionId(), id);
         return started.url();
+    }
+
+    /** A booking for its website visitor, who has no account: the key from their link must match. */
+    public Booking forVisitor(UUID id, String key) {
+        String stored;
+        try {
+            stored = jdbc.queryForObject("select access_key from guest_booking where id = ?", String.class, id);
+        } catch (org.springframework.dao.EmptyResultDataAccessException e) {
+            stored = null;
+        }
+        if (stored == null || key == null || !MessageDigest.isEqual(stored.getBytes(StandardCharsets.UTF_8),
+                key.getBytes(StandardCharsets.UTF_8))) {
+            throw new IllegalArgumentException("That link isn't valid. Please use the link in your email.");
+        }
+        return booking(id);
+    }
+
+    /** The key in a website visitor's links (for the website's redirect after they ask); null for app bookings. */
+    public String accessKey(UUID id) {
+        return jdbc.queryForObject("select access_key from guest_booking where id = ?", String.class, id);
+    }
+
+    public boolean paymentsEnabled() {
+        return checkout.enabled();
+    }
+
+    /** Opens Stripe for an approved booking of a website visitor. @return the Stripe page to send them to */
+    @Transactional
+    public String payAsVisitor(UUID id, String key, String baseUrl) {
+        Booking b = forVisitor(id, key);
+        if (b.status() == Status.CONFIRMED) throw new IllegalArgumentException("This booking is already paid.");
+        if (b.status() != Status.APPROVED) throw new IllegalArgumentException("This booking is waiting for approval.");
+        if (b.checkIn().isBefore(today())) throw new IllegalArgumentException("The check-in date has passed.");
+        String link = visitorLink(baseUrl, id, key);
+        var started = checkout.start(new OrderCheckout.Payment(KIND, b.id().toString(),
+                "Guest house: " + b.roomName() + ", " + stay(b),
+                List.of(new OrderCheckout.Line(b.roomName() + ": " + b.nights() + (b.nights() == 1 ? " night" : " nights")
+                        + " (" + stay(b) + ")", b.amount(), 1)),
+                BigDecimal.ZERO, null, b.email(), link + "&paid=1", link));
+        jdbc.update("update guest_booking set checkout_session = ?, updated_at = now() where id = ?", started.sessionId(), id);
+        return started.url();
+    }
+
+    /** Where the guest pays: their website booking page if they asked there, otherwise the app. */
+    private String payLink(UUID id, String baseUrl) {
+        String key = accessKey(id);
+        return key == null ? baseUrl + "/app/guesthouse" : visitorLink(baseUrl, id, key);
+    }
+
+    private static String visitorLink(String baseUrl, UUID id, String key) {
+        return (baseUrl == null ? "" : baseUrl) + "/guest-house/booking/" + id + "?key=" + key;
+    }
+
+    private static String newKey() {
+        byte[] b = new byte[24];
+        RANDOM.nextBytes(b);
+        return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(b);
+    }
+
+    private static String required(String v, String message) {
+        if (v == null || v.isBlank()) throw new IllegalArgumentException(message);
+        return v.strip();
     }
 
     /** Stripe's webhook: the booking is paid, so it is confirmed. Repeat deliveries do nothing. */
@@ -273,7 +390,7 @@ public class GuestHouse {
         mailTo(b.email(), firstName(b), "Approved: please pay to confirm your stay, " + stay(b),
                 "Good news: your guest house request is approved.\n\n" + summary(b)
                         + (blank(note) == null ? "" : "\n\nNote from the temple: " + note.strip())
-                        + "\n\nPlease pay " + money(b.amount()) + " to confirm your booking:\n" + baseUrl + "/app/guesthouse"
+                        + "\n\nPlease pay " + money(b.amount()) + " to confirm your booking:\n" + payLink(b.id(), baseUrl)
                         + "\n\nThe room is held for you until you pay.");
         return b;
     }
@@ -284,7 +401,7 @@ public class GuestHouse {
         mailTo(b.email(), firstName(b), "Guest house request: " + stay(b),
                 "We're sorry, we can't offer the room for these dates:\n\n" + summary(b)
                         + (blank(reason) == null ? "" : "\n\nReason: " + reason.strip())
-                        + "\n\nPlease contact the temple if you have questions, or request other dates in the app.");
+                        + "\n\nPlease contact the temple if you have questions, or request other dates.");
         return b;
     }
 
