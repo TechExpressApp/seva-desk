@@ -156,6 +156,12 @@ update tenant set site = $json$
     "email": "info@iskconsomerset.org",
     "address": "490 Demott Ln, Somerset, NJ 08873"
   },
+  "birthday": {
+    "deities": "Sri Sri Radha Madhava",
+    "signature": "Your well wishers\n\nISKCON Somerset Team\n\n490 Demott Ln\nSomerset\nNJ 08873\nUSA\nPhone: 201-208-8976\nEmail: info@iskconsomerset.org",
+    "buttonLabel": "Donate to New Temple project",
+    "buttonUrl": "https://live.iskconsomerset.org/donate"
+  },
   "social": [
     {"label": "YouTube", "url": "https://www.youtube.com/@iskconsomerset"}
   ],

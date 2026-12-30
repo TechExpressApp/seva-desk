@@ -140,6 +140,30 @@ public class Mailer {
     }
 
     /**
+     * Sends an HTML email with a plain-text alternative and an optional hidden copy, from the general address.
+     * @param bcc a hidden copy to this address; null or blank for none
+     * @return true if the email was handed to the mail server
+     */
+    public boolean sendHtmlWithCopy(String to, String subject, String text, String html, String bcc) {
+        if (logLinks) log.info("[dev] HTML email to {}: {}\n{}", to, subject, text);
+        if (!enabled()) return false;
+        try {
+            var message = sender.getObject().createMimeMessage();
+            var helper = new org.springframework.mail.javamail.MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(from);
+            helper.setTo(to);
+            if (bcc != null && !bcc.isBlank() && !bcc.strip().equalsIgnoreCase(to)) helper.setBcc(bcc.strip());
+            helper.setSubject(subject);
+            helper.setText(text, html);
+            sender.getObject().send(message);
+            return true;
+        } catch (MailException | jakarta.mail.MessagingException e) {
+            log.error("Could not send email to {}: {}", to, e.getMessage());
+            return false;
+        }
+    }
+
+    /**
      * Sends a plain-text email with one attachment (e.g. a PDF letter).
      * @throws MailSendFailed with the mail server's reason
      */

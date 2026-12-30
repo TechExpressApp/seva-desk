@@ -40,7 +40,40 @@ class BirthdayGreetingTests extends PostgresTestBase {
     void setUp() {
         clearInvocations(mailer);
         when(mailer.enabled()).thenReturn(true);
-        when(mailer.send(anyString(), anyString(), anyString(), any())).thenReturn(true);
+        when(mailer.sendHtmlWithCopy(anyString(), anyString(), anyString(), anyString(), any())).thenReturn(true);
+    }
+
+    @Test
+    void theEmailUsesTheTemplesWordsWithADonateButton() throws Exception {
+        var settings = new BirthdayGreetings.Settings("Sri Sri Radha Madhava", "Your well wishers\n\nISKCON Somerset Team",
+                "Donate to New Temple project", "https://live.iskconsomerset.org/donate");
+        var g = new BirthdayGreetings.Greeting(UUID.randomUUID(), "x@example.com", "Gopi", "Gopi Krishna <Penugonda>", "Gopi", false);
+        var letter = BirthdayGreetings.letter(g, "ISKCON Somerset", settings);
+        assertThat(letter.subject()).isEqualTo("Birthday blessings from Sri Sri Radha Madhava \u2013 ISKCON Somerset.");
+        assertThat(letter.text()).startsWith("Respected Gopi Krishna <Penugonda>,\n\nPlease accept our humble obeisances")
+                .contains("(SB 5.18.9)").contains("...and be happy.").contains("ISKCON Somerset Team")
+                .endsWith("Donate to New Temple project: https://live.iskconsomerset.org/donate\n");
+        assertThat(letter.html()).contains("Respected Gopi Krishna &lt;Penugonda&gt;,")       // names are escaped
+                .contains("<a href=\"https://live.iskconsomerset.org/donate\"").contains(">Donate to New Temple project</a>");
+        var family = BirthdayGreetings.letter(new BirthdayGreetings.Greeting(UUID.randomUUID(), "x@example.com", "Gopi",
+                "Gopi Krishna", "Radhika", true), "ISKCON Somerset", settings);
+        assertThat(family.text()).contains("Wishing Radhika a very Happy Birthday!").contains("upon Radhika today")
+                .contains("Radhika\u2019s spiritual welfare");
+        // a temple without settings still gets a sensible email, without a button
+        var plain = BirthdayGreetings.letter(g, "Temple", BirthdayGreetings.Settings.from(null, "Temple"));
+        assertThat(plain.html()).doesNotContain("<a href");
+
+        String out = System.getenv("BIRTHDAY_SAMPLE_DIR");                // write a sample, when checking by hand
+        if (out != null) {
+            var sample = BirthdayGreetings.letter(new BirthdayGreetings.Greeting(UUID.randomUUID(), "x@example.com",
+                    System.getenv("BIRTHDAY_SAMPLE_FIRST"), System.getenv("BIRTHDAY_SAMPLE_NAME"), System.getenv("BIRTHDAY_SAMPLE_FIRST"), false),
+                    "ISKCON Somerset", new BirthdayGreetings.Settings("Sri Sri Radha Madhava",
+                            "Your well wishers\n\nISKCON Somerset Team\n\n490 Demott Ln\nSomerset\nNJ 08873\nUSA\nPhone: 201-208-8976\nEmail: info@iskconsomerset.org",
+                            "Donate to New Temple project", "https://live.iskconsomerset.org/donate"));
+            java.nio.file.Files.writeString(java.nio.file.Path.of(out, "subject.txt"), sample.subject());
+            java.nio.file.Files.writeString(java.nio.file.Path.of(out, "body.txt"), sample.text());
+            java.nio.file.Files.writeString(java.nio.file.Path.of(out, "body.html"), sample.html());
+        }
     }
 
     @Test
@@ -72,10 +105,14 @@ class BirthdayGreetingTests extends PostgresTestBase {
             greetings.sendFor(today);
             greetings.sendFor(today);                                       // again (e.g. after a restart): nothing new
         });
-        verify(mailer, times(1)).send(eq(email), eq("Happy birthday, Bhakta" + tag + "!"), contains("we wish you a very happy birthday"), eq(copyTo()));
-        verify(mailer, times(1)).send(eq(email), eq("Happy birthday to Radha" + tag + "!"), contains("we wish Radha" + tag), eq(copyTo()));
-        verify(mailer, never()).send(eq(email), contains("Gopal" + tag), anyString(), any());   // not the child's birthday
-        verify(mailer, never()).send(eq(optedOut), anyString(), anyString(), any());
+        String subject = "Birthday blessings from Sri Sri Radha Madhava \u2013 ISKCON Somerset.";
+        verify(mailer, times(1)).sendHtmlWithCopy(eq(email), eq(subject), contains("Wishing you a very Happy Birthday!"),
+                contains("Donate to New Temple project"), eq(copyTo()));
+        verify(mailer, times(1)).sendHtmlWithCopy(eq(email), eq(subject), contains("Wishing Radha" + tag + " a very Happy Birthday!"),
+                contains("Radha" + tag), eq(copyTo()));
+        verify(mailer, times(2)).sendHtmlWithCopy(eq(email), anyString(), contains("Respected Bhakta" + tag + " Das,"), anyString(), any());
+        verify(mailer, never()).sendHtmlWithCopy(eq(email), anyString(), contains("Gopal" + tag), anyString(), any());   // not the child's birthday
+        verify(mailer, never()).sendHtmlWithCopy(eq(optedOut), anyString(), anyString(), anyString(), any());
     }
 
     @Test
