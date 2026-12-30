@@ -150,6 +150,7 @@ public class BirthdayGreetings {
             + "service they will think of each other’s welfare. Therefore let us all engage in the service of the "
             + "supreme transcendence, Lord Śrī Kṛṣṇa, and always remain absorbed in thought of Him.";
     static final String VERSE_SOURCE = "SB 5.18.9";
+    static final String OPT_OUT = "If you would rather not receive these emails, just reply and let us know.";
     static final String[] MANTRA = {"Hare Kṛṣṇa Hare Kṛṣṇa Kṛṣṇa Kṛṣṇa Hare Hare",
             "Hare Rāma Hare Rāma Rāma Rāma Hare Hare"};
 
@@ -175,6 +176,7 @@ public class BirthdayGreetings {
                 .append("Please Chant:\n").append(MANTRA[0]).append("\n").append(MANTRA[1]).append("\n...and be happy.\n\n")
                 .append(s.signature()).append("\n");
         if (s.hasButton()) t.append("\n").append(s.buttonLabel()).append(": ").append(s.buttonUrl()).append("\n");
+        t.append("\n").append(OPT_OUT).append("\n");
 
         String p = "<p style=\"margin:0 0 16px\">";
         StringBuilder h = new StringBuilder();
@@ -198,6 +200,8 @@ public class BirthdayGreetings {
                     .append("text-decoration:none;font-family:Arial,sans-serif;font-size:16px;font-weight:bold\">")
                     .append(esc(s.buttonLabel())).append("</a></p>");
         }
+        h.append("<p style=\"margin:0 0 20px;font-family:Arial,sans-serif;font-size:12px;line-height:1.5;color:#8a8a8a\">")
+                .append(esc(OPT_OUT)).append("</p>");
         h.append("</td></tr></table></td></tr></table></body></html>");
         return new Letter(subject, t.toString(), h.toString());
     }

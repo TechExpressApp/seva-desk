@@ -52,7 +52,8 @@ class BirthdayGreetingTests extends PostgresTestBase {
         assertThat(letter.subject()).isEqualTo("Birthday blessings from Sri Sri Radha Madhava \u2013 ISKCON Somerset.");
         assertThat(letter.text()).startsWith("Respected Gopi Krishna <Penugonda>,\n\nPlease accept our humble obeisances")
                 .contains("(SB 5.18.9)").contains("...and be happy.").contains("ISKCON Somerset Team")
-                .endsWith("Donate to New Temple project: https://live.iskconsomerset.org/donate\n");
+                .contains("Donate to New Temple project: https://live.iskconsomerset.org/donate\n")
+                .endsWith("\nIf you would rather not receive these emails, just reply and let us know.\n");
         assertThat(letter.html()).contains("Respected Gopi Krishna &lt;Penugonda&gt;,")       // names are escaped
                 .contains("<a href=\"https://live.iskconsomerset.org/donate\"").contains(">Donate to New Temple project</a>");
         var family = BirthdayGreetings.letter(new BirthdayGreetings.Greeting(UUID.randomUUID(), "x@example.com", "Gopi",
@@ -61,7 +62,7 @@ class BirthdayGreetingTests extends PostgresTestBase {
                 .contains("Radhika\u2019s spiritual welfare");
         // a temple without settings still gets a sensible email, without a button
         var plain = BirthdayGreetings.letter(g, "Temple", BirthdayGreetings.Settings.from(null, "Temple"));
-        assertThat(plain.html()).doesNotContain("<a href");
+        assertThat(plain.html()).doesNotContain("<a href").contains("just reply and let us know.");
 
         String out = System.getenv("BIRTHDAY_SAMPLE_DIR");                // write a sample, when checking by hand
         if (out != null) {
