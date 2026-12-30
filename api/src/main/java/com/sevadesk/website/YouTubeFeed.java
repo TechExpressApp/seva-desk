@@ -28,7 +28,9 @@ import java.util.regex.Pattern;
  * A temple's latest YouTube videos for the home page, from the channel's public feed (the latest 15 uploads and
  * past live streams; no API key), and the current live stream when there is one. Cached: the feed is read every
  * 30 minutes and "live now" checked every 3, in the background, so the home page never waits for YouTube after the
- * first visit. If YouTube can't be reached, the last good list is kept.
+ * first visit. When the feed fails (YouTube's feed has outages of its own), the latest videos are read from the
+ * channel's /videos page instead, without dates; if neither answers, the last good list is kept and it is tried again
+ * in 5 minutes.
  */
 @Component
 public class YouTubeFeed {
@@ -36,6 +38,9 @@ public class YouTubeFeed {
     private static final Logger log = LoggerFactory.getLogger(YouTubeFeed.class);
     private static final Duration VIDEOS_EVERY = Duration.ofMinutes(30);
     private static final Duration LIVE_EVERY = Duration.ofMinutes(3);
+    private static final Duration RETRY_AFTER_FAILURE = Duration.ofMinutes(5);
+    private static final int MAX_VIDEOS = 15;
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
     private static final Pattern CHANNEL_ID = Pattern.compile("UC[A-Za-z0-9_-]{22}");
     private static final Pattern VIDEO_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
     private static final Pattern CANONICAL = Pattern.compile(
@@ -92,12 +97,25 @@ public class YouTubeFeed {
     private void refresh(String channelId, Channel c) {
         Instant now = Instant.now();
         if (c.videosAt.plus(VIDEOS_EVERY).isBefore(now)) {
+            List<Video> found = List.of();
             try {
-                c.videos = parse(get("https://www.youtube.com/feeds/videos.xml?channel_id=" + channelId));
+                found = parse(get("https://www.youtube.com/feeds/videos.xml?channel_id=" + channelId));
             } catch (Exception e) {
-                log.warn("Could not read the YouTube feed for {}: {}", channelId, e.toString());
+                log.warn("Could not read the YouTube feed for {}: {}; trying the channel page", channelId, e.toString());
             }
-            c.videosAt = now;                                               // try again in 30 minutes either way
+            if (found.isEmpty()) {
+                try {
+                    found = parseChannelPage(get("https://www.youtube.com/channel/" + channelId + "/videos"));
+                } catch (Exception e) {
+                    log.warn("Could not read the YouTube channel page for {}: {}", channelId, e.toString());
+                }
+            }
+            if (!found.isEmpty()) {
+                c.videos = found;
+                c.videosAt = now;                                           // fresh again in 30 minutes
+            } else {
+                c.videosAt = now.minus(VIDEOS_EVERY).plus(RETRY_AFTER_FAILURE);   // keep the old list; retry in 5
+            }
         }
         if (c.liveAt.plus(LIVE_EVERY).isBefore(now)) {
             try {
@@ -150,6 +168,42 @@ public class YouTubeFeed {
             videos.add(new Video(id, title.strip(), when));
         }
         return List.copyOf(videos);
+    }
+
+    /**
+     * The latest videos from the channel's /videos page (the ytInitialData JSON in it), for when the feed is down.
+     * Reads both the current layout (lockupViewModel) and the older one (videoRenderer). No dates on this page.
+     */
+    static List<Video> parseChannelPage(byte[] page) throws Exception {
+        String html = new String(page, java.nio.charset.StandardCharsets.UTF_8);
+        int at = html.indexOf("ytInitialData");
+        if (at < 0) return List.of();
+        int start = html.indexOf('{', at);
+        if (start < 0) return List.of();
+        com.fasterxml.jackson.databind.JsonNode data;
+        try (var parser = JSON.getFactory().createParser(html.substring(start))) {
+            data = JSON.readTree(parser);                                   // reads the one object, ignores the rest
+        }
+        if (data == null) return List.of();
+        var videos = new java.util.LinkedHashMap<String, Video>();
+        for (var lockup : data.findValues("lockupViewModel")) {
+            String type = lockup.path("contentType").asText("");
+            if (!type.isEmpty() && !type.equals("LOCKUP_CONTENT_TYPE_VIDEO")) continue;
+            String id = lockup.path("contentId").asText(null);
+            String title = lockup.path("metadata").path("lockupMetadataViewModel").path("title").path("content").asText(null);
+            add(videos, id, title);
+        }
+        for (var r : data.findValues("videoRenderer")) {
+            String title = r.path("title").path("runs").path(0).path("text").asText(null);
+            if (title == null) title = r.path("title").path("simpleText").asText(null);
+            add(videos, r.path("videoId").asText(null), title);
+        }
+        return videos.values().stream().limit(MAX_VIDEOS).toList();
+    }
+
+    private static void add(Map<String, Video> videos, String id, String title) {
+        if (id == null || !VIDEO_ID.matcher(id).matches() || title == null || title.isBlank()) return;
+        videos.putIfAbsent(id, new Video(id, title.strip(), null));
     }
 
     private static String text(Element parent, String tag) {
