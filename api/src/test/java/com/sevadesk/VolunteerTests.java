@@ -164,6 +164,28 @@ class VolunteerTests extends PostgresTestBase {
         assertThat(call(get("/api/me/services"), devotee, null, 200).get("upcoming").size()).isZero();
     }
 
+    @Test
+    void theWebsiteListsAnyoneServicesWithRoomAndAJoinLinkIntoTheApp() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 6);
+        LocalDate day = LocalDate.now().plusDays(14);
+        call(post("/api/volunteer-services"), admin, service("Garden " + tag, "ANYONE", day, "09:00", "10:00", 2,
+                "\"notes\":\"Bring gloves\""), 201);
+        call(post("/api/volunteer-services"), admin, service("Kitchen " + tag, "ANYONE", day, "11:00", "12:00", 1, null), 201);
+        call(post("/api/volunteer-services"), admin, service("Altar " + tag, "SECOND_INITIATION", day, "13:00", "14:00", 1, null), 201);
+        String garden = byName(day, "Garden " + tag), kitchen = byName(day, "Kitchen " + tag);
+        String helper = contact("Helper" + tag, null, null);
+        call(post("/api/volunteer-services/" + kitchen + "/assignments"), admin, assign(helper), 200);   // now full
+
+        var res = mvc.perform(get("/volunteer").with(host(SITE))).andReturn().getResponse();
+        assertThat(res.getStatus()).isEqualTo(200);
+        String page = res.getContentAsString();
+        assertThat(page).contains("Garden " + tag).contains("Bring gloves").contains("2 places left")
+                .contains("/app/services?join=" + garden)
+                .doesNotContain("Kitchen " + tag)        // full
+                .doesNotContain("Altar " + tag)          // not open to anyone
+                .doesNotContain("Helper" + tag);         // who signed up is never shown
+    }
+
     private String contact(String last, String status, String email) throws Exception {
         return contact(last, status, email, false);
     }

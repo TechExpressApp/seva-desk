@@ -20,7 +20,8 @@ import java.util.Map;
 
 /** Data every public page needs (temple, website settings, colours, dates), shared by the website controllers. */
 @ControllerAdvice(assignableTypes = {WebsiteController.class, DonateController.class, RegisterController.class,
-        ShopController.class, UnsubscribeController.class, PwaController.class, PriestServicePages.class})
+        ShopController.class, UnsubscribeController.class, PwaController.class, PriestServicePages.class,
+        VolunteerPages.class})
 class WebsiteModel {
 
     private final TenantRepository tenants;

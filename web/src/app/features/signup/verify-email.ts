@@ -3,6 +3,7 @@ import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { BrandingService } from '../../core/branding.service';
+import { NEXT_KEY, safeNext } from './signup';
 
 /** The link from the "confirm your email" message (?token=…): confirms the address and signs the person in. */
 @Component({
@@ -38,7 +39,9 @@ export class VerifyEmail implements OnInit {
     }
     try {
       await this.auth.verifyEmail(token);
-      await this.router.navigateByUrl('/home?welcome=1', { replaceUrl: true });
+      let next: string | null = null;
+      try { next = safeNext(localStorage.getItem(NEXT_KEY)); localStorage.removeItem(NEXT_KEY); } catch { /* blocked */ }
+      await this.router.navigateByUrl(next ?? '/home?welcome=1', { replaceUrl: true });
     } catch (e) {
       this.error.set((e as HttpErrorResponse).error?.detail ?? 'This link has expired or was already used.');
     }

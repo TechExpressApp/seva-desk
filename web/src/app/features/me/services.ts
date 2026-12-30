@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
@@ -13,7 +13,10 @@ interface OpenService {
   needed: number; taken: number; joined: boolean;
 }
 
-/** My services: what the temple has given me, and services open to anyone that I can join (or leave) myself. */
+/**
+ * My services: what the temple has given me, and services open to anyone that I can join (or leave) myself.
+ * ?join=<id> (the Join button on the website's /volunteer page) highlights that service and scrolls to it.
+ */
 @Component({
   selector: 'sd-my-services',
   imports: [Button],
@@ -46,6 +49,9 @@ interface OpenService {
     <section class="sd-card">
       <h2>Services you can join</h2>
       <p class="sd-muted">Anyone can do these. The next 60 days are shown.</p>
+      @if (missing()) {
+        <p class="notice">Sorry, that service is full or no longer open. Here are the others you can join.</p>
+      }
       @if (open() === null) {
         <p class="sd-muted">Loading…</p>
       } @else if (!open()!.length) {
@@ -53,7 +59,7 @@ interface OpenService {
       } @else {
         <ul class="list">
           @for (s of open()!; track s.id) {
-            <li>
+            <li [id]="'service-' + s.id" [class.chosen]="s.id === join()">
               <span class="date"><b>{{ day(s.date) }}</b><small>{{ month(s.date) }}</small></span>
               <span class="what">
                 <b>{{ s.name }}</b>
@@ -64,7 +70,7 @@ interface OpenService {
               @if (s.joined) {
                 <span class="tag">Joined</span>
               } @else {
-                <p-button label="Join" size="small" [loading]="busy() === s.id" (onClick)="join(s.id, s.name)" />
+                <p-button label="Join" size="small" [loading]="busy() === s.id" (onClick)="signUp(s.id, s.name)" />
               }
             </li>
           }
@@ -81,6 +87,8 @@ interface OpenService {
       color: var(--sd-primary); display: flex; flex-direction: column; line-height: 1.1;
       b { font-size: 1.2rem; } small { text-transform: uppercase; font-size: 0.7rem; } }
     .what { flex: 1; display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+    .list li.chosen { border-color: var(--sd-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--sd-primary) 25%, transparent); }
+    .notice { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: #fff4e5; color: #8a5300; }
     .tag { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: #e8f4ec; color: #2f7a45; white-space: nowrap; }
   `,
 })
@@ -91,6 +99,10 @@ export class MyServices implements OnInit {
   protected readonly upcoming = signal<MyService[] | null>(null);
   protected readonly open = signal<OpenService[] | null>(null);
   protected readonly busy = signal<string | null>(null);
+  /** ?join=<service id> from the website */
+  readonly join = input<string>();
+  protected readonly missing = signal(false);
+  private shown = false;
 
   ngOnInit(): void {
     this.load();
@@ -98,12 +110,21 @@ export class MyServices implements OnInit {
 
   load(): void {
     this.http.get<{ upcoming: MyService[]; open: OpenService[] }>('/api/me/services').subscribe({
-      next: (r) => { this.upcoming.set(r.upcoming); this.open.set(r.open); },
+      next: (r) => { this.upcoming.set(r.upcoming); this.open.set(r.open); this.showChosen(r.open); },
       error: () => { this.upcoming.set([]); this.open.set([]); },
     });
   }
 
-  async join(id: string, name: string): Promise<void> {
+  /** Once, after the first load: scroll to the service picked on the website, or say it is no longer open. */
+  private showChosen(open: OpenService[]): void {
+    const id = this.join();
+    if (!id || this.shown) return;
+    this.shown = true;
+    if (!open.some((s) => s.id === id)) { this.missing.set(true); return; }
+    setTimeout(() => document.getElementById('service-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  }
+
+  async signUp(id: string, name: string): Promise<void> {
     await this.act(id, () => this.http.post(`/api/me/services/${id}/signup`, {}), 'Thank you! You joined ' + name);
   }
 

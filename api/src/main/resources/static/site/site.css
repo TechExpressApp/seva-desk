@@ -557,3 +557,16 @@ h3 { font-size: 1.2rem; }
 .priest-summary .tag.pay { background: #e7f0ff; color: #1d4ed8; }
 .priest-summary .tag.done { background: #e8f4ec; color: #2f7a45; }
 .priest-summary .tag.closed { background: #f1f1f1; color: #555; }
+
+/* Volunteer page: services anyone can join */
+.volunteer-list { list-style: none; padding: 0; margin: 24px 0 16px; display: flex; flex-direction: column; gap: 12px; }
+.volunteer-slot { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.volunteer-body { flex: 1; min-width: 0; }
+.volunteer-body h3 { margin: 0 0 4px; color: var(--ink); }
+.volunteer-body p { margin: 0 0 4px; }
+.volunteer-body .places { color: var(--brand); font-weight: 600; font-size: .9rem; }
+.volunteer-slot .btn { flex: none; }
+@media (max-width: 560px) {
+  .volunteer-slot { flex-wrap: wrap; }
+  .volunteer-slot .btn { width: 100%; text-align: center; }
+}

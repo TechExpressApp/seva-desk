@@ -270,6 +270,18 @@ public class VolunteerServices {
                     },
                     jdbc.execute((java.sql.Connection con) -> con.createArrayOf("uuid", mineIds.toArray())), Date.valueOf(today));
         }
+        return new Mine(upcoming, open(mineIds));
+    }
+
+    /** Anyone services in the next 60 days that haven't started and still have room, for the public website. */
+    @Transactional(readOnly = true)
+    public List<OpenService> openToAnyone() {
+        return open(List.of());
+    }
+
+    /** Anyone services in the next 60 days that haven't started, with room left or already joined by one of mineIds. */
+    private List<OpenService> open(List<UUID> mineIds) {
+        LocalDate today = today();
         List<OpenService> open = new ArrayList<>();
         jdbc.query("""
                 select s.*, (select count(*) from volunteer_assignment a where a.service_id = s.id) as taken,
@@ -288,7 +300,7 @@ public class VolunteerServices {
                 },
                 jdbc.execute((java.sql.Connection con) -> con.createArrayOf("uuid", mineIds.toArray())),
                 Date.valueOf(today), Date.valueOf(today.plusDays(60)));
-        return new Mine(upcoming, open);
+        return open;
     }
 
     /** The devotee signs up for an Anyone service; a contact is made for them if the temple has none yet. */

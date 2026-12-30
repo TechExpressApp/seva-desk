@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Button } from 'primeng/button';
@@ -43,7 +43,7 @@ import { BrandingService } from '../../core/branding.service';
         }
         <p-button type="submit" label="Create account" [loading]="busy()" fluid />
       }
-      <a class="back" routerLink="/login">Already have an account? Sign in</a>
+      <a class="back" routerLink="/login" [queryParams]="next() ? { next: next() } : {}">Already have an account? Sign in</a>
     </form>
   `,
   styleUrl: '../password/password-page.scss',
@@ -56,6 +56,8 @@ import { BrandingService } from '../../core/branding.service';
 export class SignUp {
   private readonly auth = inject(AuthService);
   protected readonly branding = inject(BrandingService);
+  /** ?next=/services?join=… : where to go once the email is confirmed (kept in this browser until then) */
+  readonly next = input<string>();
   protected readonly sent = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -76,6 +78,7 @@ export class SignUp {
     try {
       const v = this.form.getRawValue();
       await this.auth.signUp(v.firstName.trim(), v.lastName.trim(), v.email.trim(), v.password);
+      rememberNext(this.next());
       this.sent.set(true);
     } catch (e) {
       this.error.set((e as HttpErrorResponse).error?.detail ?? 'Something went wrong. Please try again.');
@@ -83,4 +86,19 @@ export class SignUp {
       this.busy.set(false);
     }
   }
+}
+
+/** The key under which sign-up keeps the page to open after the email is confirmed. */
+export const NEXT_KEY = 'sd.afterSignup';
+
+/** Only paths inside the app, never another site. */
+export function safeNext(next: string | null | undefined): string | null {
+  return next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : null;
+}
+
+function rememberNext(next: string | undefined): void {
+  try {
+    const n = safeNext(next);
+    if (n) localStorage.setItem(NEXT_KEY, n); else localStorage.removeItem(NEXT_KEY);
+  } catch { /* storage blocked: they land on the home page instead */ }
 }

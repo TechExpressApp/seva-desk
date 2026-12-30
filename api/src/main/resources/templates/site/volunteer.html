@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{site/layout :: head('Volunteer',
+      'Offer your seva at ' + ${temple.name} + ': upcoming volunteer services that anyone can join.')}"></head>
+<body>
+<header th:replace="~{site/layout :: header}"></header>
+<main class="wrap section">
+  <p class="eyebrow">Seva</p>
+  <h1>Volunteer with us</h1>
+  <p class="lead-in">Everyone is welcome to serve. These services are open to anyone. Choose one and tap
+    <b>Join</b>: the SevaDesk app opens, where you sign in or create a free account and confirm your place.</p>
+
+  <p class="muted" th:if="${slots.isEmpty()}">No services need volunteers right now. Please check back soon, or
+    <a href="/contact-us">contact the temple</a> to offer your help.</p>
+  <ul class="volunteer-list" th:unless="${slots.isEmpty()}">
+    <li class="volunteer-slot" th:each="s : ${slots}">
+      <div class="date"><b th:text="${s.day}">8</b><span th:text="${s.month}">Jan</span></div>
+      <div class="volunteer-body">
+        <h3 th:text="${s.name}">Temple cleaning</h3>
+        <p class="when" th:text="${s.when}">Saturday, January 8, 10:00 AM – 11:00 AM</p>
+        <p th:if="${s.notes}" th:text="${s.notes}">Notes</p>
+        <p class="places" th:text="${s.placesText()}">2 places left</p>
+      </div>
+      <a class="btn" th:href="@{/app/services(join=${s.id})}" th:aria-label="'Join ' + ${s.name} + ', ' + ${s.when}">Join</a>
+    </li>
+  </ul>
+  <p class="muted small" th:unless="${slots.isEmpty()}">The next 60 days are shown. Already have the app? Find these
+    under <b>My services</b>.</p>
+</main>
+<footer th:replace="~{site/layout :: footer}"></footer>
+</body>
+</html>
