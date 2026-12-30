@@ -13,6 +13,9 @@
 
   <section class="panel">
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (b?.logoFullUrl) {
+        <img class="full-logo" [src]="b!.logoFullUrl! | siteUrl" [alt]="b?.name" />
+      } @else {
       <div class="monogram">
         @if (b?.logoUrl) {
           <img [src]="b?.logoUrl | siteUrl" alt="" />
@@ -20,6 +23,7 @@
           {{ b?.shortName }}
         }
       </div>
+      }
       <h2>{{ 'login.welcome' | translate: { greeting: b?.greeting } }}</h2>
 
       <label for="email">{{ 'login.email' | translate }}</label>

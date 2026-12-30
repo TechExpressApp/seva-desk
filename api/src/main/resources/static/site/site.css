@@ -228,6 +228,8 @@ h3 { font-size: 1.2rem; }
 
 /* temple logo */
 .brand .logo-mark { border-radius: 8px; }
+.brand .logo-full { height: 72px; width: auto; margin: -6px 0; }
+@media (max-width: 720px) { .brand .logo-full { height: 58px; } }
 .foot-logo { display: inline-block; background: #fff; border-radius: 16px; padding: 10px; margin-bottom: 12px; box-shadow: 0 10px 24px -16px rgba(0,0,0,.6); }
 .foot-logo img { display: block; width: 150px; height: 150px; }
 

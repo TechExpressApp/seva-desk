@@ -39,9 +39,12 @@
 <header th:fragment="header" class="top">
   <div class="wrap bar">
     <a class="brand" href="/">
-      <img th:if="${temple.logoUrl}" th:src="${temple.logoUrl}" alt="" width="52" height="52" class="logo-mark">
-      <img th:unless="${temple.logoUrl}" src="/site/lotus.svg" alt="" width="44" height="44">
-      <span th:text="${temple.name}">Temple</span>
+      <img th:if="${site.logoFull}" th:src="${site.logoFull}" th:alt="${temple.name}" width="72" height="72" class="logo-full">
+      <th:block th:unless="${site.logoFull}">
+        <img th:if="${temple.logoUrl}" th:src="${temple.logoUrl}" alt="" width="52" height="52" class="logo-mark">
+        <img th:unless="${temple.logoUrl}" src="/site/lotus.svg" alt="" width="44" height="44">
+        <span th:text="${temple.name}">Temple</span>
+      </th:block>
     </a>
 
     <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true">

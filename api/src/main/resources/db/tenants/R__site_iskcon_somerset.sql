@@ -5,7 +5,7 @@ update tenant set site = $json$
 {
   "heroTitle": "Welcome to ISKCON Somerset",
   "heroText": "A home for bhakti yoga in central New Jersey: kirtan, Bhagavad Gita study, festivals and prasadam, open to everyone.",
-  "logoFull": "/site/iskcon-somerset-logo.png",
+  "logoFull": "/site/iskcon-somerset-logo-2026.png",
   "heroImage": "/site/hare-krishna-banner.webp",
   "heroImageAlt": "Hare Krishna maha-mantra: Hare Krishna Hare Krishna Krishna Krishna Hare Hare, Hare Rama Hare Rama Rama Rama Hare Hare. Chant and be happy.",
   "mantra": "Hare Krishna Hare Krishna Krishna Krishna Hare Hare · Hare Rama Hare Rama Rama Rama Hare Hare ·",
@@ -373,9 +373,10 @@ $json$::jsonb
 where slug = 'iskconsomerset';
 
 -- Colours: royal blue and gold, to match the Hare Krishna banner picture. Used by the website and the admin.
--- Logo: the lotus mark is used where space is small (menu bar, browser tab, admin); the full logo in the footer.
+-- Logo: the full logo (logoFull above) in the website header and footer, the admin and the sign-in page; the lotus
+-- mark where only an icon fits (browser tab, home-screen icon).
 update tenant set primary_color = '#1F3C88', accent_color = '#D4A72C', soft_color = '#FBF3DC',
-       logo_url = '/site/iskcon-somerset-mark.png',
+       logo_url = '/site/iskcon-somerset-mark-2026.png',
        notification_email = 'iskcon.somerset@gmail.com'  -- event registrations are emailed here
 where slug = 'iskconsomerset';
 

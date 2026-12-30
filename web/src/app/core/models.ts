@@ -8,6 +8,8 @@ export interface Branding {
   accentColor: string;
   softColor: string;
   logoUrl: string | null;
+  /** the full logo with the temple's name, when the temple has one */
+  logoFullUrl?: string | null;
   currency: string;
   locale: string;
   timeZone: string;

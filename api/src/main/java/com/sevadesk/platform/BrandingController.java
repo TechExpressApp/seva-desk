@@ -15,7 +15,7 @@ import java.util.Map;
 class BrandingController {
 
     record Branding(String slug, String name, String shortName, String greeting, String tagline,
-                    String primaryColor, String accentColor, String softColor, String logoUrl,
+                    String primaryColor, String accentColor, String softColor, String logoUrl, String logoFullUrl,
                     String currency, String locale, String timeZone,
                     Map<String, String> terms, List<String> enabledModules, String whatsappNumber,
                     List<PaymentModeOption> paymentModes) {}
@@ -48,11 +48,17 @@ class BrandingController {
         this.tenants = tenants;
     }
 
+    /** The full logo (with the temple's name) from the website settings, for roomier places; null when none. */
+    static String logoFull(Tenant t) {
+        Object v = t.getSite() == null ? null : t.getSite().get("logoFull");
+        return v instanceof String s && !s.isBlank() ? s : null;
+    }
+
     @GetMapping("/branding")
     ResponseEntity<Branding> branding() {
         Tenant t = tenants.findById(TenantContext.require().id()).orElseThrow();
         var body = new Branding(t.getSlug(), t.getName(), t.getShortName(), t.getGreeting(), t.getTagline(),
-                t.getPrimaryColor(), t.getAccentColor(), t.getSoftColor(), t.getLogoUrl(),
+                t.getPrimaryColor(), t.getAccentColor(), t.getSoftColor(), t.getLogoUrl(), logoFull(t),
                 t.getCurrency(), t.getLocale(), t.getTimeZone(),
                 t.getTerms(), t.getEnabledModules(), t.getWhatsappNumber(), paymentModes(t.getCurrency()));
         // Always fresh: a cached copy kept showing old settings (e.g. payment modes) after an update.

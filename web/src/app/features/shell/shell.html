@@ -1,6 +1,11 @@
 @let b = branding.branding();
 <div class="shell">
   <aside class="side">
+    @if (b?.logoFullUrl) {
+      <a class="brand-full" routerLink="/home" [attr.aria-label]="b?.name">
+        <img [src]="b!.logoFullUrl! | siteUrl" [alt]="b?.name" />
+      </a>
+    } @else {
     <a class="brand" routerLink="/home">
       <span class="logo">
         @if (b?.logoUrl) {
@@ -11,6 +16,7 @@
       </span>
       <span class="name">{{ b?.name }}</span>
     </a>
+    }
 
     <nav aria-label="My temple">
       <span class="group">{{ 'nav.myTemple' | translate }}</span>

@@ -43,6 +43,18 @@
   .name { font-family: var(--sd-font-display); font-size: 1rem; line-height: 1.2; }
 }
 
+.brand-full {
+  display: block;
+  align-self: center;
+  width: 132px;
+  margin: 0 auto 18px;
+  padding: 6px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--sd-accent);
+  img { display: block; width: 100%; height: auto; }
+}
+
 .logo {
   flex: none;
   width: 42px;
