@@ -17,7 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.Locale;
 import java.util.UUID;
 
-/** "My services" in the app: the signed-in devotee's services, and Temple services they can join. */
+/** "My services" in the app: the signed-in devotee's services, and services open to anyone that they can join. */
 @RestController
 @RequestMapping("/api/me/services")
 class MyServicesController {

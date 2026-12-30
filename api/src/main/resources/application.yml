@@ -60,6 +60,11 @@ sevadesk:
     # Sender for password links. Email is off until SMTP is configured with the standard Spring settings
     # (SPRING_MAIL_HOST, SPRING_MAIL_PORT, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD) and this address is set.
     from: ${MAIL_FROM:}
+    # Donation receipts and year-end letters go out from this address (blank: the address above). If it is its own
+    # mailbox on the same SMTP server, give its login too; without one it is sent with the main login, as an alias.
+    donations-from: ${MAIL_FROM_DONATIONS:}
+    donations-username: ${SMTP_DONATIONS_USERNAME:}
+    donations-password: ${SMTP_DONATIONS_PASSWORD:}
     # Development only: write password links to the log so they can be tested without email.
     log-links: false
   bootstrap:

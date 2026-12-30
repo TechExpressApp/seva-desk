@@ -13,7 +13,7 @@ interface OpenService {
   needed: number; taken: number; joined: boolean;
 }
 
-/** My services: what the temple has given me, and Temple services I can join (or leave) myself. */
+/** My services: what the temple has given me, and services open to anyone that I can join (or leave) myself. */
 @Component({
   selector: 'sd-my-services',
   imports: [Button],
@@ -23,7 +23,7 @@ interface OpenService {
       @if (upcoming() === null) {
         <p class="sd-muted">Loading…</p>
       } @else if (!upcoming()!.length) {
-        <p class="sd-muted">You have no services coming up. You can join a Temple service below.</p>
+        <p class="sd-muted">You have no services coming up. You can join a service below.</p>
       } @else {
         <ul class="list">
           @for (s of upcoming()!; track s.id) {
@@ -44,12 +44,12 @@ interface OpenService {
     </section>
 
     <section class="sd-card">
-      <h2>Temple services you can join</h2>
+      <h2>Services you can join</h2>
       <p class="sd-muted">Anyone can do these. The next 60 days are shown.</p>
       @if (open() === null) {
         <p class="sd-muted">Loading…</p>
       } @else if (!open()!.length) {
-        <p class="sd-muted">No Temple services need help right now. Please check back soon.</p>
+        <p class="sd-muted">No services need help right now. Please check back soon.</p>
       } @else {
         <ul class="list">
           @for (s of open()!; track s.id) {

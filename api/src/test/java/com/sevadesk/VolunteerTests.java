@@ -72,8 +72,8 @@ class VolunteerTests extends PostgresTestBase {
         String first = contact("First" + tag, "FIRST_INITIATED", null);
         String plain = contact("Plain" + tag, null, null);
 
-        call(post("/api/volunteer-services"), admin, service("Brahmana " + tag, "BRAHMANA", day, "04:30", "05:15", 1, null), 201);
-        call(post("/api/volunteer-services"), admin, service("Temple " + tag, "TEMPLE", day, "05:00", "06:00", 2, null), 201);
+        call(post("/api/volunteer-services"), admin, service("Brahmana " + tag, "SECOND_INITIATION", day, "04:30", "05:15", 1, null), 201);
+        call(post("/api/volunteer-services"), admin, service("Temple " + tag, "ANYONE", day, "05:00", "06:00", 2, null), 201);
         String brahmana = byName(day, "Brahmana " + tag), temple = byName(day, "Temple " + tag);
 
         // Brahmana: second initiated only
@@ -89,10 +89,19 @@ class VolunteerTests extends PostgresTestBase {
         call(post("/api/volunteer-services/" + temple + "/assignments"), admin, assign(plain), 200);   // anyone
 
         // the devotee lists: Brahmana shows second initiated only; Arati first and second
-        String brahmanaList = call(get("/api/volunteer-services/devotees?filter=BRAHMANA&q=" + tag), admin, null, 200).toString();
+        String brahmanaList = call(get("/api/volunteer-services/devotees?filter=SECOND_INITIATION&q=" + tag), admin, null, 200).toString();
         assertThat(brahmanaList).contains(second).doesNotContain(first).doesNotContain(plain);
-        String aratiList = call(get("/api/volunteer-services/devotees?filter=ARATI&q=" + tag), admin, null, 200).toString();
+        String aratiList = call(get("/api/volunteer-services/devotees?filter=FIRST_INITIATION&q=" + tag), admin, null, 200).toString();
         assertThat(aratiList).contains(second).contains(first).doesNotContain(plain);
+
+        // Core Devotee: only contacts marked core, whatever their initiation
+        String core = contact("Core" + tag, null, null, true);
+        call(post("/api/volunteer-services"), admin, service("Core " + tag, "CORE_DEVOTEE", day, "08:00", "09:00", 2, null), 201);
+        String coreService = byName(day, "Core " + tag);
+        call(post("/api/volunteer-services/" + coreService + "/assignments"), admin, assign(first), 400);
+        call(post("/api/volunteer-services/" + coreService + "/assignments"), admin, assign(core), 200);
+        String coreList = call(get("/api/volunteer-services/devotees?filter=CORE_DEVOTEE&q=" + tag), admin, null, 200).toString();
+        assertThat(coreList).contains(core).doesNotContain(first).doesNotContain(second);
 
         // removing tells the devotee
         call(delete("/api/volunteer-services/" + brahmana + "/assignments/" + second), admin, null, 200);
@@ -100,7 +109,7 @@ class VolunteerTests extends PostgresTestBase {
 
         // a coordinator can't turn a service with an unqualified devotee into a Brahmana service
         JsonNode refused = call(put("/api/volunteer-services/" + temple), admin,
-                service("Temple " + tag, "BRAHMANA", day, "05:00", "06:00", 2, null), 400);
+                service("Temple " + tag, "SECOND_INITIATION", day, "05:00", "06:00", 2, null), 400);
         assertThat(refused.get("detail").asText()).contains("Plain" + tag);
     }
 
@@ -109,11 +118,11 @@ class VolunteerTests extends PostgresTestBase {
         String tag = UUID.randomUUID().toString().substring(0, 6);
         LocalDate start = LocalDate.now().plusDays(20);
         JsonNode made = call(post("/api/volunteer-services"), admin,
-                service("Mangala " + tag, "ARATI", start, "04:30", "05:00", 1, "\"repeat\":\"DAILY\",\"until\":\"" + start.plusDays(6) + "\""), 201);
+                service("Mangala " + tag, "FIRST_INITIATION", start, "04:30", "05:00", 1, "\"repeat\":\"DAILY\",\"until\":\"" + start.plusDays(6) + "\""), 201);
         assertThat(made.get("created").asInt()).isEqualTo(7);
 
         JsonNode weekly = call(post("/api/volunteer-services"), admin,
-                service("Feast " + tag, "TEMPLE", start, "17:00", "19:00", 3,
+                service("Feast " + tag, "ANYONE", start, "17:00", "19:00", 3,
                         "\"repeat\":\"WEEKLY\",\"days\":[\"" + start.getDayOfWeek() + "\"],\"until\":\"" + start.plusDays(27) + "\""), 201);
         assertThat(weekly.get("created").asInt()).isEqualTo(4);
 
@@ -125,11 +134,11 @@ class VolunteerTests extends PostgresTestBase {
     }
 
     @Test
-    void devoteesJoinTempleServicesInTheAppButNotOthers() throws Exception {
+    void devoteesJoinAnyoneServicesInTheAppButNotOthers() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 6);
         LocalDate day = LocalDate.now().plusDays(12);
-        call(post("/api/volunteer-services"), admin, service("Cleaning " + tag, "TEMPLE", day, "10:00", "11:00", 1, null), 201);
-        call(post("/api/volunteer-services"), admin, service("Pujari " + tag, "BRAHMANA", day, "12:00", "13:00", 1, null), 201);
+        call(post("/api/volunteer-services"), admin, service("Cleaning " + tag, "ANYONE", day, "10:00", "11:00", 1, null), 201);
+        call(post("/api/volunteer-services"), admin, service("Pujari " + tag, "SECOND_INITIATION", day, "12:00", "13:00", 1, null), 201);
         String cleaning = byName(day, "Cleaning " + tag), pujari = byName(day, "Pujari " + tag);
 
         String email = "vol-" + tag + "@example.com";
@@ -156,9 +165,13 @@ class VolunteerTests extends PostgresTestBase {
     }
 
     private String contact(String last, String status, String email) throws Exception {
+        return contact(last, status, email, false);
+    }
+
+    private String contact(String last, String status, String email, boolean core) throws Exception {
         return call(post("/api/contacts"), admin, """
-                {"firstName":"Vol","lastName":"%s","email":%s,"devoteeStatus":%s,"consentEmail":true,"consentWhatsapp":false}"""
-                .formatted(last, email == null ? "null" : "\"" + email + "\"", status == null ? "null" : "\"" + status + "\""), 201)
+                {"firstName":"Vol","lastName":"%s","email":%s,"devoteeStatus":%s,"coreDevotee":%s,"consentEmail":true,"consentWhatsapp":false}"""
+                .formatted(last, email == null ? "null" : "\"" + email + "\"", status == null ? "null" : "\"" + status + "\"", core), 201)
                 .get("id").asText();
     }
 

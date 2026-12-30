@@ -11,7 +11,10 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.stereotype.Component;
 
 /**
- * Sends plain-text emails (password links). Works only when SMTP is configured; otherwise {@link #enabled()} is
+ * Sends plain-text emails (password links). Donation receipts and year-end letters go out from the donations address
+ * ({@link From#DONATIONS}, sevadesk.mail.donations-from), everything else from sevadesk.mail.from. The donations address
+ * can sign in to the same SMTP server with its own username and password (a separate mailbox); without them it uses the
+ * main login (an alias of the main mailbox), and without a donations address at all it falls back to the main one. Works only when SMTP is configured; otherwise {@link #enabled()} is
  * false and admins hand out temporary passwords instead. Any SMTP service works: Google Workspace, Brevo, Amazon SES.
  */
 @Component
@@ -19,15 +22,56 @@ public class Mailer {
 
     private static final Logger log = LoggerFactory.getLogger(Mailer.class);
 
+    /** Which address an email goes out from. */
+    public enum From { GENERAL, DONATIONS }
+
     private final ObjectProvider<JavaMailSender> sender;
     private final String from;
+    private final String donationsFrom;
+    private final String donationsUsername;
+    private final String donationsPassword;
     private final boolean logLinks;
+    private volatile JavaMailSender donationsSender;
 
     Mailer(ObjectProvider<JavaMailSender> sender, @Value("${sevadesk.mail.from:}") String from,
-           @Value("${sevadesk.mail.log-links:false}") boolean logLinks) {
+           @Value("${sevadesk.mail.log-links:false}") boolean logLinks,
+           @Value("${sevadesk.mail.donations-from:}") String donationsFrom,
+           @Value("${sevadesk.mail.donations-username:}") String donationsUsername,
+           @Value("${sevadesk.mail.donations-password:}") String donationsPassword) {
         this.sender = sender;
         this.from = from;
         this.logLinks = logLinks;
+        this.donationsFrom = donationsFrom;
+        this.donationsUsername = donationsUsername;
+        this.donationsPassword = donationsPassword;
+    }
+
+    /** The From address for this kind of email. */
+    String fromFor(From kind) {
+        return kind == From.DONATIONS && donationsFrom != null && !donationsFrom.isBlank() ? donationsFrom : from;
+    }
+
+    /** The mail sender for this kind of email: the donations mailbox's own login when it has one. */
+    JavaMailSender senderFor(From kind) {
+        JavaMailSender main = sender.getObject();
+        if (kind != From.DONATIONS || donationsUsername == null || donationsUsername.isBlank()
+                || donationsFrom == null || donationsFrom.isBlank() || !(main instanceof JavaMailSenderImpl impl)) return main;
+        if (donationsSender == null) {
+            synchronized (this) {
+                if (donationsSender == null) {
+                    var d = new JavaMailSenderImpl();
+                    d.setHost(impl.getHost());
+                    d.setPort(impl.getPort());
+                    d.setProtocol(impl.getProtocol());
+                    d.setDefaultEncoding(impl.getDefaultEncoding());
+                    d.setJavaMailProperties(impl.getJavaMailProperties());
+                    d.setUsername(donationsUsername.strip());
+                    d.setPassword(donationsPassword);
+                    donationsSender = d;
+                }
+            }
+        }
+        return donationsSender;
     }
 
     public boolean enabled() {
@@ -48,16 +92,24 @@ public class Mailer {
      * @return true if the email was handed to the mail server
      */
     public boolean send(String to, String subject, String text, String bcc) {
+        return send(From.GENERAL, to, subject, text, bcc);
+    }
+
+    /**
+     * @param kind which address it goes out from (donation receipts: {@link From#DONATIONS})
+     * @return true if the email was handed to the mail server
+     */
+    public boolean send(From kind, String to, String subject, String text, String bcc) {
         if (logLinks) log.info("[dev] Email to {}: {}\n{}", to, subject, text);
         if (!enabled()) return false;
         try {
             var message = new SimpleMailMessage();
-            message.setFrom(from);
+            message.setFrom(fromFor(kind));
             message.setTo(to);
             if (bcc != null && !bcc.isBlank() && !bcc.strip().equalsIgnoreCase(to)) message.setBcc(bcc.strip());
             message.setSubject(subject);
             message.setText(text);
-            sender.getObject().send(message);
+            senderFor(kind).send(message);
             return true;
         } catch (MailException e) {
             log.error("Could not send email to {}: {}", to, e.getMessage());
@@ -92,17 +144,26 @@ public class Mailer {
      * @throws MailSendFailed with the mail server's reason
      */
     public void sendWithAttachment(String to, String subject, String text, String fileName, byte[] file, String contentType) {
+        sendWithAttachment(From.GENERAL, to, subject, text, fileName, file, contentType);
+    }
+
+    /**
+     * @param kind which address it goes out from (donation letters: {@link From#DONATIONS})
+     * @throws MailSendFailed with the mail server's reason
+     */
+    public void sendWithAttachment(From kind, String to, String subject, String text, String fileName, byte[] file,
+                                   String contentType) {
         if (logLinks) log.info("[dev] Email to {} with {}: {}\n{}", to, fileName, subject, text);
         if (!enabled()) throw new MailSendFailed("Email is not set up on the server");
         try {
-            var message = sender.getObject().createMimeMessage();
+            var message = senderFor(kind).createMimeMessage();
             var helper = new org.springframework.mail.javamail.MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(from);
+            helper.setFrom(fromFor(kind));
             helper.setTo(to);
             helper.setSubject(subject);
             helper.setText(text, false);
             helper.addAttachment(fileName, new org.springframework.core.io.ByteArrayResource(file), contentType);
-            sender.getObject().send(message);
+            senderFor(kind).send(message);
         } catch (MailException | jakarta.mail.MessagingException e) {
             throw new MailSendFailed(e.getMessage());
         }

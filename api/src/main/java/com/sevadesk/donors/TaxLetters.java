@@ -195,7 +195,7 @@ public class TaxLetters {
                 %s
                 """.formatted(firstName(c), s.legalName(), year, s.signerName(),
                 s.signerTitle() == null ? "" : "\n" + s.signerTitle(), s.legalName());
-        mailer.sendWithAttachment(c.getEmail().strip(), "Your " + year + " donation letter from " + s.legalName(), text,
+        mailer.sendWithAttachment(Mailer.From.DONATIONS, c.getEmail().strip(), "Your " + year + " donation letter from " + s.legalName(), text,
                 "donation-letter-" + year + ".pdf", pdf, "application/pdf");
         jdbc.update("insert into tax_letter_email (tenant_id, contact_id, tax_year, email, sent_by) values (?, ?, ?, ?, ?)",
                 TenantContext.require().id(), c.getId(), year, c.getEmail().strip(), by);

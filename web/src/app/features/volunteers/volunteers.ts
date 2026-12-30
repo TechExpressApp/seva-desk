@@ -12,7 +12,7 @@ import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
 
-type Qualification = 'BRAHMANA' | 'ARATI' | 'TEMPLE';
+type Qualification = 'SECOND_INITIATION' | 'FIRST_INITIATION' | 'CORE_DEVOTEE' | 'ANYONE';
 type Status = 'VISITOR' | 'PRACTICING' | 'FIRST_INITIATED' | 'SECOND_INITIATED' | null;
 
 interface Assignee { contactId: string; name: string; email: string | null; selfSignup: boolean }
@@ -23,21 +23,28 @@ interface Service {
 interface Devotee { contactId: string; name: string; email: string | null; phone: string | null; status: Status; coreDevotee: boolean }
 
 const QUALIFICATIONS: { value: Qualification; label: string; who: string }[] = [
-  { value: 'BRAHMANA', label: 'Brahmana service', who: 'Second initiated devotees' },
-  { value: 'ARATI', label: 'Arati service', who: 'First or second initiated devotees' },
-  { value: 'TEMPLE', label: 'Temple service', who: 'Any devotee' },
+  { value: 'SECOND_INITIATION', label: 'Second Initiation', who: 'Second initiated devotees' },
+  { value: 'FIRST_INITIATION', label: 'First Initiation', who: 'First or second initiated devotees' },
+  { value: 'CORE_DEVOTEE', label: 'Core Devotee', who: 'Core devotees' },
+  { value: 'ANYONE', label: 'Anyone', who: 'Any devotee' },
 ];
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
 /** Who may do a service (as on the server): second initiated also counts as first initiated. */
-function allows(q: Qualification, s: Status): boolean {
-  return q === 'TEMPLE' || (q === 'ARATI' ? s === 'FIRST_INITIATED' || s === 'SECOND_INITIATED' : s === 'SECOND_INITIATED');
+function allows(q: Qualification, s: Status, core: boolean): boolean {
+  switch (q) {
+    case 'SECOND_INITIATION': return s === 'SECOND_INITIATED';
+    case 'FIRST_INITIATION': return s === 'FIRST_INITIATED' || s === 'SECOND_INITIATED';
+    case 'CORE_DEVOTEE': return core;
+    default: return true;
+  }
 }
 
 /**
  * Volunteer services for coordinators: a week of services on the right, devotees on the left. Drag a devotee onto a
  * service to assign them (or tap a devotee, then "Assign" on a service, on a phone). Only qualified devotees can go
- * on Brahmana and Arati services; anyone can do Temple services, and devotees can also join those in the app.
+ * on Second Initiation, First Initiation and Core Devotee services; anyone can do Anyone services, and devotees can
+ * also join those in the app.
  */
 @Component({
   selector: 'sd-volunteers',
@@ -46,8 +53,8 @@ function allows(q: Qualification, s: Status): boolean {
     <div class="sd-page-head">
       <div>
         <h1>Volunteer services</h1>
-        <p>Drag a devotee onto a service to assign them. Brahmana services: second initiated; Arati services: first or
-          second initiated; Temple services: anyone (devotees can also join these in the app).</p>
+        <p>Drag a devotee onto a service to assign them. Second Initiation: second initiated; First Initiation: first or
+          second initiated; Core Devotee: core devotees; Anyone: any devotee (devotees can also join these in the app).</p>
       </div>
       <p-button label="Add service" icon="pi pi-plus" (onClick)="openNew()" />
     </div>
@@ -100,7 +107,7 @@ function allows(q: Qualification, s: Status): boolean {
                     <b>{{ s.name }}</b>
                     <small class="sd-muted">{{ time(s.startTime) }} – {{ time(s.endTime) }}</small>
                   </div>
-                  <p-tag [value]="s.qualificationLabel" [severity]="s.qualification === 'BRAHMANA' ? 'warn' : s.qualification === 'ARATI' ? 'success' : 'secondary'" />
+                  <p-tag [value]="s.qualificationLabel" [severity]="s.qualification === 'SECOND_INITIATION' ? 'warn' : s.qualification === 'FIRST_INITIATION' ? 'success' : s.qualification === 'CORE_DEVOTEE' ? 'info' : 'secondary'" />
                 </div>
                 @if (s.notes) { <p class="sd-muted notes">{{ s.notes }}</p> }
                 <div class="assigned">
@@ -232,15 +239,15 @@ export class Volunteers implements OnInit {
     { value: 'WEEKLY', label: 'Every week on…' },
   ];
   protected readonly filters = [
-    { value: 'BRAHMANA', label: 'Second initiated' },
-    { value: 'ARATI', label: 'Initiated' },
-    { value: 'CORE', label: 'Core' },
+    { value: 'SECOND_INITIATION', label: 'Second initiated' },
+    { value: 'FIRST_INITIATION', label: 'Initiated' },
+    { value: 'CORE_DEVOTEE', label: 'Core' },
     { value: 'ALL', label: 'Everyone' },
   ];
 
   protected readonly weekStart = signal(this.monday(new Date()));
   protected readonly services = signal<Service[]>([]);
-  protected readonly filter = signal('ARATI');
+  protected readonly filter = signal('FIRST_INITIATION');
   protected readonly devotees = signal<Devotee[]>([]);
   protected readonly dragging = signal<Devotee | null>(null);
   protected readonly picked = signal<Devotee | null>(null);
@@ -268,10 +275,10 @@ export class Volunteers implements OnInit {
     return `${this.dayLabel(d[0].date, true)} – ${this.dayLabel(d[6].date, true)}`;
   });
   protected readonly filterHint = computed(() => ({
-    BRAHMANA: 'Second initiated: can do Brahmana, Arati and Temple services.',
-    ARATI: 'First and second initiated: can do Arati and Temple services.',
-    CORE: 'Core devotees (a label on the contact): they can do what their initiation allows.',
-    ALL: 'Everyone: anyone can do Temple services.',
+    SECOND_INITIATION: 'Second initiated: can do Second Initiation, First Initiation and Anyone services.',
+    FIRST_INITIATION: 'First and second initiated: can do First Initiation and Anyone services.',
+    CORE_DEVOTEE: 'Core devotees (a label on the contact): can do Core Devotee services, plus what their initiation allows.',
+    ALL: 'Everyone: anyone can do Anyone services.',
   })[this.filter()] ?? '');
 
   constructor() {
@@ -344,7 +351,7 @@ export class Volunteers implements OnInit {
   }
 
   canDrop(s: Service, d: Devotee): boolean {
-    return allows(s.qualification, d.status) && !s.assigned.some((a) => a.contactId === d.contactId);
+    return allows(s.qualification, d.status, d.coreDevotee) && !s.assigned.some((a) => a.contactId === d.contactId);
   }
 
   async assign(s: Service, d: Devotee): Promise<void> {
@@ -456,7 +463,7 @@ export class Volunteers implements OnInit {
   }
 
   private blankForm() {
-    return { name: '', qualification: 'ARATI' as Qualification, date: this.weekStartOr(), startTime: '', endTime: '', needed: 1,
+    return { name: '', qualification: 'FIRST_INITIATION' as Qualification, date: this.weekStartOr(), startTime: '', endTime: '', needed: 1,
       notes: '', repeat: 'NONE', until: '', days: [] as string[] };
   }
 

@@ -32,7 +32,7 @@ import java.util.UUID;
 /**
  * Volunteer services: a service slot is one service on one date (e.g. Mangala Arati, 28 Dec, 4:30-5:15 AM) that needs
  * a number of devotees. Coordinators create slots (optionally repeating daily or weekly) and assign devotees who are
- * qualified; devotees sign themselves up for Temple services in the app. Devotees are emailed when assigned, removed,
+ * qualified; devotees sign themselves up for services open to Anyone in the app. Devotees are emailed when assigned, removed,
  * or when a service of theirs is cancelled.
  */
 @Service
@@ -53,11 +53,11 @@ public class VolunteerServices {
     public record Devotee(UUID contactId, String name, String email, String phone, DevoteeStatus status,
                           boolean coreDevotee) {}
 
-    /** A service of the signed-in devotee; canWithdraw: a Temple service that hasn't started yet. */
+    /** A service of the signed-in devotee; canWithdraw: an Anyone service that hasn't started yet. */
     public record MyService(UUID id, String name, String qualificationLabel, LocalDate date, LocalTime startTime,
                             LocalTime endTime, String notes, boolean canWithdraw) {}
 
-    /** A Temple service with room left, for devotees to join. */
+    /** An Anyone service with room left, for devotees to join. */
     public record OpenService(UUID id, String name, LocalDate date, LocalTime startTime, LocalTime endTime,
                               String notes, int needed, int taken, boolean joined) {}
 
@@ -132,7 +132,7 @@ public class VolunteerServices {
         List<String> unqualified = new ArrayList<>();
         for (Assignee a : old.assigned()) {
             Contact c = contacts.findById(a.contactId()).orElse(null);
-            if (c != null && !s.qualification().allows(c.getDevoteeStatus())) unqualified.add(a.name());
+            if (c != null && !s.qualification().allows(c.getDevoteeStatus(), c.isCoreDevotee())) unqualified.add(a.name());
         }
         if (!unqualified.isEmpty()) {
             throw new IllegalArgumentException("Not qualified for a " + s.qualification().label() + ": "
@@ -180,17 +180,12 @@ public class VolunteerServices {
     // ---- devotees -------------------------------------------------------------------------------------------------
 
     /**
-     * Devotees to assign. filter: BRAHMANA (second initiated), ARATI (first or second initiated), CORE (core
-     * devotees) or ALL; q narrows by name, email or phone. Core devotees first, then by name; at most 100.
+     * Devotees to assign. filter: a qualification (SECOND_INITIATION, FIRST_INITIATION, CORE_DEVOTEE, ANYONE) or ALL; q narrows by name, email or phone. Core devotees first, then by name; at most 100.
      */
     @Transactional(readOnly = true)
     public List<Devotee> devotees(String filter, String q) {
-        String where = switch (filter == null ? "ALL" : filter) {
-            case "BRAHMANA" -> "c.devotee_status = 'SECOND_INITIATED'";
-            case "ARATI" -> "c.devotee_status in ('FIRST_INITIATED', 'SECOND_INITIATED')";
-            case "CORE" -> "c.core_devotee";
-            default -> "true";
-        };
+        String where = java.util.Arrays.stream(Qualification.values()).filter(x -> x.name().equals(filter))
+                .findFirst().map(Qualification::where).orElse("true");
         String like = "%" + (q == null ? "" : q.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT)) + "%";
         return jdbc.query("""
                 select c.id, c.first_name, c.last_name, c.email, c.phone, c.devotee_status, c.core_devotee
@@ -217,7 +212,7 @@ public class VolunteerServices {
         if (s.assigned().stream().anyMatch(a -> a.contactId().equals(contactId))) {
             throw new IllegalArgumentException(c.getFullName() + " is already on this service.");
         }
-        if (!s.qualification().allows(c.getDevoteeStatus())) {
+        if (!s.qualification().allows(c.getDevoteeStatus(), c.isCoreDevotee())) {
             throw new IllegalArgumentException(c.getFullName() + " can't do a " + s.qualification().label() + ": it is for "
                     + s.qualification().who().toLowerCase(Locale.ROOT) + ". Set their status on the Contacts page if it has changed.");
         }
@@ -271,7 +266,7 @@ public class VolunteerServices {
                     rs -> {
                         var v = view(rs, List.of());
                         upcoming.add(new MyService(v.id(), v.name(), v.qualificationLabel(), v.date(), v.startTime(),
-                                v.endTime(), v.notes(), v.qualification() == Qualification.TEMPLE && notStarted(v)));
+                                v.endTime(), v.notes(), v.qualification() == Qualification.ANYONE && notStarted(v)));
                     },
                     jdbc.execute((java.sql.Connection con) -> con.createArrayOf("uuid", mineIds.toArray())), Date.valueOf(today));
         }
@@ -280,7 +275,7 @@ public class VolunteerServices {
                 select s.*, (select count(*) from volunteer_assignment a where a.service_id = s.id) as taken,
                        exists (select 1 from volunteer_assignment a where a.service_id = s.id and a.contact_id = any (?)) as joined
                 from volunteer_service s
-                where s.qualification = 'TEMPLE' and s.service_date between ? and ?
+                where s.qualification = 'ANYONE' and s.service_date between ? and ?
                 order by s.service_date, s.starts_at limit 300""",
                 rs -> {
                     var v = view(rs, List.of());
@@ -296,12 +291,12 @@ public class VolunteerServices {
         return new Mine(upcoming, open);
     }
 
-    /** The devotee signs up for a Temple service; a contact is made for them if the temple has none yet. */
+    /** The devotee signs up for an Anyone service; a contact is made for them if the temple has none yet. */
     @Transactional
     public void signUp(String email, UUID serviceId) {
         ServiceView s = find(serviceId);
-        if (s.qualification() != Qualification.TEMPLE) {
-            throw new IllegalArgumentException("Only Temple services can be joined in the app.");
+        if (s.qualification() != Qualification.ANYONE) {
+            throw new IllegalArgumentException("Only services open to anyone can be joined in the app.");
         }
         if (!notStarted(s)) throw new IllegalArgumentException("This service has already started.");
         Contact c = contacts.findFirstByEmailIgnoreCaseOrderByCreatedAtAsc(email).orElseGet(() -> {
@@ -315,11 +310,11 @@ public class VolunteerServices {
         assign(serviceId, c.getId(), email, true);
     }
 
-    /** The devotee withdraws from a Temple service that hasn't started. */
+    /** The devotee withdraws from an Anyone service that hasn't started. */
     @Transactional
     public void withdraw(String email, UUID serviceId) {
         ServiceView s = find(serviceId);
-        if (s.qualification() != Qualification.TEMPLE) {
+        if (s.qualification() != Qualification.ANYONE) {
             throw new IllegalArgumentException("Please contact the temple to change a " + s.qualification().label() + ".");
         }
         if (!notStarted(s)) throw new IllegalArgumentException("This service has already started.");

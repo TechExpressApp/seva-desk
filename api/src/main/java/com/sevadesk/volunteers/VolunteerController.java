@@ -89,7 +89,7 @@ class VolunteerController {
         return Map.of("deleted", services.delete(id, following, who(jwt)));
     }
 
-    /** filter: BRAHMANA, ARATI, CORE or ALL */
+    /** filter: SECOND_INITIATION, FIRST_INITIATION, CORE_DEVOTEE, ANYONE or ALL */
     @GetMapping("/devotees")
     List<VolunteerServices.Devotee> devotees(@RequestParam(defaultValue = "ALL") String filter,
                                              @RequestParam(defaultValue = "") String q) {
