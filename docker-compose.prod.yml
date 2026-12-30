@@ -2,8 +2,22 @@
 # Or build the images on the server itself (no registry needed):  docker compose -f docker-compose.prod.yml --env-file .env up -d --build
 # The backup service only runs when COMPOSE_PROFILES=backup is set in .env. It keeps encrypted backups on the
 # server and, once the R2 keys are set, also uploads them to R2.
+# Every container: logs capped at 5 x 10 MB, and no process may gain privileges (e.g. through a setuid program).
+x-hardening: &hardening
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+  security_opt:
+    - no-new-privileges:true
+
 services:
   web:
+    <<: *hardening
+    # Caddy needs no Linux privileges beyond opening ports 80 and 443
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
     image: ghcr.io/${GITHUB_OWNER:-techexpressapp}/sevadesk-web:${TAG:-latest}
     build: web
     restart: unless-stopped
@@ -24,6 +38,8 @@ services:
         condition: service_healthy
 
   api:
+    <<: *hardening
+    cap_drop: [ALL]                         # runs as user 1001 on port 8080: needs no Linux privileges
     image: ghcr.io/${GITHUB_OWNER:-techexpressapp}/sevadesk-api:${TAG:-latest}
     build: api
     restart: unless-stopped
@@ -81,6 +97,7 @@ services:
         condition: service_healthy
 
   db:
+    <<: *hardening
     image: pgvector/pgvector:pg16
     restart: unless-stopped
     environment:
@@ -103,7 +120,22 @@ services:
     build: infra/backup
     profiles: [backup]
     restart: unless-stopped
-    env_file: .env
+    <<: *hardening
+    # Only what backups need: not the Stripe, mail, sign-in or AI keys
+    environment:
+      TZ: ${TZ}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_BUCKET: ${BACKUP_BUCKET:-}
+      BACKUP_AGE_PUBLIC_KEY: ${BACKUP_AGE_PUBLIC_KEY}
+      BACKUP_HEALTHCHECK_URL: ${BACKUP_HEALTHCHECK_URL:-}
+      BACKUP_KEEP_LOCAL: ${BACKUP_KEEP_LOCAL:-8}
+      RCLONE_CONFIG_R2_TYPE: ${RCLONE_CONFIG_R2_TYPE:-s3}
+      RCLONE_CONFIG_R2_PROVIDER: ${RCLONE_CONFIG_R2_PROVIDER:-Cloudflare}
+      RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${RCLONE_CONFIG_R2_ACCESS_KEY_ID:-}
+      RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${RCLONE_CONFIG_R2_SECRET_ACCESS_KEY:-}
+      RCLONE_CONFIG_R2_ENDPOINT: ${RCLONE_CONFIG_R2_ENDPOINT:-}
     volumes:
       - /opt/sevadesk-backups:/backups      # encrypted backups kept on the server (outside the code folder)
     depends_on:
