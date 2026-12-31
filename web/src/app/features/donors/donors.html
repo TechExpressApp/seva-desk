@@ -13,6 +13,8 @@
              (input)="onSearch($any($event.target).value)" />
     </p-iconfield>
     @if (auth.hasAnyRole('ADMIN', 'TREASURER')) {
+      <p-button label="Export to Excel" icon="pi pi-file-excel" [outlined]="true" [loading]="exporting()" (onClick)="exportExcel()"
+                title="All donors, highest giving this year first" />
       <p-button label="Year-end letters" icon="pi pi-file-pdf" [outlined]="true" (onClick)="lettersOpen.set(true)" />
       <p-button label="Earlier years" icon="pi pi-history" [outlined]="true" (onClick)="historyOpen.set(true)" />
     }

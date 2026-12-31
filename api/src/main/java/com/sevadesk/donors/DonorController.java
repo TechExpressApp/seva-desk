@@ -53,12 +53,16 @@ class DonorController {
             )
             """;
 
-    private static final String TOTALS = GIVING + """
+    /** Also used by {@link DonorExport}, which shows the address too. */
+    static final String TOTALS = GIVING + """
             select c.id, trim(c.first_name || ' ' || coalesce(c.last_name, '')) as name, c.email, c.phone,
                    coalesce(g.gifts, 0) + coalesce(e.gifts, 0) as gifts,
                    coalesce(g.total, 0) + coalesce(e.total, 0) as total,
                    coalesce(g.this_year, 0) as this_year, g.first_gift, g.last_gift,
-                   coalesce(e.total, 0) as earlier,
+                   coalesce(e.total, 0) as earlier, c.city,
+                   c.custom_fields ->> 'addressLine1' as address1, c.custom_fields ->> 'addressLine2' as address2,
+                   c.custom_fields ->> 'state' as state, c.custom_fields ->> 'zip' as zip,
+                   c.custom_fields ->> 'country' as country,
                    exists (select 1 from life_member m where m.contact_id = c.id and m.status = 'ACTIVE') as life_member
             from contact c
             left join g on g.contact_id = c.id
@@ -130,7 +134,7 @@ class DonorController {
     }
 
     /** 1 January of the current year in the temple's time zone. */
-    private static Timestamp yearStart() {
+    static Timestamp yearStart() {
         var zone = TenantContext.require().zone();
         return Timestamp.from(LocalDate.now(zone).withDayOfYear(1).atStartOfDay(zone).toInstant());
     }

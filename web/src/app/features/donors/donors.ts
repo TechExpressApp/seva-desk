@@ -53,6 +53,7 @@ export class Donors {
   /** The year-end donation letters dialog */
   protected readonly lettersOpen = signal(false);
   protected readonly historyOpen = signal(false);
+  protected readonly exporting = signal(false);
 
   /** Admins tick two rows (the same person under slightly different names) and merge them. */
   protected readonly picked = signal<DonorTotal[]>([]);
@@ -153,6 +154,25 @@ export class Donors {
       },
       error: () => this.donationsLoading.set(false),
     });
+  }
+
+  /** Downloads every donor (whatever is searched for on screen) as an Excel file, highest giving this year first. */
+  async exportExcel(): Promise<void> {
+    this.exporting.set(true);
+    try {
+      const blob = await firstValueFrom(this.http.get('/api/donors/export', { responseType: 'blob' }));
+      const now = new Date();
+      const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `donors-${day}.xlsx`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    } catch {
+      this.toast.add({ severity: 'error', summary: 'Could not export the donors', detail: 'Please try again.' });
+    } finally {
+      this.exporting.set(false);
+    }
   }
 
   protected isPicked(d: DonorTotal): boolean {
