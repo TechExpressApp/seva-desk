@@ -16,6 +16,8 @@ import { ContactDetails } from '../../shared/contact-details';
 import { Router } from '@angular/router';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
+import { FormsModule } from '@angular/forms';
+import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
 import { TaxLetters } from './tax-letters';
 import { DonorHistory } from './donor-history';
@@ -26,7 +28,7 @@ import { DonorHistory } from './donor-history';
  */
 @Component({
   selector: 'sd-donors',
-  imports: [DatePipe, TableModule, IconField, InputIcon, InputText, Dialog, Tag, Button, ContactDetails, TaxLetters, DonorHistory],
+  imports: [DatePipe, FormsModule, Select, TableModule, IconField, InputIcon, InputText, Dialog, Tag, Button, ContactDetails, TaxLetters, DonorHistory],
   templateUrl: './donors.html',
   styles: `
     .merge-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 10px; flex-wrap: wrap; }
@@ -34,6 +36,7 @@ import { DonorHistory } from './donor-history';
     .life-tag { margin-left: 6px; font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; background: var(--sd-soft);
       color: var(--sd-primary); white-space: nowrap; }
     .earlier { display: block; font-weight: 400; font-size: 0.72rem; color: var(--sd-ink-soft); }
+    .export-year { display: flex; flex-direction: column; gap: 6px; }
     .merge-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
     @media (max-width: 560px) { .merge-choices { grid-template-columns: 1fr; } }
     .merge-choice { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--sd-line);
@@ -54,6 +57,9 @@ export class Donors {
   protected readonly lettersOpen = signal(false);
   protected readonly historyOpen = signal(false);
   protected readonly exporting = signal(false);
+  protected readonly exportOpen = signal(false);
+  protected readonly exportYears = signal<number[]>([]);
+  protected readonly exportYear = signal(new Date().getFullYear());
 
   /** Admins tick two rows (the same person under slightly different names) and merge them. */
   protected readonly picked = signal<DonorTotal[]>([]);
@@ -156,18 +162,33 @@ export class Donors {
     });
   }
 
-  /** Downloads every donor (whatever is searched for on screen) as an Excel file, highest giving this year first. */
+  /** Asks which year to export; this year is offered straight away, the others once they are loaded. */
+  openExport(): void {
+    const now = new Date().getFullYear();
+    this.exportYears.set([now]);
+    this.exportYear.set(now);
+    this.exportOpen.set(true);
+    this.http.get<number[]>('/api/donors/export/years').subscribe({
+      next: (years) => {
+        this.exportYears.set(years);
+        if (!years.includes(this.exportYear())) this.exportYear.set(years[0]);
+      },
+      error: () => this.toast.add({ severity: 'error', summary: 'Could not load the earlier years', detail: 'Please close this and try again.' }),
+    });
+  }
+
+  /** Downloads every donor (whatever is searched for on screen) as an Excel file, highest giving that year first. */
   async exportExcel(): Promise<void> {
+    const year = this.exportYear();
     this.exporting.set(true);
     try {
-      const blob = await firstValueFrom(this.http.get('/api/donors/export', { responseType: 'blob' }));
-      const now = new Date();
-      const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+      const blob = await firstValueFrom(this.http.get(`/api/donors/export?year=${year}`, { responseType: 'blob' }));
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = `donors-${day}.xlsx`;
+      link.download = `donors-${year}.xlsx`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+      this.exportOpen.set(false);
     } catch {
       this.toast.add({ severity: 'error', summary: 'Could not export the donors', detail: 'Please try again.' });
     } finally {

@@ -61,7 +61,7 @@ class DonorExportTests extends PostgresTestBase {
             rows = book.getFirstSheet().read();
         }
         assertThat(rows.getFirst().getCellText(0)).isEqualTo("Donor");
-        assertThat(rows.getFirst().getCellText(10)).startsWith("This year (");
+        assertThat(rows.getFirst().getCellText(10)).isEqualTo("Given in " + Year.now().getValue());
         var donors = rows.subList(1, rows.size());
         long total = json.readTree(call(get("/api/donors"), admin, 200).getContentAsString()).get("totalDonors").asLong();
         assertThat(donors).hasSize((int) total);
@@ -83,8 +83,48 @@ class DonorExportTests extends PostgresTestBase {
     }
 
     @Test
+    void anotherYearSortsByWhatWasGivenThen() throws Exception {
+        String admin = login("export-admin@test.local", "ADMIN");
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        String fund = json.readTree(call(get("/api/funds"), admin, 200).getContentAsString()).get(0).get("id").asText();
+        int year = Year.now().getValue() - 2;
+        give(admin, fund, "Now" + tag, 5000, Instant.now().minusSeconds(5).toString());
+        give(admin, fund, "Now" + tag, 7, (year - 1) + "-06-15T16:00:00Z");
+        give(admin, fund, "Then" + tag, 60, year + "-06-15T16:00:00Z");
+        // New Year's Eve at 11 PM in New Jersey is already the next year in UTC: it belongs to the old year
+        give(admin, fund, "Then" + tag, 5, (year + 1) + "-01-01T04:00:00Z");
+        // a total loaded for that year counts too
+        assertThat(somersetSql().update("""
+                insert into donor_year_total (tenant_id, contact_id, year, amount, source)
+                select tenant_id, id, ?, 100, 'IMPORT' from contact where first_name = ?""", year, "Then" + tag)).isEqualTo(1);
+
+        var years = json.readTree(call(get("/api/donors/export/years"), admin, 200).getContentAsString());
+        assertThat(years.get(0).asInt()).isEqualTo(Year.now().getValue());
+        assertThat(years.toString()).contains("" + year, "" + (year - 1));
+
+        var res = call(get("/api/donors/export").param("year", "" + year), admin, 200);
+        assertThat(res.getHeader(HttpHeaders.CONTENT_DISPOSITION)).contains("donors-" + year + ".xlsx");
+        List<Row> rows;
+        try (var book = new ReadableWorkbook(new ByteArrayInputStream(res.getContentAsByteArray()))) {
+            rows = book.getFirstSheet().read();
+        }
+        assertThat(rows.getFirst().getCellText(10)).isEqualTo("Given in " + year);
+        assertThat(rows.getFirst().getCellText(11)).isEqualTo("Before " + year);
+        var names = rows.stream().map(r -> r.getCellText(0)).toList();
+        int then = names.indexOf("Then" + tag + " Donor"), now = names.indexOf("Now" + tag + " Donor");
+        assertThat(then).isPositive().isLessThan(now);
+        assertThat(rows.get(then).getCellAsNumber(10).orElseThrow()).isEqualByComparingTo("165");
+        assertThat(rows.get(now).getCellAsNumber(10).orElseThrow()).isEqualByComparingTo("0");
+        assertThat(rows.get(now).getCellAsNumber(11).orElseThrow()).isEqualByComparingTo("7");
+        assertThat(rows.get(now).getCellAsNumber(12).orElseThrow()).isEqualByComparingTo("5007");
+
+        call(get("/api/donors/export").param("year", "" + (Year.now().getValue() + 1)), admin, 400);
+    }
+
+    @Test
     void onlyAdministratorsAndTreasurersCanExport() throws Exception {
         call(get("/api/donors/export"), login("export-desk@test.local", "FRONT_DESK"), 403);
+        call(get("/api/donors/export/years"), login("export-desk@test.local", "FRONT_DESK"), 403);
         assertThat(mvc.perform(get("/api/donors/export").with(host(SITE))).andReturn().getResponse().getStatus()).isEqualTo(401);
     }
 

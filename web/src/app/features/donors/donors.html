@@ -13,8 +13,7 @@
              (input)="onSearch($any($event.target).value)" />
     </p-iconfield>
     @if (auth.hasAnyRole('ADMIN', 'TREASURER')) {
-      <p-button label="Export to Excel" icon="pi pi-file-excel" [outlined]="true" [loading]="exporting()" (onClick)="exportExcel()"
-                title="All donors, highest giving this year first" />
+      <p-button label="Export to Excel" icon="pi pi-file-excel" [outlined]="true" (onClick)="openExport()" />
       <p-button label="Year-end letters" icon="pi pi-file-pdf" [outlined]="true" (onClick)="lettersOpen.set(true)" />
       <p-button label="Earlier years" icon="pi pi-history" [outlined]="true" (onClick)="historyOpen.set(true)" />
     }
@@ -175,6 +174,20 @@
       <p-button [label]="'View ' + d.gifts + (d.gifts === 1 ? ' donation' : ' donations')" icon="pi pi-list"
                 (onClick)="showDonationsOf(d)" />
     }
+  </ng-template>
+</p-dialog>
+
+<!-- Export to Excel -->
+<p-dialog header="Export donors to Excel" [visible]="exportOpen()" (visibleChange)="!$event && exportOpen.set(false)" [modal]="true"
+          [style]="{ width: 'min(440px, 96vw)' }">
+  <label class="export-year">Year
+    <p-select [options]="exportYears()" [ngModel]="exportYear()" (ngModelChange)="exportYear.set($event)" ariaLabel="Year"
+              appendTo="body" />
+  </label>
+  <p class="sd-muted">All donors are included, those who gave the most in {{ exportYear() }} first.</p>
+  <ng-template #footer>
+    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="exportOpen.set(false)" />
+    <p-button label="Download" icon="pi pi-download" [loading]="exporting()" (onClick)="exportExcel()" />
   </ng-template>
 </p-dialog>
 
