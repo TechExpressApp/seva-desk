@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{site/layout :: head('Monthly Sadhana Report', 'Share your monthly sadhana with ' + ${temple.name} + '.')}"></head>
+<body>
+<header th:replace="~{site/layout :: header}"></header>
+
+<main class="wrap section narrow thanks" th:if="${sent}">
+  <img src="/site/lotus.svg" alt="" width="64" height="64">
+  <p class="eyebrow register-eyebrow">Hare Krishna!</p>
+  <h1>Thank you</h1>
+  <p class="lead-in">We have received your sadhana report. If you asked for spiritual assistance, someone from the
+    temple will call you.</p>
+  <div class="actions">
+    <a class="btn" href="/">Back to home</a>
+    <a class="btn ghost" href="/sadhana">Send another report</a>
+  </div>
+</main>
+
+<main class="wrap section narrow" th:unless="${sent}">
+  <p class="eyebrow register-eyebrow">Hare Krishna!</p>
+  <h1>Monthly Sadhana Report</h1>
+  <p class="lead-in">Please fill this in once a month. Your answers are seen only by the temple's administrators, so
+    that we can support you. If you send it again for the same month, it replaces your earlier answers.</p>
+
+  <form class="card form sadhana-form" method="post" action="/sadhana">
+    <p class="err" th:if="${error}" th:text="${error}" role="alert">Error</p>
+
+    <div class="row">
+      <label>Month
+        <select name="month" required>
+          <option th:each="m : ${months}" th:value="${m.key}" th:text="${m.value}" th:selected="${m.key == v.month}">January</option>
+        </select>
+      </label>
+      <label>Year
+        <select name="year" required>
+          <option th:each="y : ${years}" th:value="${y}" th:text="${y}" th:selected="${y == v.year}">2027</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <label>First name <input name="firstName" th:value="${v.firstName}" required maxlength="100" autocomplete="given-name"></label>
+      <label>Last name <input name="lastName" th:value="${v.lastName}" required maxlength="100" autocomplete="family-name"></label>
+    </div>
+    <div class="row">
+      <label>Initiation status
+        <select name="status" required>
+          <option value="">Choose…</option>
+          <option th:each="s : ${statuses}" th:value="${s.key}" th:text="${s.value}" th:selected="${s.key == v.status}">Shelter</option>
+        </select>
+      </label>
+      <label>Initiated name (optional) <input name="initiatedName" th:value="${v.initiatedName}" maxlength="100" autocomplete="off"></label>
+    </div>
+    <div class="row">
+      <label>Email <input name="email" type="email" th:value="${v.email}" required maxlength="254" autocomplete="email"></label>
+      <label>Phone <input name="phone" type="tel" th:value="${v.phone}" required maxlength="30" autocomplete="tel" placeholder="+1 732 555 0100"></label>
+    </div>
+
+    <fieldset class="family">
+      <legend>Chanting</legend>
+      <label>Rounds I am chanting every day without fail
+        <select name="rounds" required>
+          <option value="">Choose…</option>
+          <option th:each="r : ${roundChoices}" th:value="${r}" th:text="${r}" th:selected="${r == v.rounds}">16</option>
+        </select>
+      </label>
+      <div th:replace="~{:: yesno('makesUpRounds', 'If I miss any rounds, I make them up on the following days', ${v.makesUpRounds})}"></div>
+    </fieldset>
+
+    <fieldset class="family">
+      <legend>Regulative principles</legend>
+      <div th:replace="~{:: yesno('followsPrinciples', 'I am following the four regulative principles without any difficulty', ${v.followsPrinciples})}"></div>
+      <label>If you have any difficulty, mention it here
+        <textarea name="principlesDifficulty" rows="3" maxlength="2000" th:text="${v.principlesDifficulty}"></textarea>
+      </label>
+    </fieldset>
+
+    <fieldset class="family">
+      <legend>Bhoga and prasadam</legend>
+      <div th:replace="~{:: yesno('offersBhoga', 'I am able to offer bhoga and eat prasadam every day, most of the time', ${v.offersBhoga})}"></div>
+      <label>If you have any difficulty, mention it here
+        <textarea name="bhogaDifficulty" rows="3" maxlength="2000" th:text="${v.bhogaDifficulty}"></textarea>
+      </label>
+    </fieldset>
+
+    <fieldset class="family">
+      <legend>Reading and hearing</legend>
+      <div th:replace="~{:: yesno('readsDaily', 'I am able to read or hear Srila Prabhupada’s books and classes every day', ${v.readsDaily})}"></div>
+      <label>If you have any difficulty, mention it here
+        <textarea name="readingDifficulty" rows="3" maxlength="2000" th:text="${v.readingDifficulty}"></textarea>
+      </label>
+    </fieldset>
+
+    <fieldset class="family">
+      <legend>Overall</legend>
+      <div th:replace="~{:: yesno('feelsBliss', 'Overall, I am feeling bliss in Krishna consciousness', ${v.feelsBliss})}"></div>
+      <label>If you need any spiritual assistance, please mention it here and someone will call you
+        <textarea name="assistance" rows="3" maxlength="2000" th:text="${v.assistance}"></textarea>
+      </label>
+    </fieldset>
+
+    <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+    <button class="btn" type="submit">Send my report</button>
+  </form>
+</main>
+<footer th:replace="~{site/layout :: footer}"></footer>
+
+<th:block th:if="${false}">
+  <div class="yesno" role="radiogroup" th:fragment="yesno(name, question, value)" th:attr="aria-label=${question}">
+    <span class="q" th:text="${question}">Question</span>
+    <label class="inline"><input type="radio" th:name="${name}" value="yes" required th:checked="${value == 'yes'}"> Yes</label>
+    <label class="inline"><input type="radio" th:name="${name}" value="no" required th:checked="${value == 'no'}"> No</label>
+  </div>
+</th:block>
+</body>
+</html>

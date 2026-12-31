@@ -31,7 +31,7 @@ record Audience(boolean everyone, List<String> statuses, boolean donors, List<St
     static final String CORE = "c.core_devotee";
     static final String LIFE = "exists (select 1 from life_member m where m.contact_id = c.id and m.status = 'ACTIVE')";
 
-    static final List<String> STATUSES = List.of("VISITOR", "PRACTICING", "FIRST_INITIATED", "SECOND_INITIATED");
+    static final List<String> STATUSES = List.of("VISITOR", "PRACTICING", "SHELTER", "FIRST_INITIATED", "SECOND_INITIATED");
 
     Audience {
         statuses = statuses == null ? List.of() : statuses.stream().filter(STATUSES::contains).distinct().toList();
@@ -61,6 +61,7 @@ record Audience(boolean everyone, List<String> statuses, boolean donors, List<St
         return switch (status) {
             case "VISITOR" -> "Visitors";
             case "PRACTICING" -> "Practicing devotees";
+            case "SHELTER" -> "Devotees with shelter";
             case "FIRST_INITIATED" -> "First initiated devotees";
             case "SECOND_INITIATED" -> "Second initiated devotees";
             default -> status;

@@ -1,0 +1,76 @@
+<div class="sd-page-head">
+  <div>
+    <h1>Sadhana Reports</h1>
+    <p>Sent by devotees from the website’s <a href="/sadhana" target="_blank" rel="noopener">monthly sadhana form</a>. Only administrators see these.</p>
+  </div>
+</div>
+
+<div class="filters">
+  <p-select [options]="months" optionLabel="label" optionValue="value" [(ngModel)]="month" (onChange)="load()" ariaLabel="Month" />
+  <p-select [options]="years" [(ngModel)]="year" (onChange)="load()" ariaLabel="Year" />
+  <label class="help-only">
+    <p-checkbox [ngModel]="helpOnly()" (ngModelChange)="helpOnly.set($event)" [binary]="true" />
+    Asked for assistance ({{ helpCount() }})
+  </label>
+  <span class="sd-muted"><b>{{ rows().length }}</b> {{ rows().length === 1 ? 'report' : 'reports' }}</span>
+</div>
+
+@if (error()) { <p class="sd-error" role="alert">Could not load the reports. Please try again.</p> }
+
+<div class="sd-card" style="padding: 0; overflow: hidden">
+  <p-table [value]="shown()" [loading]="loading()" dataKey="id" [paginator]="shown().length > 50" [rows]="50"
+           [tableStyle]="{ 'min-width': '1100px' }">
+    <ng-template #header>
+      <tr>
+        <th>Devotee</th>
+        <th>Phone / Email</th>
+        <th>Rounds daily</th>
+        <th>Four principles</th>
+        <th>Bhoga, prasadam</th>
+        <th>Reading, hearing</th>
+        <th>Bliss</th>
+        <th>Assistance needed</th>
+        <th></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-r>
+      <tr>
+        <td>
+          @if (r.contactId) {
+            <button type="button" class="name-link" (click)="profileOf.set(r)" title="Show contact details">{{ r.firstName }} {{ r.lastName }}</button>
+          } @else {
+            <b>{{ r.firstName }} {{ r.lastName }}</b>
+          }
+          @if (r.initiatedName) { <small>{{ r.initiatedName }}</small> }
+          <small class="sd-muted">{{ statusLabel(r.devoteeStatus) }} · sent {{ r.sentAt | date: 'd MMM y' }}</small>
+        </td>
+        <td class="contact"><a [href]="'tel:' + r.phone">{{ r.phone }}</a><br /><a [href]="'mailto:' + r.email">{{ r.email }}</a></td>
+        <td><b>{{ r.rounds }}</b><small class="sd-muted">{{ r.makesUpRounds ? 'Makes up missed rounds' : 'Doesn’t make up missed rounds' }}</small></td>
+        <td><span [class.no]="!r.followsPrinciples">{{ r.followsPrinciples ? 'Yes' : 'No' }}</span><small>{{ r.principlesDifficulty }}</small></td>
+        <td><span [class.no]="!r.offersBhoga">{{ r.offersBhoga ? 'Yes' : 'No' }}</span><small>{{ r.bhogaDifficulty }}</small></td>
+        <td><span [class.no]="!r.readsDaily">{{ r.readsDaily ? 'Yes' : 'No' }}</span><small>{{ r.readingDifficulty }}</small></td>
+        <td><span [class.no]="!r.feelsBliss">{{ r.feelsBliss ? 'Yes' : 'No' }}</span></td>
+        <td class="assist">{{ r.assistance }}</td>
+        <td><p-button icon="pi pi-trash" [text]="true" severity="danger" ariaLabel="Remove report" (onClick)="deleting.set(r)" /></td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr><td colspan="9" class="sd-muted">{{ helpOnly() ? 'Nobody asked for assistance this month.' : 'No reports for this month yet.' }}</td></tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog [header]="profileOf() ? profileOf()!.firstName + ' ' + profileOf()!.lastName : ''" [visible]="!!profileOf()"
+          (visibleChange)="!$event && profileOf.set(null)" [modal]="true" [dismissableMask]="true"
+          [style]="{ width: 'min(760px, 96vw)' }">
+  @if (profileOf()?.contactId; as id) { <sd-contact-details [contactId]="id" /> }
+</p-dialog>
+
+<p-dialog header="Remove report" [visible]="!!deleting()" (visibleChange)="!$event && deleting.set(null)" [modal]="true"
+          [style]="{ width: 'min(440px, 96vw)' }">
+  <p>Remove <b>{{ deleting()?.firstName }} {{ deleting()?.lastName }}</b>’s report for this month? Their contact stays in Contacts.</p>
+  <ng-template #footer>
+    <p-button label="Keep it" [text]="true" severity="secondary" (onClick)="deleting.set(null)" />
+    <p-button label="Remove report" severity="danger" (onClick)="confirmDelete()" />
+  </ng-template>
+</p-dialog>

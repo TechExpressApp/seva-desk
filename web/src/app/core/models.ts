@@ -60,7 +60,7 @@ export interface Contact {
   family: Family | null;
   initiatedName: string | null;
   spiritualMaster: string | null;
-  devoteeStatus: 'VISITOR' | 'PRACTICING' | 'FIRST_INITIATED' | 'SECOND_INITIATED' | null;
+  devoteeStatus: 'VISITOR' | 'PRACTICING' | 'SHELTER' | 'FIRST_INITIATED' | 'SECOND_INITIATED' | null;
   /** Extra details, e.g. initiatedName, spiritualMaster and source from the website form */
   customFields?: Record<string, unknown>;
   consentEmail: boolean;

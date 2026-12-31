@@ -9,7 +9,7 @@ import java.util.List;
 public enum Role {
     ADMIN("Administrator", "Everything, including users and settings",
             List.of("dashboard", "contacts", "donations", "donors", "events", "registrations", "finance", "seva",
-                    "guesthouse", "members", "volunteers", "shop", "users")),
+                    "guesthouse", "members", "volunteers", "sadhana", "shop", "users")),
     TREASURER("Treasurer", "Donations (including voiding), donors, expenses and finance reports",
             List.of("dashboard", "contacts", "donations", "donors", "finance", "members")),
     FRONT_DESK("Front desk", "Contacts, event registrations and the guest house",

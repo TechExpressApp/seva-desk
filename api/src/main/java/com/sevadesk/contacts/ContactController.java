@@ -73,7 +73,7 @@ class ContactController {
     /** Every table that links to a contact. Fixed names only (never user input). */
     private static final List<String> LINKED_TABLES = List.of("donation", "expense", "shop_order", "event_registration",
             "event_mailing_recipient", "chat_visitor", "tax_letter_email",
-            "volunteer_assignment", "birthday_greeting", "guest_booking", "donor_year_total", "life_member");
+            "volunteer_assignment", "birthday_greeting", "guest_booking", "donor_year_total", "life_member", "sadhana_report");
 
     private final ContactRepository contacts;
     private final JdbcTemplate jdbc;
@@ -169,6 +169,11 @@ class ContactController {
                 delete from donor_year_total o where o.contact_id = ?
                    and exists (select 1 from donor_year_total k where k.contact_id = ? and k.year = o.year and k.source = o.source)""",
                 other.getId(), keep.getId());
+        // both have a sadhana report for the same month under the same name: keep the kept contact's
+        jdbc.update("""
+                delete from sadhana_report o where o.contact_id = ?
+                   and exists (select 1 from sadhana_report k where k.contact_id = ? and k.report_month = o.report_month
+                                  and k.person_key = o.person_key)""", other.getId(), keep.getId());
         for (String table : LINKED_TABLES) {
             jdbc.update("update " + table + " set contact_id = ? where contact_id = ?", keep.getId(), other.getId());
         }

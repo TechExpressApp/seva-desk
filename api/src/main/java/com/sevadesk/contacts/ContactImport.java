@@ -284,10 +284,11 @@ class ContactImport {
         return switch (k) {
             case "visitor", "newcomer", "guest" -> DevoteeStatus.VISITOR;
             case "practicing", "practising", "practicingdevotee" -> DevoteeStatus.PRACTICING;
+            case "shelter", "sheltered" -> DevoteeStatus.SHELTER;
             case "firstinitiated", "1stinitiated", "harinamainitiated", "harinama", "initiated" -> DevoteeStatus.FIRST_INITIATED;
             case "secondinitiated", "2ndinitiated", "brahmana", "brahmin", "brahminical" -> DevoteeStatus.SECOND_INITIATED;
             default -> throw new ImportProblem("Devotee status \"" + v
-                    + "\" is not one of: Visitor, Practicing, First initiated, Second initiated.");
+                    + "\" is not one of: Visitor, Practicing, Shelter, First initiated, Second initiated.");
         };
     }
 

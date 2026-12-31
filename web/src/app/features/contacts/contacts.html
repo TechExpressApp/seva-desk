@@ -48,7 +48,7 @@
         <td>
           @if (c.devoteeStatus) {
             <p-tag [value]="statusLabel(c.devoteeStatus)"
-                   [severity]="c.devoteeStatus === 'VISITOR' ? 'secondary' : c.devoteeStatus === 'PRACTICING' ? 'info' : 'success'" />
+                   [severity]="c.devoteeStatus === 'VISITOR' ? 'secondary' : c.devoteeStatus === 'PRACTICING' || c.devoteeStatus === 'SHELTER' ? 'info' : 'success'" />
           }
           @if (c.coreDevotee) { <p-tag value="Core" severity="info" /> }
         </td>

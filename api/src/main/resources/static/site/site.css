@@ -595,3 +595,9 @@ h3 { font-size: 1.2rem; }
 .guest-calendar .key.taken { background: #f6dede; border: 1px solid #e0a8a8; }
 .guest-request .total { margin: 0; font-weight: 600; color: var(--brand); }
 .guest-request .btn.ghost { align-self: flex-start; }
+
+/* monthly sadhana form */
+.yesno { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.yesno .q { flex: 1 1 100%; color: var(--ink); }
+.form .yesno label.inline { flex: 0 0 auto; }
+.sadhana-form fieldset.family { padding-bottom: 14px; }

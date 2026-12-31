@@ -13,7 +13,7 @@ import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
 
 type Qualification = 'SECOND_INITIATION' | 'FIRST_INITIATION' | 'CORE_DEVOTEE' | 'ANYONE';
-type Status = 'VISITOR' | 'PRACTICING' | 'FIRST_INITIATED' | 'SECOND_INITIATED' | null;
+type Status = 'VISITOR' | 'PRACTICING' | 'SHELTER' | 'FIRST_INITIATED' | 'SECOND_INITIATED' | null;
 
 interface Assignee { contactId: string; name: string; email: string | null; selfSignup: boolean }
 interface Service {
@@ -442,7 +442,7 @@ export class Volunteers implements OnInit {
 
   protected statusLabel(s: Status): string {
     return s === 'SECOND_INITIATED' ? 'Second initiated' : s === 'FIRST_INITIATED' ? 'First initiated'
-      : s === 'PRACTICING' ? 'Practicing' : s === 'VISITOR' ? 'Visitor' : 'Status not set';
+      : s === 'SHELTER' ? 'Shelter' : s === 'PRACTICING' ? 'Practicing' : s === 'VISITOR' ? 'Visitor' : 'Status not set';
   }
 
   protected first(name: string): string {

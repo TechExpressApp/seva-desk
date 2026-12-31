@@ -4,6 +4,8 @@ package com.sevadesk.contacts;
 public enum DevoteeStatus {
     VISITOR,
     PRACTICING,
+    /** Has taken shelter of a spiritual master, preparing for first initiation */
+    SHELTER,
     FIRST_INITIATED,
     SECOND_INITIATED
 }
