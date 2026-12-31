@@ -89,6 +89,10 @@ update tenant set site = $json$
         {
           "label": "Volunteer",
           "href": "/volunteer"
+        },
+        {
+          "label": "Monthly Sadhana Report",
+          "href": "/sadhana"
         }
       ]
     },

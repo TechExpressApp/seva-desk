@@ -58,6 +58,8 @@ class SadhanaTests extends PostgresTestBase {
                 .contains("value=\"" + now.getYear() + "\" selected=\"selected\"")
                 .contains("Second Initiation").contains("Shelter").contains("name=\"feelsBliss\"")
                 .contains("bliss in Krishna consciousness");
+        assertThat(mvc.perform(get("/").with(host(SITE))).andReturn().getResponse().getContentAsString())
+                .contains("href=\"/sadhana\"").contains("Monthly Sadhana Report");
     }
 
     @Test
