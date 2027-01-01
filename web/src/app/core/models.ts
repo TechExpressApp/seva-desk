@@ -10,6 +10,8 @@ export interface Branding {
   logoUrl: string | null;
   /** the full logo with the temple's name, when the temple has one */
   logoFullUrl?: string | null;
+  /** the privacy policy on the temple's website, when it has one */
+  privacyUrl?: string | null;
   currency: string;
   locale: string;
   timeZone: string;
@@ -18,6 +20,8 @@ export interface Branding {
   whatsappNumber: string | null;
   /** Ways donations are received, for this temple's country (UPI in India, Zelle in the US) */
   paymentModes: { value: PaymentMode; label: string }[];
+  /** Look and feel chosen in Admin → Website settings; fonts are null for the standard ones */
+  look?: { headingFont: string | null; bodyFont: string | null; fontsUrl: string | null; roundness: number; textPercent: number };
 }
 
 export interface Me {

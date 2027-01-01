@@ -15,10 +15,13 @@ import java.util.Map;
 class BrandingController {
 
     record Branding(String slug, String name, String shortName, String greeting, String tagline,
-                    String primaryColor, String accentColor, String softColor, String logoUrl, String logoFullUrl,
+                    String primaryColor, String accentColor, String softColor, String logoUrl, String logoFullUrl, String privacyUrl,
                     String currency, String locale, String timeZone,
                     Map<String, String> terms, List<String> enabledModules, String whatsappNumber,
-                    List<PaymentModeOption> paymentModes) {}
+                    List<PaymentModeOption> paymentModes, AppLook look) {}
+
+    /** Fonts are null for the app's standard ones; roundness 1 and textPercent 100 are the normal look. */
+    record AppLook(String headingFont, String bodyFont, String fontsUrl, double roundness, int textPercent) {}
 
     /** A way donations are received, as offered on the donation form. */
     record PaymentModeOption(String value, String label) {}
@@ -54,13 +57,25 @@ class BrandingController {
         return v instanceof String s && !s.isBlank() ? s : null;
     }
 
+    private static AppLook appLook(Look l) {
+        boolean standard = l.headingFont() == null && l.bodyFont() == null;
+        return new AppLook(l.headingFont(), l.bodyFont(), standard ? null : l.fontsUrl("Marcellus", "Mukta"),
+                l.corners().roundness(), l.textSize().percent());
+    }
+
+    /** The privacy policy on the temple's website, linked inside the app; null when the website has no such page. */
+    static String privacyUrl(Tenant t) {
+        return t.getSite() != null && t.getSite().get("pages") instanceof Map<?, ?> pages && pages.containsKey("privacy-policy")
+                ? "/privacy-policy" : null;
+    }
+
     @GetMapping("/branding")
     ResponseEntity<Branding> branding() {
         Tenant t = tenants.findById(TenantContext.require().id()).orElseThrow();
         var body = new Branding(t.getSlug(), t.getName(), t.getShortName(), t.getGreeting(), t.getTagline(),
-                t.getPrimaryColor(), t.getAccentColor(), t.getSoftColor(), t.getLogoUrl(), logoFull(t),
+                t.getPrimaryColor(), t.getAccentColor(), t.getSoftColor(), t.getLogoUrl(), logoFull(t), privacyUrl(t),
                 t.getCurrency(), t.getLocale(), t.getTimeZone(),
-                t.getTerms(), t.getEnabledModules(), t.getWhatsappNumber(), paymentModes(t.getCurrency()));
+                t.getTerms(), t.getEnabledModules(), t.getWhatsappNumber(), paymentModes(t.getCurrency()), appLook(t.look()));
         // Always fresh: a cached copy kept showing old settings (e.g. payment modes) after an update.
         return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(body);
     }

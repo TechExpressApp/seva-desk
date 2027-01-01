@@ -21,6 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -98,13 +99,51 @@ class WebsiteTests extends PostgresTestBase {
     }
 
     @Test
+    void anAdminChangesTheLookOfTheWebsiteAndApp() throws Exception {
+        String token = "Bearer " + login();
+        String before = mvc.perform(get("/").with(host(SITE))).andReturn().getResponse().getContentAsString();
+        assertThat(before).contains("--brand: #1F3C88;").contains("family=Marcellus&amp;family=Montserrat:wght@400;500;600;700")
+                .contains("--round: 1.0;").doesNotContain("--display:");
+        try {
+            mvc.perform(put("/api/website-settings/look").with(host(SITE)).header(HttpHeaders.AUTHORIZATION, token)
+                    .contentType(MediaType.APPLICATION_JSON).content("""
+                            {"primaryColor":"#1F5B3A","accentColor":"#E0B040","softColor":"#F1F6E8","headingFont":"Lora",
+                             "bodyFont":"Open Sans","corners":"SQUARE","textSize":"LARGE"}""")).andExpect(status().isNoContent());
+            assertThat(mvc.perform(get("/").with(host(SITE))).andReturn().getResponse().getContentAsString())
+                    .contains("--brand: #1F5B3A; --accent: #E0B040; --soft: #F1F6E8;").contains("--round: 0.0; --btn-radius: 4px;")
+                    .contains("--display: 'Lora', Georgia").contains("--body: 'Open Sans',").contains("html { font-size: 108%; }")
+                    .contains("family=Lora&amp;family=Open+Sans:wght@400;500;600;700");
+            var branding = json.readTree(mvc.perform(get("/api/public/branding").with(host(SITE))).andReturn().getResponse().getContentAsString());
+            assertThat(branding.get("primaryColor").asText()).isEqualTo("#1F5B3A");
+            assertThat(branding.get("look").get("headingFont").asText()).isEqualTo("Lora");
+            // another temple keeps its own look
+            mvc.perform(get("/").with(host("radhagovinda.localhost"))).andExpect(content().string(not(containsString("#1F5B3A"))));
+
+            // a colour nobody could read is refused, and the saved look stays
+            mvc.perform(put("/api/website-settings/look").with(host(SITE)).header(HttpHeaders.AUTHORIZATION, token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"primaryColor\":\"#FFF0A0\",\"accentColor\":\"#E0B040\",\"softColor\":\"#F1F6E8\"}"))
+                    .andExpect(status().isBadRequest()).andExpect(content().string(containsString("too light")));
+            mvc.perform(get("/api/website-settings/look").with(host(SITE)).header(HttpHeaders.AUTHORIZATION, token))
+                    .andExpect(content().string(containsString("\"changed\":true")));
+        } finally {
+            mvc.perform(delete("/api/website-settings/look").with(host(SITE)).header(HttpHeaders.AUTHORIZATION, token))
+                    .andExpect(status().isNoContent());
+        }
+        assertThat(mvc.perform(get("/").with(host(SITE))).andReturn().getResponse().getContentAsString()).contains("--brand: #1F3C88;");
+    }
+
+    @Test
     void onlyAdministratorsChangeWebsiteSettings() throws Exception {
         TenantContext.runAs(tenants.findBySlugAndActiveTrue("iskconsomerset").orElseThrow().toRef(), () -> {
             if (users.findByEmailIgnoreCase("web-events@test.local").isEmpty()) {
                 users.save(new AppUser("web-events@test.local", encoder.encode("test-password"), "Events", List.of("EVENT_COORDINATOR")));
             }
         });
-        saveCalendar(login("web-events@test.local"), "https://calendar.example.org", 403);
+        String coordinator = login("web-events@test.local");
+        saveCalendar(coordinator, "https://calendar.example.org", 403);
+        mvc.perform(delete("/api/website-settings/look").with(host(SITE)).header(HttpHeaders.AUTHORIZATION, "Bearer " + coordinator))
+                .andExpect(status().isForbidden());
         mvc.perform(get("/api/website-settings").with(host(SITE))).andExpect(status().isUnauthorized());
     }
 
@@ -163,6 +202,11 @@ class WebsiteTests extends PostgresTestBase {
         mvc.perform(get("/").with(host("radhagovinda.localhost")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("/privacy-policy"))));
+        // the app links to it too (sign-in, sign-up and profile)
+        mvc.perform(get("/api/public/branding").with(host(SITE)))
+                .andExpect(content().string(containsString("\"privacyUrl\":\"/privacy-policy\"")));
+        mvc.perform(get("/api/public/branding").with(host("radhagovinda.localhost")))
+                .andExpect(content().string(containsString("\"privacyUrl\":null")));
     }
 
     @Test

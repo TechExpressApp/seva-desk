@@ -6,16 +6,17 @@ import { firstValueFrom } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
+import { LookSettings } from './look-settings';
 
 interface CalendarSettings {
   calendarUrl: string | null;
   changedAt: string | null;
 }
 
-/** What administrators can change on the public website themselves: the link to the year's temple calendar. */
+/** What administrators can change on the public website themselves: the year's calendar link, and the look and feel. */
 @Component({
   selector: 'sd-website-settings',
-  imports: [DatePipe, FormsModule, Button, InputText],
+  imports: [DatePipe, FormsModule, Button, InputText, LookSettings],
   template: `
     <div class="sd-page-head">
       <div>
@@ -46,6 +47,8 @@ interface CalendarSettings {
         @if (current()?.changedAt; as at) { <span class="sd-muted">Last changed {{ at | date: 'd MMM y' }}</span> }
       </div>
     </form>
+
+    <sd-look-settings />
   `,
   styles: `
     form { max-width: 720px; }

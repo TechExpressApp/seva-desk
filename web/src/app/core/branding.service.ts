@@ -44,6 +44,13 @@ export class BrandingService {
     }
   }
 
+  /** After an administrator changed the look: show it at once. */
+  async refresh(): Promise<void> {
+    const b = await firstValueFrom(this.http.get<Branding>('/api/public/branding'));
+    this.branding.set(b);
+    this.applyTheme(b);
+  }
+
   money(amount: number | null | undefined): string {
     const value = Number(amount ?? 0);
     const f = this.moneyFormats();
@@ -59,7 +66,13 @@ export class BrandingService {
     root.setProperty('--sd-primary', b.primaryColor);
     root.setProperty('--sd-accent', b.accentColor);
     root.setProperty('--sd-soft', b.softColor);
-    this.primeng.theme.set(sevaTheme(b.primaryColor));
+    const look = b.look;
+    setOrClear('--sd-font-display', look?.headingFont && `'${look.headingFont}', Georgia, serif`);
+    setOrClear('--sd-font-body', look?.bodyFont && `'${look.bodyFont}', 'Segoe UI', system-ui, sans-serif`);
+    setOrClear('--sd-radius', look && look.roundness !== 1 && `${12 * look.roundness}px`);
+    setOrClear('font-size', look && look.textPercent !== 100 && `${look.textPercent}%`);
+    if (look?.fontsUrl) loadFonts(look.fontsUrl);
+    this.primeng.theme.set(sevaTheme(b.primaryColor, look?.roundness));
     document.title = b.name;
     // the name under the icon when the app is added to an iPhone's home screen
     document.querySelector('meta[name="apple-mobile-web-app-title"]')
@@ -84,4 +97,20 @@ export class BrandingService {
     }
     this.translate.setTranslation(lang, nested, true);
   }
+}
+
+/** A style on the page itself, or back to the stylesheet's own value. */
+function setOrClear(name: string, value: string | false | null | undefined): void {
+  const root = document.documentElement.style;
+  if (value) root.setProperty(name, value);
+  else root.removeProperty(name);
+}
+
+/** Adds a Google Fonts stylesheet once. */
+export function loadFonts(url: string): void {
+  if ([...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].some((l) => l.getAttribute('href') === url)) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = url;
+  document.head.append(link);
 }

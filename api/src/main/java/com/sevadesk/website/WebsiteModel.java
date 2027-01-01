@@ -1,6 +1,7 @@
 package com.sevadesk.website;
 
 import com.sevadesk.events.Event;
+import com.sevadesk.platform.Look;
 import com.sevadesk.platform.Tenant;
 import com.sevadesk.platform.TenantContext;
 import com.sevadesk.platform.TenantRepository;
@@ -53,6 +54,12 @@ class WebsiteModel {
     Colors colors(@ModelAttribute("temple") Tenant temple) {
         return new Colors(hex(temple.getPrimaryColor(), "#B5462B"), hex(temple.getAccentColor(), "#E8890C"),
                 hex(temple.getSoftColor(), "#FFF4E3"));
+    }
+
+    /** Fonts, corners and text size for the page CSS. */
+    @ModelAttribute("look")
+    Look look(@ModelAttribute("temple") Tenant temple) {
+        return temple.look();
     }
 
     /** The temple's app icon folder (installable website), or null to use its logo. */

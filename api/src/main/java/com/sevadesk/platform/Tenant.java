@@ -56,6 +56,9 @@ public class Tenant {
     /** Public website settings (menu, contact, pages). Read by the website module as SiteSettings. */
     @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, Object> site;
+    /** Look and feel chosen by an administrator, over the colours above; null = the original look. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private Map<String, Object> look;
 
     protected Tenant() {}
 
@@ -70,9 +73,9 @@ public class Tenant {
     public String getShortName() { return shortName; }
     public String getGreeting() { return greeting; }
     public String getTagline() { return tagline; }
-    public String getPrimaryColor() { return primaryColor; }
-    public String getAccentColor() { return accentColor; }
-    public String getSoftColor() { return softColor; }
+    public String getPrimaryColor() { return look().primaryColor(); }
+    public String getAccentColor() { return look().accentColor(); }
+    public String getSoftColor() { return look().softColor(); }
     public String getLogoUrl() { return logoUrl; }
     /** Where staff notifications (such as event registrations) are emailed; null = none. */
     public String getNotificationEmail() { return notificationEmail; }
@@ -86,4 +89,8 @@ public class Tenant {
     public String getWhatsappNumber() { return whatsappNumber; }
     public boolean isActive() { return active; }
     public Map<String, Object> getSite() { return site; }
+    /** The look in use: the administrator's choices over the original colours. */
+    public Look look() { return Look.of(look, primaryColor, accentColor, softColor); }
+    public Look originalLook() { return Look.of(null, primaryColor, accentColor, softColor); }
+    public boolean hasOwnLook() { return look != null; }
 }

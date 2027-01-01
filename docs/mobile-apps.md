@@ -83,7 +83,7 @@ Accounts (in the temple's name): **Apple Developer Program** ($99/year) and **Go
 
 - [ ] High-resolution logo → regenerate icons and splash.
 - [ ] App ID `org.iskconsomerset.app` (in `capacitor.config.ts`): confirm before the first upload; it can't change later.
-- [ ] Privacy policy page on the website (what is collected: name, email, phone, address, donations; how to delete).
+- [x] Privacy policy: https://live.iskconsomerset.org/privacy-policy, linked in the app on sign-in, sign-up and Profile.
 - [ ] Store listing: description, screenshots (phone sizes), category (Lifestyle), support email.
 - [ ] A demo devotee login for the store reviewers (sign up one, note the password in "App review information").
 - [ ] Donations: the apps open Stripe's page in the phone's browser (Safari / Chrome), as Apple requires for

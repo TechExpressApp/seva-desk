@@ -10,10 +10,11 @@ import { AuthService } from '../../core/auth.service';
 import { BrandingService } from '../../core/branding.service';
 import { Lotus } from '../../core/lotus';
 import { SiteUrlPipe } from '../../core/site-url.pipe';
+import { PrivacyLink } from '../../shared/privacy-link';
 
 @Component({
   selector: 'sd-login',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, Button, InputText, Password, Lotus, SiteUrlPipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, Button, InputText, Password, Lotus, SiteUrlPipe, PrivacyLink],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })

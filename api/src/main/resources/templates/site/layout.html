@@ -28,10 +28,14 @@
   <script src="/site/app.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Montserrat:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" th:href="${look.fontsUrl('Marcellus', 'Montserrat')}">
   <link rel="stylesheet" href="/site/site.css">
   <style th:inline="css">
-    :root { --brand: [(${colors.brand})]; --accent: [(${colors.accent})]; --soft: [(${colors.soft})]; }
+    :root { --brand: [(${colors.brand})]; --accent: [(${colors.accent})]; --soft: [(${colors.soft})];
+      --round: [(${look.corners.roundness()})]; --btn-radius: [(${look.corners.name() == 'SQUARE' ? '4px' : '999px'})]; }
+    [# th:if="${look.headingFont}"]:root { --display: '[(${look.headingFont})]', Georgia, serif; }[/]
+    [# th:if="${look.bodyFont}"]:root { --body: '[(${look.bodyFont})]', 'Segoe UI', system-ui, sans-serif; }[/]
+    [# th:if="${look.textSize.percent() != 100}"]html { font-size: [(${look.textSize.percent()})]%; }[/]
   </style>
 </head>
 <body>

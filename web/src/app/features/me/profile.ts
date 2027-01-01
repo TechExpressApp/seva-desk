@@ -9,6 +9,7 @@ import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
 import { Password } from 'primeng/password';
 import { AuthService } from '../../core/auth.service';
+import { PrivacyLink } from '../../shared/privacy-link';
 import { MyProfile } from './me.models';
 
 /**
@@ -17,7 +18,7 @@ import { MyProfile } from './me.models';
  */
 @Component({
   selector: 'sd-profile',
-  imports: [ReactiveFormsModule, RouterLink, Button, Dialog, InputText, Password],
+  imports: [ReactiveFormsModule, RouterLink, Button, Dialog, InputText, Password, PrivacyLink],
   template: `
     <div class="sd-page-head"><div><h1>My profile</h1><p>{{ auth.user()?.email }}</p></div></div>
 
@@ -74,6 +75,7 @@ import { MyProfile } from './me.models';
       } @else {
         <button type="button" class="delete" (click)="deleting.set(true)">Delete my account</button>
       }
+      <p class="small"><sd-privacy-link /></p>
     </section>
 
     <p-dialog header="Delete your account?" [visible]="deleting()" (visibleChange)="!$event && deleting.set(false)" [modal]="true"

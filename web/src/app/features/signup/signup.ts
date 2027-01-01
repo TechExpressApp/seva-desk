@@ -7,6 +7,7 @@ import { InputText } from 'primeng/inputtext';
 import { Password } from 'primeng/password';
 import { AuthService } from '../../core/auth.service';
 import { BrandingService } from '../../core/branding.service';
+import { PrivacyLink } from '../../shared/privacy-link';
 
 /**
  * App sign-up for devotees. After submitting, the person is asked to confirm their email with the link we send; the
@@ -14,7 +15,7 @@ import { BrandingService } from '../../core/branding.service';
  */
 @Component({
   selector: 'sd-signup',
-  imports: [ReactiveFormsModule, RouterLink, Button, InputText, Password],
+  imports: [ReactiveFormsModule, RouterLink, Button, InputText, Password, PrivacyLink],
   template: `
     <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <span class="temple">{{ branding.branding()?.name }}</span>
@@ -44,6 +45,7 @@ import { BrandingService } from '../../core/branding.service';
         <p-button type="submit" label="Create account" [loading]="busy()" fluid />
       }
       <a class="back" routerLink="/login" [queryParams]="next() ? { next: next() } : {}">Already have an account? Sign in</a>
+      <sd-privacy-link />
     </form>
   `,
   styleUrl: '../password/password-page.scss',
