@@ -12,12 +12,12 @@ import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
 import { AuthService } from '../../core/auth.service';
 import { BrandingService } from '../../core/branding.service';
-import { DashboardSummary, FixedAsset } from '../../core/models';
+import { DashboardSummary, FixedAsset, Liability } from '../../core/models';
 
 /**
  * The year at a glance for administrators and treasurers: carry forward balance, this year's donations by fund,
- * expenses by category, the remaining balance and fixed assets. Kept live over Server-Sent Events; administrators
- * enter the carry forward balance and the fixed assets.
+ * expenses by category, the remaining balance, fixed assets and liabilities. Kept live over Server-Sent Events; administrators
+ * enter the carry forward balance, the fixed assets and the liabilities.
  */
 @Component({
   selector: 'sd-dashboard',
@@ -43,6 +43,13 @@ export class Dashboard implements OnInit, OnDestroy {
   protected assetName = '';
   protected assetValue: number | null = null;
   protected assetNotes = '';
+
+  // liability dialog
+  protected readonly editingLiability = signal<Liability | 'new' | null>(null);
+  protected readonly deletingLiability = signal<Liability | null>(null);
+  protected liabilityName = '';
+  protected liabilityAmount: number | null = null;
+  protected liabilityNotes = '';
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -109,6 +116,42 @@ export class Dashboard implements OnInit, OnDestroy {
     if (!a) return;
     await this.run(() => this.http.delete(`/api/dashboard/assets/${a.id}`), 'Asset deleted');
     this.deletingAsset.set(null);
+  }
+
+  // ---- liabilities ----
+
+  openLiability(l: Liability | 'new'): void {
+    this.liabilityName = l === 'new' ? '' : l.name;
+    this.liabilityAmount = l === 'new' ? null : l.amount;
+    this.liabilityNotes = l === 'new' ? '' : (l.notes ?? '');
+    this.error.set(null);
+    this.editingLiability.set(l);
+  }
+
+  async saveLiability(): Promise<void> {
+    const target = this.editingLiability();
+    if (!this.liabilityName.trim()) return this.error.set('Enter the liability’s name.');
+    if (this.liabilityAmount == null || this.liabilityAmount < 0) return this.error.set('Enter the amount owed.');
+    const body = { name: this.liabilityName.trim(), amount: this.liabilityAmount, notes: this.liabilityNotes.trim() || null };
+    await this.run(
+      () => target === 'new' || !target
+        ? this.http.post('/api/dashboard/liabilities', body)
+        : this.http.put(`/api/dashboard/liabilities/${target.id}`, body),
+      target === 'new' ? 'Liability added' : 'Liability updated',
+    );
+    if (!this.error()) this.editingLiability.set(null);
+  }
+
+  openDeleteLiability(l: Liability): void {
+    this.error.set(null);
+    this.deletingLiability.set(l);
+  }
+
+  async confirmDeleteLiability(): Promise<void> {
+    const l = this.deletingLiability();
+    if (!l) return;
+    await this.run(() => this.http.delete(`/api/dashboard/liabilities/${l.id}`), 'Liability deleted');
+    if (!this.error()) this.deletingLiability.set(null);
   }
 
   private async run(call: () => ReturnType<HttpClient['put']>, done: string): Promise<void> {

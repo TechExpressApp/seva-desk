@@ -99,6 +99,35 @@
   </ul>
 </section>
 
+<!-- 6. Liabilities -->
+<section class="sd-card liabilities">
+  <div class="assets-head">
+    <div>
+      <span class="l">{{ 'dashboard.liabilities' | translate }}</span>
+      <span class="v sd-num">{{ branding.money(s?.totalLiabilities) }}</span>
+    </div>
+    @if (isAdmin()) {
+      <p-button [label]="'dashboard.addLiability' | translate" icon="pi pi-plus" [outlined]="true" size="small" (onClick)="openLiability('new')" />
+    }
+  </div>
+  <ul class="asset-list">
+    @for (l of s?.liabilities ?? []; track l.id) {
+      <li>
+        <span><b>{{ l.name }}</b>@if (l.notes) { <small class="sd-muted">{{ l.notes }}</small> }</span>
+        <span class="right">
+          <span class="sd-num amt">{{ branding.money(l.amount) }}</span>
+          @if (isAdmin()) {
+            <p-button icon="pi pi-pencil" [text]="true" severity="secondary" size="small" ariaLabel="Edit liability" (onClick)="openLiability(l)" />
+            <p-button icon="pi pi-trash" [text]="true" severity="danger" size="small" ariaLabel="Delete liability" (onClick)="openDeleteLiability(l)" />
+          }
+        </span>
+      </li>
+    } @empty {
+      <li class="sd-muted">{{ 'dashboard.noLiabilities' | translate }}</li>
+    }
+  </ul>
+</section>
+
 <!-- Carry forward -->
 <p-dialog header="Carry forward balance" [visible]="editingCarry()" (visibleChange)="!$event && editingCarry.set(false)"
           [modal]="true" [style]="{ width: 'min(440px, 94vw)' }">
@@ -141,5 +170,35 @@
   <ng-template #footer>
     <p-button label="Keep it" [text]="true" severity="secondary" (onClick)="deletingAsset.set(null)" />
     <p-button label="Delete asset" severity="danger" (onClick)="confirmDeleteAsset()" [loading]="saving()" />
+  </ng-template>
+</p-dialog>
+
+<!-- Add / edit liability -->
+<p-dialog [header]="editingLiability() === 'new' ? 'Add liability' : 'Edit liability'" [visible]="!!editingLiability()"
+          (visibleChange)="!$event && editingLiability.set(null)" [modal]="true" [style]="{ width: 'min(480px, 94vw)' }">
+  <div class="sd-form">
+    <label class="full">Name <input pInputText [(ngModel)]="liabilityName" maxlength="120" placeholder="e.g. Temple mortgage" fluid /></label>
+    <label class="full">
+      Amount owed ({{ s?.currency }})
+      <p-inputnumber [(ngModel)]="liabilityAmount" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="2" inputId="liability-amount" fluid />
+    </label>
+    <label class="full">Notes (optional) <input pInputText [(ngModel)]="liabilityNotes" maxlength="500"
+           placeholder="e.g. lender, final payment date" fluid /></label>
+  </div>
+  @if (error()) { <p class="sd-error" role="alert">{{ error() }}</p> }
+  <ng-template #footer>
+    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="editingLiability.set(null)" />
+    <p-button [label]="editingLiability() === 'new' ? 'Add liability' : 'Save'" (onClick)="saveLiability()" [loading]="saving()" />
+  </ng-template>
+</p-dialog>
+
+<!-- Delete liability -->
+<p-dialog header="Delete liability" [visible]="!!deletingLiability()" (visibleChange)="!$event && deletingLiability.set(null)"
+          [modal]="true" [style]="{ width: 'min(420px, 94vw)' }">
+  <p>Delete <b>{{ deletingLiability()?.name }}</b> ({{ branding.money(deletingLiability()?.amount) }}) from liabilities?</p>
+  @if (error()) { <p class="sd-error" role="alert">{{ error() }}</p> }
+  <ng-template #footer>
+    <p-button label="Keep it" [text]="true" severity="secondary" (onClick)="deletingLiability.set(null)" />
+    <p-button label="Delete liability" severity="danger" (onClick)="confirmDeleteLiability()" [loading]="saving()" />
   </ng-template>
 </p-dialog>

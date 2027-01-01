@@ -114,6 +114,15 @@ export interface DashboardSummary {
   remainingBalance: number;
   fixedAssets: number;
   assets: FixedAsset[];
+  totalLiabilities: number;
+  liabilities: Liability[];
+}
+
+export interface Liability {
+  id: string;
+  name: string;
+  amount: number;
+  notes: string | null;
 }
 
 export interface FixedAsset {

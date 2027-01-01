@@ -34,7 +34,8 @@ import java.util.UUID;
 
 /**
  * The dashboard for administrators and treasurers: the year's balances (see {@link DashboardService}), kept live
- * over Server-Sent Events. Only administrators change the carry forward balance and the fixed assets.
+ * over Server-Sent Events. Only administrators change the carry forward balance, the fixed assets and the
+ * liabilities.
  */
 @RestController
 @RequestMapping("/api/dashboard")
@@ -47,20 +48,26 @@ class DashboardController {
                      @NotNull(message = "Enter the value") @PositiveOrZero @Digits(integer = 12, fraction = 2) BigDecimal value,
                      @Size(max = 500) String notes) {}
 
+    record LiabilityForm(@NotBlank(message = "Enter the liability's name") @Size(max = 120) String name,
+                         @NotNull(message = "Enter the amount owed") @PositiveOrZero @Digits(integer = 12, fraction = 2) BigDecimal amount,
+                         @Size(max = 500) String notes) {}
+
     /** Published when a dashboard figure an administrator entered changes; the live view refreshes after commit. */
     record Changed(UUID tenantId) {}
 
     private final DashboardService dashboard;
     private final DashboardStream stream;
     private final FixedAssetRepository assets;
+    private final LiabilityRepository liabilities;
     private final JdbcTemplate jdbc;
     private final ApplicationEventPublisher events;
 
     DashboardController(DashboardService dashboard, DashboardStream stream, FixedAssetRepository assets,
-                        JdbcTemplate jdbc, ApplicationEventPublisher events) {
+                        LiabilityRepository liabilities, JdbcTemplate jdbc, ApplicationEventPublisher events) {
         this.dashboard = dashboard;
         this.stream = stream;
         this.assets = assets;
+        this.liabilities = liabilities;
         this.jdbc = jdbc;
         this.events = events;
     }
@@ -127,6 +134,35 @@ class DashboardController {
         changed();
     }
 
+    @PostMapping("/liabilities")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    DashboardService.Debt addLiability(@Valid @RequestBody LiabilityForm f) {
+        var l = liabilities.save(new Liability(f.name(), f.amount(), f.notes()));
+        changed();
+        return view(l);
+    }
+
+    @PutMapping("/liabilities/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    DashboardService.Debt updateLiability(@PathVariable UUID id, @Valid @RequestBody LiabilityForm f) {
+        var l = liability(id);
+        l.update(f.name(), f.amount(), f.notes());
+        changed();
+        return view(l);
+    }
+
+    @DeleteMapping("/liabilities/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    void deleteLiability(@PathVariable UUID id) {
+        liabilities.delete(liability(id));
+        changed();
+    }
+
     @TransactionalEventListener
     void on(DonationRecorded e) {
         stream.send(e.tenantId(), "summary", dashboard.summary());
@@ -148,6 +184,14 @@ class DashboardController {
 
     private FixedAsset asset(UUID id) {
         return assets.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Asset not found"));
+    }
+
+    private Liability liability(UUID id) {
+        return liabilities.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liability not found"));
+    }
+
+    private static DashboardService.Debt view(Liability l) {
+        return new DashboardService.Debt(l.getId(), l.getName(), l.getAmount(), l.getNotes());
     }
 
     private static DashboardService.Asset view(FixedAsset a) {

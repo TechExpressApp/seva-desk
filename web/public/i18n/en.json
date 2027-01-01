@@ -60,6 +60,9 @@
     "fixedAssets": "Fixed assets",
     "noAssets": "No fixed assets added yet.",
     "edit": "Edit",
-    "addAsset": "Add asset"
+    "addAsset": "Add asset",
+    "liabilities": "Liabilities",
+    "noLiabilities": "No liabilities added yet.",
+    "addLiability": "Add liability"
   }
 }

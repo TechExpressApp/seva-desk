@@ -15,7 +15,7 @@ import java.util.UUID;
 
 /**
  * The dashboard's year at a glance: carry forward balance from the previous year (entered by an administrator),
- * this year's donations by fund and expenses by category, the remaining balance, and fixed assets.
+ * this year's donations by fund and expenses by category, the remaining balance, fixed assets and liabilities.
  * "This year" is the temple's fiscal year (the same one receipt numbers use). Plain SQL; row-level security
  * scopes it to the current temple.
  */
@@ -24,16 +24,19 @@ public class DashboardService {
 
     public record Total(String name, BigDecimal amount) {}
 
+    /** What the temple still owes on one loan or bill */
+    public record Debt(UUID id, String name, BigDecimal amount, String notes) {}
+
     public record Asset(UUID id, String name, BigDecimal value, String notes) {}
 
     /**
      * @param carryForward     null until an administrator enters it for this year
-     * @param remainingBalance carry forward (0 if not entered) + donations − expenses; fixed assets are separate
+     * @param remainingBalance carry forward (0 if not entered) + donations − expenses; fixed assets and liabilities are separate
      */
     public record Summary(String currency, String year, LocalDate yearStart, LocalDate yearEnd, BigDecimal carryForward,
                           BigDecimal donations, List<Total> donationsByFund, BigDecimal expenses,
                           List<Total> expensesByCategory, BigDecimal remainingBalance, BigDecimal fixedAssets,
-                          List<Asset> assets) {}
+                          List<Asset> assets, BigDecimal totalLiabilities, List<Debt> liabilities) {}
 
     private final JdbcTemplate jdbc;
 
@@ -71,12 +74,16 @@ public class DashboardService {
         List<Asset> assets = jdbc.query("select id, name, value, notes from fixed_asset order by value desc, name",
                 (rs, i) -> new Asset(rs.getObject(1, UUID.class), rs.getString(2), rs.getBigDecimal(3), rs.getString(4)));
 
+        List<Debt> liabilities = jdbc.query("select id, name, amount, notes from liability order by amount desc, name",
+                (rs, i) -> new Debt(rs.getObject(1, UUID.class), rs.getString(2), rs.getBigDecimal(3), rs.getString(4)));
+
         BigDecimal donations = sum(byFund);
         BigDecimal expenses = sum(byCategory);
         BigDecimal remaining = (carryForward == null ? BigDecimal.ZERO : carryForward).add(donations).subtract(expenses);
         BigDecimal fixedAssets = assets.stream().map(Asset::value).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal owed = liabilities.stream().map(Debt::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new Summary(tenant.currency(), year, start, next.minusDays(1), carryForward, donations, byFund,
-                expenses, byCategory, remaining, fixedAssets, assets);
+                expenses, byCategory, remaining, fixedAssets, assets, owed, liabilities);
     }
 
     /** The current fiscal year's label, as receipt numbers use it ("2026", or "2026-27" for an April start). */

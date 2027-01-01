@@ -116,6 +116,32 @@ class DashboardTests extends PostgresTestBase {
     }
 
     @Test
+    void liabilitiesAreListedAndTotalledAndOnlyAdminsEditThem() throws Exception {
+        JsonNode before = summary(treasurer);
+        call(post("/api/dashboard/liabilities"), treasurer, "{\"name\":\"Mortgage\",\"amount\":1}", 403);
+        String id = read(call(post("/api/dashboard/liabilities"), admin,
+                "{\"name\":\"Temple mortgage\",\"amount\":500000,\"notes\":\"Until 2045\"}", 201)).get("id").asText();
+        call(put("/api/dashboard/liabilities/" + id), admin, "{\"name\":\"Temple mortgage\",\"amount\":499000.50}", 200);
+        call(put("/api/dashboard/liabilities/" + UUID.randomUUID()), admin, "{\"name\":\"X\",\"amount\":1}", 404);
+        call(post("/api/dashboard/liabilities"), admin, "{\"name\":\"\",\"amount\":5}", 400);
+        call(post("/api/dashboard/liabilities"), admin, "{\"name\":\"Loan\",\"amount\":-1}", 400);
+
+        JsonNode after = summary(treasurer);
+        assertThat(after.get("totalLiabilities").decimalValue().subtract(before.get("totalLiabilities").decimalValue()))
+                .isEqualByComparingTo("499000.50");
+        assertThat(after.get("liabilities").toString()).contains("Temple mortgage");
+        for (String same : List.of("remainingBalance", "fixedAssets")) {
+            assertThat(after.get(same).decimalValue()).isEqualByComparingTo(before.get(same).decimalValue());
+        }
+        // another temple doesn't see it
+        assertThat(templeSql("radhagovinda").queryForObject("select count(*) from liability where id = ?::uuid", Long.class, id)).isZero();
+
+        call(delete("/api/dashboard/liabilities/" + id), treasurer, null, 403);
+        call(delete("/api/dashboard/liabilities/" + id), admin, null, 204);
+        assertThat(summary(admin).get("liabilities").toString()).doesNotContain(id);
+    }
+
+    @Test
     void frontDeskNoLongerSeesTheDashboard() throws Exception {
         call(get("/api/dashboard/summary"), frontDesk, null, 403);
         call(put("/api/dashboard/carry-forward"), frontDesk, "{\"amount\":1}", 403);
