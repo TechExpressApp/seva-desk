@@ -59,7 +59,7 @@ class DonorHistoryTests extends PostgresTestBase {
     @Test
     void earlierTotalsAreLoadedMatchedAndCountedInTotalGiven() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 8);
-        int last = Year.now().getValue() - 1;
+        int last = templeToday().getYear() - 1;
         String fund = read(call(get("/api/funds"), admin, 200)).get(0).get("id").asText();
         String known = read(call(json(post("/api/donations"), """
                 {"fundId":"%s","amount":21,"paymentMode":"CASH","donorFirstName":"Known","donorLastName":"Giver%s",
@@ -105,7 +105,7 @@ class DonorHistoryTests extends PostgresTestBase {
     @Test
     void archivingAYearKeepsTheTotalsSavesTheCsvAndRemovesTheDonations() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 8);
-        int year = Year.now().getValue() - 20;                       // a year no other test uses
+        int year = templeToday().getYear() - 20;                       // a year no other test uses
         String fund = read(call(get("/api/funds"), admin, 200)).get(0).get("id").asText();
         JsonNode first = read(call(json(post("/api/donations"), """
                 {"fundId":"%s","amount":101,"paymentMode":"CHEQUE","reference":"CHK-%s","donatedAt":"%d-03-01T16:00:00Z",
@@ -130,7 +130,7 @@ class DonorHistoryTests extends PostgresTestBase {
         assertThat(p.get("voided").asInt()).isEqualTo(1);
         assertThat(p.get("total").decimalValue()).isEqualByComparingTo("156");
         assertThat(p.get("anonymousTotal").decimalValue()).isEqualByComparingTo("5");
-        call(get("/api/donor-history/archives/" + Year.now().getValue() + "/preview"), admin, 400);   // not over yet
+        call(get("/api/donor-history/archives/" + templeToday().getYear() + "/preview"), admin, 400);   // not over yet
 
         call(post("/api/donor-history/archives/" + year).param("confirm", String.valueOf(year - 1)), admin, 400);
         JsonNode a = read(call(post("/api/donor-history/archives/" + year).param("confirm", String.valueOf(year)), admin, 200));

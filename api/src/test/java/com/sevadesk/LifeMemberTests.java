@@ -74,16 +74,16 @@ class LifeMemberTests extends PostgresTestBase {
         JsonNode first = read(call(json(post("/api/donations"), """
                 {"fundId":"%s","amount":3000,"paymentMode":"CHEQUE","donatedAt":"%d-02-01T16:00:00Z",
                  "donorFirstName":"Life","donorLastName":"Giver%s","donorEmail":"%s"}"""
-                .formatted(fund, Year.now().getValue() - 1, tag, email)), admin, 201));
+                .formatted(fund, templeToday().getYear() - 1, tag, email)), admin, 201));
         String contact = first.get("contactId").asText();
         assertThat(member(contact, false)).isNull();
 
         String second = read(call(json(post("/api/donations"), """
                 {"contactId":"%s","fundId":"%s","amount":333,"paymentMode":"CASH","donatedAt":"%d-03-05T16:00:00Z"}"""
-                .formatted(contact, fund, Year.now().getValue() - 1)), admin, 201)).get("id").asText();
+                .formatted(contact, fund, templeToday().getYear() - 1)), admin, 201)).get("id").asText();
         JsonNode m = member(contact, false);
         assertThat(m).isNotNull();
-        assertThat(m.get("memberSince").asText()).isEqualTo((Year.now().getValue() - 1) + "-03-05");
+        assertThat(m.get("memberSince").asText()).isEqualTo((templeToday().getYear() - 1) + "-03-05");
         assertThat(m.get("source").asText()).isEqualTo("AUTO");
         assertThat(m.get("welcome").asText()).isEqualTo("SENT");
         verify(mailer, times(1)).send(eq(email), eq("Welcome, ISKCON Life Member"), contains("totalling $3,333 or more"), eq(copyTo()));
@@ -98,7 +98,7 @@ class LifeMemberTests extends PostgresTestBase {
 
         // an ID like IS/<year>/<number>, and life membership can't be removed
         String id = m.get("memberId").asText();
-        assertThat(id).matches("IS/" + (Year.now().getValue() - 1) + "/\\d{4,}");
+        assertThat(id).matches("IS/" + (templeToday().getYear() - 1) + "/\\d{4,}");
         assertThat(mvc.perform(delete("/api/life-members/" + contact).with(host(SITE))
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + admin)).andReturn().getResponse().getStatus()).isIn(404, 405);
         assertThat(member(contact, false)).isNotNull();
@@ -114,7 +114,7 @@ class LifeMemberTests extends PostgresTestBase {
     @Test
     void earlierTotalsCountAndNoEmailWithoutConsent() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 8);
-        int year = Year.now().getValue() - 3;
+        int year = templeToday().getYear() - 3;
         String csv = "Year,Amount,Name,Email\n%d,2000,Old Giver%s,old-%s@test.local\n%d,1333,Old Giver%s,old-%s@test.local\n"
                 .formatted(year - 1, tag, tag, year, tag, tag);
         call(multipart("/api/donor-history/import").file(new MockMultipartFile("file", "e.csv", "text/csv",

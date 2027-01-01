@@ -67,7 +67,7 @@ class VolunteerTests extends PostgresTestBase {
     @Test
     void servicesGoOnlyToQualifiedDevoteesWithRoomAndNoClash() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 6);
-        LocalDate day = LocalDate.now().plusDays(10);
+        LocalDate day = templeToday().plusDays(10);
         String second = contact("Second" + tag, "SECOND_INITIATED", "second-" + tag + "@example.com");
         String first = contact("First" + tag, "FIRST_INITIATED", null);
         String plain = contact("Plain" + tag, null, null);
@@ -116,7 +116,7 @@ class VolunteerTests extends PostgresTestBase {
     @Test
     void aRepeatingServiceMakesOneSlotPerDayAndCanBeDeletedFromADateOn() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 6);
-        LocalDate start = LocalDate.now().plusDays(20);
+        LocalDate start = templeToday().plusDays(20);
         JsonNode made = call(post("/api/volunteer-services"), admin,
                 service("Mangala " + tag, "FIRST_INITIATION", start, "04:30", "05:00", 1, "\"repeat\":\"DAILY\",\"until\":\"" + start.plusDays(6) + "\""), 201);
         assertThat(made.get("created").asInt()).isEqualTo(7);
@@ -136,7 +136,7 @@ class VolunteerTests extends PostgresTestBase {
     @Test
     void devoteesJoinAnyoneServicesInTheAppButNotOthers() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 6);
-        LocalDate day = LocalDate.now().plusDays(12);
+        LocalDate day = templeToday().plusDays(12);
         call(post("/api/volunteer-services"), admin, service("Cleaning " + tag, "ANYONE", day, "10:00", "11:00", 1, null), 201);
         call(post("/api/volunteer-services"), admin, service("Pujari " + tag, "SECOND_INITIATION", day, "12:00", "13:00", 1, null), 201);
         String cleaning = byName(day, "Cleaning " + tag), pujari = byName(day, "Pujari " + tag);
@@ -167,7 +167,7 @@ class VolunteerTests extends PostgresTestBase {
     @Test
     void theWebsiteListsAnyoneServicesWithRoomAndAJoinLinkIntoTheApp() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 6);
-        LocalDate day = LocalDate.now().plusDays(14);
+        LocalDate day = templeToday().plusDays(14);
         call(post("/api/volunteer-services"), admin, service("Garden " + tag, "ANYONE", day, "09:00", "10:00", 2,
                 "\"notes\":\"Bring gloves\""), 201);
         call(post("/api/volunteer-services"), admin, service("Kitchen " + tag, "ANYONE", day, "11:00", "12:00", 1, null), 201);

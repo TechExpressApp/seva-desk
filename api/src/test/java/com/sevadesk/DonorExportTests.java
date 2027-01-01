@@ -46,7 +46,7 @@ class DonorExportTests extends PostgresTestBase {
         String tag = UUID.randomUUID().toString().substring(0, 8);
         String fund = json.readTree(call(get("/api/funds"), admin, 200).getContentAsString()).get(0).get("id").asText();
         String now = Instant.now().minusSeconds(5).toString();
-        int lastYear = Year.now().getValue() - 1;
+        int lastYear = templeToday().getYear() - 1;
         give(admin, fund, "=Small" + tag, 10, now);
         give(admin, fund, "Big" + tag, 9000, now);
         give(admin, fund, "Past" + tag, 99999, lastYear + "-06-15T16:00:00Z");
@@ -61,7 +61,7 @@ class DonorExportTests extends PostgresTestBase {
             rows = book.getFirstSheet().read();
         }
         assertThat(rows.getFirst().getCellText(0)).isEqualTo("Donor");
-        assertThat(rows.getFirst().getCellText(10)).isEqualTo("Given in " + Year.now().getValue());
+        assertThat(rows.getFirst().getCellText(10)).isEqualTo("Given in " + templeToday().getYear());
         var donors = rows.subList(1, rows.size());
         long total = json.readTree(call(get("/api/donors"), admin, 200).getContentAsString()).get("totalDonors").asLong();
         assertThat(donors).hasSize((int) total);
@@ -87,7 +87,7 @@ class DonorExportTests extends PostgresTestBase {
         String admin = login("export-admin@test.local", "ADMIN");
         String tag = UUID.randomUUID().toString().substring(0, 8);
         String fund = json.readTree(call(get("/api/funds"), admin, 200).getContentAsString()).get(0).get("id").asText();
-        int year = Year.now().getValue() - 2;
+        int year = templeToday().getYear() - 2;
         give(admin, fund, "Now" + tag, 5000, Instant.now().minusSeconds(5).toString());
         give(admin, fund, "Now" + tag, 7, (year - 1) + "-06-15T16:00:00Z");
         give(admin, fund, "Then" + tag, 60, year + "-06-15T16:00:00Z");
@@ -99,7 +99,7 @@ class DonorExportTests extends PostgresTestBase {
                 select tenant_id, id, ?, 100, 'IMPORT' from contact where first_name = ?""", year, "Then" + tag)).isEqualTo(1);
 
         var years = json.readTree(call(get("/api/donors/export/years"), admin, 200).getContentAsString());
-        assertThat(years.get(0).asInt()).isEqualTo(Year.now().getValue());
+        assertThat(years.get(0).asInt()).isEqualTo(templeToday().getYear());
         assertThat(years.toString()).contains("" + year, "" + (year - 1));
 
         var res = call(get("/api/donors/export").param("year", "" + year), admin, 200);
@@ -118,7 +118,7 @@ class DonorExportTests extends PostgresTestBase {
         assertThat(rows.get(now).getCellAsNumber(11).orElseThrow()).isEqualByComparingTo("7");
         assertThat(rows.get(now).getCellAsNumber(12).orElseThrow()).isEqualByComparingTo("5007");
 
-        call(get("/api/donors/export").param("year", "" + (Year.now().getValue() + 1)), admin, 400);
+        call(get("/api/donors/export").param("year", "" + (templeToday().getYear() + 1)), admin, 400);
     }
 
     @Test

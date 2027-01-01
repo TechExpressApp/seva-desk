@@ -76,7 +76,7 @@ class PriestServiceTests extends PostgresTestBase {
     @Test
     void aVisitorBooksAFreeTimeTheTempleConfirmsAndPaymentFinalizesIt() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 6);
-        LocalDate saturday = LocalDate.now().plusDays(30).with(TemporalAdjusters.next(DayOfWeek.SATURDAY));
+        LocalDate saturday = templeToday().plusDays(30).with(TemporalAdjusters.next(DayOfWeek.SATURDAY));
 
         String service = call(post("/api/seva/services"), admin, """
                 {"name":"Satyanarayan Puja %s","description":"With katha and prasadam","durationMinutes":120,
@@ -174,7 +174,7 @@ class PriestServiceTests extends PostgresTestBase {
     @Test
     void declinedRequestsFreeTheTimeAndOnlyStaffManagePriestServices() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 6);
-        LocalDate monday = LocalDate.now().plusDays(45).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
+        LocalDate monday = templeToday().plusDays(45).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
         String service = call(post("/api/seva/services"), admin, """
                 {"name":"Archana %s","durationMinutes":30,"price":0,"place":"TEMPLE"}""".formatted(tag), 201).get("id").asText();
         call(post("/api/seva/priests"), admin, """

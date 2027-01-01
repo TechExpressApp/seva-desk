@@ -15,6 +15,8 @@ import org.testcontainers.utility.DockerImageName;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 /**
@@ -81,6 +83,14 @@ public abstract class PostgresTestBase {
 
     protected JdbcTemplate somersetSql() {
         return templeSql("iskconsomerset");
+    }
+
+    /**
+     * Today where the temple is, as the app sees it. Tests must not ask the computer: GitHub's runs on UTC, which is
+     * already tomorrow (on New Year's Eve, next year) from the evening in New Jersey.
+     */
+    protected static LocalDate templeToday() {
+        return LocalDate.now(ZoneId.of("America/New_York"));
     }
 
     protected static RequestPostProcessor host(String name) {

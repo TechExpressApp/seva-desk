@@ -76,7 +76,7 @@ class GuestHouseTests extends PostgresTestBase {
     @Test
     void requestApprovePayRemindAndCancelWithRefund() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 6);
-        LocalDate in = LocalDate.now().plusDays(40), out = in.plusDays(2);
+        LocalDate in = templeToday().plusDays(40), out = in.plusDays(2);
         String room = call(post("/api/guesthouse/rooms"), admin, """
                 {"name":"Tulasi %s","description":"Quiet room with two beds","pricePerNight":75,"maxGuests":2,
                  "instructions":"Room 3, upstairs. Key code 1234.","active":true}""".formatted(tag), 201).get("id").asText();
@@ -145,7 +145,7 @@ class GuestHouseTests extends PostgresTestBase {
     @Test
     void aWebsiteVisitorRequestsWithoutAnAccountAndPaysFromTheirOwnLink() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 6);
-        LocalDate in = LocalDate.now().plusDays(3), out = in.plusDays(2);
+        LocalDate in = templeToday().plusDays(3), out = in.plusDays(2);
         String room = call(post("/api/guesthouse/rooms"), admin, """
                 {"name":"Govardhan %s","description":"Garden view","pricePerNight":60,"maxGuests":3,
                  "instructions":"Door code 9876.","active":true}""".formatted(tag), 201).get("id").asText();
