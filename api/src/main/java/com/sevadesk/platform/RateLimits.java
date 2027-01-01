@@ -40,7 +40,7 @@ public class RateLimits {
     @Autowired
     RateLimits(@Value("${sevadesk.limits.login-failures-per-account:5}") int loginFailuresPerAccount,
                @Value("${sevadesk.limits.login-failures-per-address:30}") int loginFailuresPerAddress,
-               @Value("${sevadesk.limits.public-forms-per-address:30}") int publicFormsPerAddress) {
+               @Value("${sevadesk.limits.public-forms-per-address:300}") int publicFormsPerAddress) {
         this(loginFailuresPerAccount, loginFailuresPerAddress, publicFormsPerAddress, Clock.systemUTC());
     }
 

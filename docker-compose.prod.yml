@@ -82,6 +82,8 @@ services:
       # The temple's own Stripe account (Developers -> API keys / Webhooks in the Stripe dashboard)
       SEVADESK_STRIPE_ACCOUNTS_ISKCONSOMERSET_SECRETKEY: ${STRIPE_SECRET_KEY:-}
       SEVADESK_STRIPE_ACCOUNTS_ISKCONSOMERSET_WEBHOOKSECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # Public forms one internet connection may send in an hour (everyone on the temple's Wi-Fi shares one)
+      PUBLIC_FORMS_PER_ADDRESS: ${PUBLIC_FORMS_PER_ADDRESS:-300}
       # "Ask Prabhuji" on the website: off while the key is empty
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CHAT_MODEL: ${CHAT_MODEL:-claude-haiku-5-5}

@@ -128,6 +128,11 @@ export const routes: Routes = [
             loadComponent: () => import('./features/shop/shop-coupons').then((m) => m.ShopCoupons),
           },
           {
+            path: 'website',
+            data: { module: 'website' },
+            loadComponent: () => import('./features/website/website-settings').then((m) => m.WebsiteSettings),
+          },
+          {
             path: 'users',
             data: { module: 'users' },
             loadComponent: () => import('./features/users/users').then((m) => m.Users),

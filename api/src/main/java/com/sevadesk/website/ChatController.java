@@ -1,6 +1,5 @@
 package com.sevadesk.website;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sevadesk.events.EventService;
 import com.sevadesk.platform.Tenant;
 import com.sevadesk.platform.TenantContext;
@@ -22,7 +21,6 @@ import java.net.URI;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -57,13 +55,13 @@ class ChatController {
     private final ChatLimits limits;
     private final TenantRepository tenants;
     private final EventService events;
-    private final ObjectMapper json;
+    private final WebsiteSettings settings;
     private final int perVisitorPerDay;
     private final long budgetMicros;
     private final long reserveMicros;
 
     ChatController(AskPrabhuji prabhuji, ChatVisitors visitors, ChatLimits limits, TenantRepository tenants,
-                   EventService events, ObjectMapper json,
+                   EventService events, WebsiteSettings settings,
                    @Value("${sevadesk.chat.per-visitor-per-day:25}") int perVisitorPerDay,
                    @Value("${sevadesk.chat.daily-budget-usd:1.00}") BigDecimal dailyBudget,
                    @Value("${sevadesk.chat.budget-reserve-usd:0.10}") BigDecimal reserve) {
@@ -72,7 +70,7 @@ class ChatController {
         this.limits = limits;
         this.tenants = tenants;
         this.events = events;
-        this.json = json;
+        this.settings = settings;
         this.perVisitorPerDay = perVisitorPerDay;
         this.budgetMicros = dailyBudget.movePointRight(6).longValue();
         this.reserveMicros = reserve.movePointRight(6).longValue();
@@ -185,7 +183,7 @@ class ChatController {
     }
 
     private SiteSettings site(Tenant temple) {
-        return json.convertValue(temple.getSite() == null ? Map.of() : temple.getSite(), SiteSettings.class);
+        return settings.site(temple);
     }
 
     private static LocalDate today() {

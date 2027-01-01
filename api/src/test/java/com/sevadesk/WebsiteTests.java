@@ -23,6 +23,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -71,6 +72,49 @@ class WebsiteTests extends PostgresTestBase {
     }
 
     @Test
+    void anAdminChangesTheCalendarLinkAndTheWebsiteMenuFollows() throws Exception {
+        String token = login();
+        String body = mvc.perform(get("/api/website-settings").with(host(SITE)).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String original = json.readTree(body).get("calendarUrl").asText();
+        assertThat(original).startsWith("https://1drv.ms/");
+        try {
+            // "https://" is added when it was left off
+            saveCalendar(token, " calendar.example.org/2027?a=1&b=2 ", 200);
+            String home = mvc.perform(get("/").with(host(SITE))).andReturn().getResponse().getContentAsString();
+            assertThat(home).containsOnlyOnce("href=\"https://calendar.example.org/2027?a=1&amp;b=2\" target=\"_blank\"")
+                    .contains("Temple Calendar").doesNotContain("1drv.ms");
+            // another temple's website is unchanged
+            mvc.perform(get("/").with(host("radhagovinda.localhost")))
+                    .andExpect(content().string(not(containsString("calendar.example.org"))));
+
+            for (String wrong : List.of("", "http://calendar.example.org", "javascript://x.org/%0aalert(1)", "not a link", "calendar"))
+                saveCalendar(token, wrong, 400);
+            mvc.perform(get("/").with(host(SITE))).andExpect(content().string(containsString("calendar.example.org/2027")));
+        } finally {
+            saveCalendar(token, original, 200);
+        }
+        mvc.perform(get("/").with(host(SITE))).andExpect(content().string(containsString(original)));
+    }
+
+    @Test
+    void onlyAdministratorsChangeWebsiteSettings() throws Exception {
+        TenantContext.runAs(tenants.findBySlugAndActiveTrue("iskconsomerset").orElseThrow().toRef(), () -> {
+            if (users.findByEmailIgnoreCase("web-events@test.local").isEmpty()) {
+                users.save(new AppUser("web-events@test.local", encoder.encode("test-password"), "Events", List.of("EVENT_COORDINATOR")));
+            }
+        });
+        saveCalendar(login("web-events@test.local"), "https://calendar.example.org", 403);
+        mvc.perform(get("/api/website-settings").with(host(SITE))).andExpect(status().isUnauthorized());
+    }
+
+    private void saveCalendar(String token, String url, int expected) throws Exception {
+        mvc.perform(put("/api/website-settings/calendar").with(host(SITE)).header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(java.util.Map.of("calendarUrl", url))))
+                .andExpect(status().is(expected));
+    }
+
+    @Test
     void publishedEventsAppearOnTheWebsiteImmediatelyAndDraftsDoNot() throws Exception {
         String token = login();
         Instant start = Instant.now().plus(10, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS);
@@ -106,6 +150,19 @@ class WebsiteTests extends PostgresTestBase {
                 .andExpect(content().string(containsString("/events/" + published)))
                 .andExpect(content().string(containsString("/bhakti-vriksha")))
                 .andExpect(content().string(not(containsString(draft))));
+    }
+
+    @Test
+    void thePrivacyPolicyIsLinkedInTheFooterOfTemplesThatHaveOne() throws Exception {
+        mvc.perform(get("/").with(host(SITE)))
+                .andExpect(content().string(containsString("href=\"/privacy-policy\"")));
+        mvc.perform(get("/privacy-policy").with(host(SITE)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("What we collect")))
+                .andExpect(content().string(containsString("mailto:info@iskconsomerset.org")));
+        mvc.perform(get("/").with(host("radhagovinda.localhost")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("/privacy-policy"))));
     }
 
     @Test
@@ -233,8 +290,12 @@ class WebsiteTests extends PostgresTestBase {
     }
 
     private String login() throws Exception {
+        return login("web-admin@test.local");
+    }
+
+    private String login(String email) throws Exception {
         String setCookie = mvc.perform(post("/api/auth/login").with(host(SITE)).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"web-admin@test.local\",\"password\":\"test-password\"}"))
+                        .content("{\"email\":\"" + email + "\",\"password\":\"test-password\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getHeader(HttpHeaders.SET_COOKIE);
         return setCookie.substring(setCookie.indexOf('=') + 1, setCookie.indexOf(';'));
     }

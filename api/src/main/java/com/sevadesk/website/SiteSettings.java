@@ -77,11 +77,24 @@ public record SiteSettings(
         boolean links(String url) {
             return url != null && (url.equals(href) || (children != null && children.stream().anyMatch(c -> c.links(url))));
         }
+        /** This item with every link to one address changed to another */
+        MenuItem relink(String from, String to) {
+            return new MenuItem(label, from.equals(href) ? to : href,
+                    children == null ? null : children.stream().map(c -> c.relink(from, to)).toList());
+        }
     }
 
     /** The calendar gets its own menu item unless the menu already links to it. */
     public boolean calendarInMenu() {
         return calendarUrl != null && menu != null && menu.stream().anyMatch(m -> m.links(calendarUrl));
+    }
+
+    /** These settings with another calendar, also where the menu links to it. */
+    SiteSettings withCalendar(String url) {
+        var items = calendarUrl == null ? menu : menu.stream().map(m -> m.relink(calendarUrl, url)).toList();
+        return new SiteSettings(logoFull, heroTitle, heroText, heroImage, heroImageAlt, mantra, quote, quoteSource,
+                welcomeTitle, welcomeText, gatherings, initiatives, founder, items, contact, social, url, pages, donate,
+                chat, apps, youtube);
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

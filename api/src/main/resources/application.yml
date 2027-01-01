@@ -74,10 +74,11 @@ sevadesk:
     admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
   limits:
     # Wrong passwords before sign-in is refused for 15 minutes, per account and per internet address; and public
-    # forms (bookings, registration, donations, sign-up) each internet address may send in an hour.
+    # forms (bookings, registration, donations, sign-up) each internet address may send in an hour. Everyone on the
+    # temple's Wi-Fi shares one address, so this has to fit a full Sunday Feast.
     login-failures-per-account: ${LOGIN_FAILURES_PER_ACCOUNT:5}
     login-failures-per-address: ${LOGIN_FAILURES_PER_ADDRESS:30}
-    public-forms-per-address: ${PUBLIC_FORMS_PER_ADDRESS:30}
+    public-forms-per-address: ${PUBLIC_FORMS_PER_ADDRESS:300}
   chat:
     # "Ask Prabhuji", the website's question box (Claude). Off while the key is empty; a temple also needs "chat" in
     # its website settings.

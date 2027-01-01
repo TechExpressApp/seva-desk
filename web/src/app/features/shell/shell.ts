@@ -48,6 +48,7 @@ const ADMIN: NavItem[] = [
   { label: 'nav.shopOrders', icon: 'pi pi-shopping-bag', link: '/admin/shop-orders', module: 'shop', access: 'shop' },
   { label: 'nav.shopProducts', icon: 'pi pi-box', link: '/admin/shop-products', module: 'shop', access: 'shop' },
   { label: 'nav.shopCoupons', icon: 'pi pi-percentage', link: '/admin/shop-coupons', module: 'shop', access: 'shop' },
+  { label: 'nav.website', icon: 'pi pi-globe', link: '/admin/website', access: 'website' },
   { label: 'nav.users', icon: 'pi pi-shield', link: '/admin/users', access: 'users' },
 ];
 

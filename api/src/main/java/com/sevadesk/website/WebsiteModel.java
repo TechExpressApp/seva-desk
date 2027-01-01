@@ -1,6 +1,5 @@
 package com.sevadesk.website;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sevadesk.events.Event;
 import com.sevadesk.platform.Tenant;
 import com.sevadesk.platform.TenantContext;
@@ -16,7 +15,6 @@ import java.time.Year;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
-import java.util.Map;
 
 /** Data every public page needs (temple, website settings, colours, dates), shared by the website controllers. */
 @ControllerAdvice(assignableTypes = {WebsiteController.class, DonateController.class, RegisterController.class,
@@ -25,12 +23,12 @@ import java.util.Map;
 class WebsiteModel {
 
     private final TenantRepository tenants;
-    private final ObjectMapper json;
+    private final WebsiteSettings settings;
     private final AskPrabhuji prabhuji;
 
-    WebsiteModel(TenantRepository tenants, ObjectMapper json, AskPrabhuji prabhuji) {
+    WebsiteModel(TenantRepository tenants, WebsiteSettings settings, AskPrabhuji prabhuji) {
         this.tenants = tenants;
-        this.json = json;
+        this.settings = settings;
         this.prabhuji = prabhuji;
     }
 
@@ -41,7 +39,7 @@ class WebsiteModel {
 
     @ModelAttribute("site")
     SiteSettings site(@ModelAttribute("temple") Tenant temple) {
-        return json.convertValue(temple.getSite() == null ? Map.of() : temple.getSite(), SiteSettings.class);
+        return settings.site(temple);
     }
 
     /** The "Ask Prabhuji" box, or null when this temple hasn't turned it on or the server has no API key. */
